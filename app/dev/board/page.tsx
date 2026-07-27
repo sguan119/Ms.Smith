@@ -89,7 +89,7 @@ export default function BoardReplayPage() {
   const store = useMemo(() => createBoardStore(catalog), [catalog]);
   const state = useStore(store);
   const [cursor, setCursor] = useState(0);
-  const [running, setRunning] = useState(true);
+  const [running, setRunning] = useState(false);
   const [movementViolation, setMovementViolation] = useState<string | null>(null);
   const committed = useRef(new Map<string, Placement>());
 
@@ -162,6 +162,19 @@ export default function BoardReplayPage() {
             ))}
           </ol>
           <div className={styles.controls}>
+            <button
+              disabled={cursor !== 0}
+              onClick={() => {
+                setRunning(false);
+                for (const step of SCRIPT.slice(0, 6)) {
+                  store.getState().dispatch(step.action);
+                }
+                setCursor(6);
+              }}
+              type="button"
+            >
+              Bench gate
+            </button>
             <button
               disabled={cursor >= SCRIPT.length}
               onClick={() => setRunning((value) => !value)}

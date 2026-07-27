@@ -1,81 +1,14 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import katex from "katex";
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
 
+import { benchRegistry } from "../lib/benches/registry";
+import { quadraticPatchSchema } from "../lib/benches/quadratic-optimizer/schema";
+import { figureRegistry } from "../lib/figures/registry";
 import { loadLessonPack } from "../lib/lesson/load";
 import type { LessonPack, PlannedAction } from "../lib/lesson/types";
-
-const pairSchema = z.tuple([z.number(), z.number()]);
-const optimizerStateSchema = z
-  .object({
-    optimizer: z.enum(["gd", "momentum", "precond"]),
-    eta: z.number().min(0.001).max(1.2),
-    beta: z.number().min(0).max(0.99),
-    lambda: pairSchema,
-    rotation: z.number().min(0).max(90),
-    start: pairSchema,
-    showEigenbasis: z.boolean(),
-    running: z.boolean(),
-    precondBasis: z.enum(["eigen", "screen"]).optional(),
-    precondDiag: pairSchema.optional(),
-  })
-  .strict();
-const optimizerPatchSchema = optimizerStateSchema.partial();
-
-type FigureStub = {
-  propsSchema: z.ZodType;
-  source: string;
-};
-
-type BenchStub = {
-  stateSchema: z.ZodType;
-  patchSchema: z.ZodType;
-  predicates: Record<string, (state: unknown) => boolean>;
-  source: string;
-};
-
-// Temporary Step 1 registries. Step 3 replaces these with the real component
-// registries and reruns this same acceptance suite.
-const figureRegistry: Record<string, FigureStub> = {
-  "eigen-direction": {
-    propsSchema: z.undefined(),
-    source: "export function EigenDirectionFigure() { return null; }",
-  },
-  "multiplier-regime": {
-    propsSchema: z.undefined(),
-    source: "export function MultiplierRegimeFigure() { return null; }",
-  },
-  "condition-number-compare": {
-    propsSchema: z
-      .object({
-        kappas: z.array(z.number().positive()).min(1),
-        stepBudget: z.number().int().positive(),
-      })
-      .strict(),
-    source: "export function ConditionNumberFigure() { return null; }",
-  },
-  "preconditioning-geometry": {
-    propsSchema: z.undefined(),
-    source: "export function PreconditioningGeometryFigure() { return null; }",
-  },
-};
-
-const benchRegistry: Record<string, BenchStub> = {
-  "loss-surface": {
-    stateSchema: optimizerStateSchema,
-    patchSchema: optimizerPatchSchema,
-    predicates: {
-      "converged-within": () => false,
-      "converged-near-critical": () => false,
-      diverged: () => false,
-      oscillating: () => false,
-      zigzag: () => false,
-    },
-    source: "export function LossSurfaceBench() { return null; }",
-  },
-};
 
 const packPath = path.join(
   process.cwd(),
@@ -183,7 +116,7 @@ describe("lesson-pack acceptance", () => {
     const presets = new Map(
       pack.benches[0].presets.map(({ id, patch }) => [
         id,
-        optimizerPatchSchema.parse(patch),
+        quadraticPatchSchema.parse(patch),
       ]),
     );
     const multiplier = (presetId: string, direction: 0 | 1) => {
@@ -298,7 +231,7 @@ describe("lesson-pack acceptance", () => {
     const registeredSources = [
       ...Object.values(figureRegistry),
       ...Object.values(benchRegistry),
-    ].map(({ source }) => source);
+    ].map(({ source }) => readFileSync(path.join(process.cwd(), source), "utf8"));
     const forbiddenSvg =
       /\.svg(?:["'`])|<svg\b|["'`]svg["'`]|jsx(?:DEV)?\(\s*["'`]svg["'`]/i;
 

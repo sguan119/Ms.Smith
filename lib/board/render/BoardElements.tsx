@@ -10,6 +10,10 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { benchRegistry } from "@/lib/benches/registry";
+import { quadraticDeclaredStateSchema } from "@/lib/benches/quadratic-optimizer/schema";
+import { figureRegistry } from "@/lib/figures/registry";
+
 import type {
   BoardCatalogEntry,
   BoardElement,
@@ -205,25 +209,30 @@ export function ChallengeCard({
 
 function FigureVisual({
   component,
+  props,
   caption,
   highlightedPart,
 }: {
   component: string;
+  props?: unknown;
   caption?: string;
   highlightedPart?: string;
 }) {
+  const registration = figureRegistry[component];
+  if (!registration) {
+    return <p>Unknown figure component: {component}</p>;
+  }
+  const FigureComponent = registration.component;
+  const parsedProps = registration.propsSchema.parse(props);
   return (
     <div className={styles.figureVisual}>
-      <div className={styles.contourField} data-part="contours">
-        <i />
-        <i />
-        <i />
-        <b
-          className={highlightedPart === "eigen-axis" ? styles.partGlow : ""}
-          data-part="eigen-axis"
+      <div className={styles.figureComponent}>
+        <FigureComponent
+          highlightedPart={highlightedPart}
+          props={parsedProps}
         />
       </div>
-      <div>
+      <div className={styles.figureCaption}>
         <span className={styles.eyebrow}>Figure · {component}</span>
         {caption ? <p>{caption}</p> : null}
       </div>
@@ -231,35 +240,23 @@ function FigureVisual({
   );
 }
 
-function BenchVisual({ highlightedPart }: { highlightedPart?: string }) {
+function BenchVisual({
+  component,
+  initialState,
+  highlightedPart,
+}: {
+  component: string;
+  initialState: unknown;
+  highlightedPart?: string;
+}) {
+  const registration = benchRegistry[component];
+  if (!registration) return <p>Unknown bench component: {component}</p>;
+  const BenchComponent = registration.component;
   return (
-    <div className={styles.benchVisual}>
-      <div className={styles.benchHeader}>
-        <span className={styles.eyebrow}>Live bench · loss surface</span>
-        <span>η 0.14</span>
-      </div>
-      <div className={styles.benchPlot} data-part="loss-surface">
-        <i />
-        <i />
-        <i />
-        <b
-          className={highlightedPart === "ball" ? styles.partGlow : ""}
-          data-part="ball"
-        />
-      </div>
-      <div className={styles.benchControls}>
-        <input
-          aria-label="Learning rate"
-          defaultValue="0.14"
-          max="1.2"
-          min="0.001"
-          step="0.001"
-          type="range"
-        />
-        <button type="button">Run</button>
-        <button type="button">Reset</button>
-      </div>
-    </div>
+    <BenchComponent
+      highlightedPart={highlightedPart}
+      initialState={quadraticDeclaredStateSchema.parse(initialState)}
+    />
   );
 }
 
@@ -314,9 +311,14 @@ function ExpandablePortal({
         caption={element.caption}
         component={element.component}
         highlightedPart={highlightedPart}
+        props={element.props}
       />
     ) : (
-      <BenchVisual highlightedPart={highlightedPart} />
+      <BenchVisual
+        component={element.component}
+        highlightedPart={highlightedPart}
+        initialState={element.declaredState}
+      />
     );
 
   return (

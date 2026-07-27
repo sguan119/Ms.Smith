@@ -1,0 +1,167 @@
+.bench {
+  background: #f3efe2;
+  color: #17231f;
+  display: grid;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+
+.header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.header div {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+}
+
+.header span,
+.readout span,
+.controls span {
+  color: #65726b;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.header select,
+.controls select {
+  background: #fffdf6;
+  border: 1px solid #c7c0af;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  padding: 5px 8px;
+}
+
+.main {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) 154px;
+  min-height: 0;
+}
+
+.main canvas {
+  background: #dce5d8;
+  border: 1px solid #b7c7bc;
+  border-radius: 8px;
+  cursor: crosshair;
+  height: 100%;
+  min-height: 150px;
+  width: 100%;
+}
+
+.highlightedCanvas {
+  box-shadow: inset 0 0 0 4px #ffd85c;
+}
+
+.readout {
+  display: grid;
+  gap: 6px;
+  grid-template-rows: repeat(3, 1fr);
+}
+
+.readout section {
+  background: #fffdf6;
+  border: 1px solid #d8d0be;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 8px;
+}
+
+.readout b,
+.readout small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout b {
+  font-size: 12px;
+}
+
+.readout small {
+  color: #65726b;
+  font-size: 9px;
+}
+
+.readout em {
+  color: #8d3728;
+  font-size: 8px;
+  font-style: normal;
+  margin-top: 2px;
+}
+
+.readout em[data-stable="true"] {
+  color: #2d6b4d;
+}
+
+.controls {
+  align-items: end;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1.8fr repeat(5, minmax(72px, 1fr)) auto;
+}
+
+.controls label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.controls input {
+  accent-color: #c45d43;
+  min-width: 0;
+  width: 100%;
+}
+
+.etaControl {
+  min-width: 120px !important;
+}
+
+.eigenToggle {
+  align-items: center;
+  justify-items: center;
+}
+
+.eigenToggle input {
+  height: 15px;
+  width: 15px;
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+}
+
+.actions button {
+  background: #17352d;
+  border: 0;
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  padding: 7px 8px;
+}
+
+@media (max-width: 720px) {
+  .main {
+    grid-template-columns: 1fr;
+  }
+
+  .readout {
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .controls {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

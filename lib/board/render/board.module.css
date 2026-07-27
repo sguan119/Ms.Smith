@@ -263,12 +263,28 @@
 }
 
 .figureVisual {
-  grid-template-columns: 42% 1fr;
+  grid-template-columns: minmax(0, 1fr) 34%;
 }
 
 .figureVisual p {
   font-size: 12px;
   line-height: 1.35;
+}
+
+.figureComponent {
+  min-height: 0;
+}
+
+.figureCaption {
+  overflow: hidden;
+  padding-right: 26px;
+}
+
+.figureCaption p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
 }
 
 .contourField,
