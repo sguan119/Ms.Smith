@@ -1,0 +1,48 @@
+.classroom {
+  background: #efede4;
+  color: #17231f;
+  min-height: 100vh;
+  padding: 28px clamp(18px, 5vw, 72px) 40px;
+}
+
+.classroom > header {
+  align-items: flex-end;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 auto 20px;
+  max-width: 1180px;
+}
+
+.classroom > header span {
+  color: #547064;
+  font-size: 12px;
+  font-weight: 760;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.classroom h1 {
+  font-size: clamp(25px, 3vw, 40px);
+  letter-spacing: -0.04em;
+  margin: 5px 0 0;
+}
+
+.classroom > header p {
+  color: #6c756f;
+  margin: 0 0 5px;
+}
+
+.classroom > section {
+  margin: 0 auto;
+  max-width: 1180px;
+}
+
+@media (max-width: 620px) {
+  .classroom {
+    padding-inline: 12px;
+  }
+
+  .classroom > header p {
+    display: none;
+  }
+}

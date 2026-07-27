@@ -1,0 +1,143 @@
+.page {
+  background: #e9e6dc;
+  color: #17231f;
+  min-height: 100vh;
+  padding: 22px;
+}
+
+.page > header {
+  align-items: flex-end;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 auto 18px;
+  max-width: 1440px;
+}
+
+.page > header span {
+  color: #66756f;
+  font-size: 12px;
+}
+
+.page h1 {
+  font-size: 32px;
+  letter-spacing: -0.04em;
+  margin: 4px 0 0;
+}
+
+.status {
+  align-items: flex-end;
+  display: grid;
+  gap: 4px;
+  text-align: right;
+}
+
+.status b[data-status="pass"] {
+  color: #236542;
+}
+
+.status b[data-status="fail"] {
+  color: #a13025;
+}
+
+.workspace {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  margin: 0 auto;
+  max-width: 1440px;
+}
+
+.workspace aside {
+  background: #f8f5ec;
+  border: 1px solid #d4cfc1;
+  border-radius: 12px;
+  max-height: 760px;
+  overflow: auto;
+  padding: 16px;
+}
+
+.workspace h2 {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+}
+
+.workspace ol,
+.storeLog {
+  display: grid;
+  gap: 5px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.workspace ol li {
+  align-items: center;
+  border-left: 3px solid #d4cfc1;
+  display: grid;
+  gap: 2px;
+  padding: 5px 8px;
+}
+
+.workspace ol li[data-state="done"] {
+  border-color: #3b755c;
+}
+
+.workspace ol li[data-state="next"] {
+  background: #eee7cd;
+  border-color: #c28b2c;
+}
+
+.workspace code {
+  color: #6b746f;
+  font-size: 10px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 20px;
+}
+
+.controls button {
+  background: #17352d;
+  border: 0;
+  border-radius: 7px;
+  color: white;
+  cursor: pointer;
+  padding: 8px 10px;
+}
+
+.controls button:disabled {
+  opacity: 0.45;
+}
+
+.storeLog li {
+  display: grid;
+  gap: 2px;
+  padding: 5px 8px;
+}
+
+.storeLog li[data-status="discarded"] {
+  background: #f4dfd8;
+}
+
+.storeLog b {
+  font-size: 11px;
+}
+
+.storeLog span {
+  color: #65716c;
+  font-size: 10px;
+}
+
+@media (max-width: 980px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace aside {
+    max-height: none;
+  }
+}

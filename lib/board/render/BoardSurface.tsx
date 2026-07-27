@@ -1,0 +1,148 @@
+"use client";
+
+import { useLayoutEffect, useRef, useState } from "react";
+import { useStore } from "zustand";
+
+import {
+  BOARD_HEIGHT,
+  BOARD_WIDTH,
+  COLUMN_GAP,
+  COLUMN_WIDTH,
+} from "../layout";
+import type { BoardCatalog } from "../types";
+import type { BoardStore } from "../store";
+import type { StoreApi } from "zustand/vanilla";
+import { BoardElementView, TextHeightMeasurer } from "./BoardElements";
+import styles from "./board.module.css";
+
+export function BoardSurface({
+  store,
+  catalog,
+}: {
+  store: StoreApi<BoardStore>;
+  catalog: BoardCatalog;
+}) {
+  const state = useStore(store);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const update = () => setScale(frame.clientWidth / BOARD_WIDTH);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section className={styles.boardShell} aria-label="Class whiteboard">
+      <TextHeightMeasurer
+        entries={catalog.entries}
+        onMeasure={state.freezeTextHeight}
+      />
+      {state.expandedElementId ? (
+        <button
+          aria-label="Collapse expanded element"
+          className={styles.stageShade}
+          onClick={() => state.collapse(state.expandedElementId ?? undefined)}
+          type="button"
+        />
+      ) : null}
+      <div
+        className={styles.boardFrame}
+        ref={frameRef}
+        style={{ height: BOARD_HEIGHT * scale }}
+      >
+        <div
+          className={styles.boardDeck}
+          style={{
+            height: BOARD_HEIGHT,
+            transform: `scale(${scale})`,
+            width: BOARD_WIDTH,
+          }}
+        >
+          {state.boards.map((board) => {
+            const visible = board.index === state.viewedBoardIndex;
+            return (
+              <div
+                aria-hidden={!visible}
+                className={`${styles.boardCanvas} ${
+                  visible ? styles.boardVisible : ""
+                }`}
+                data-board={board.index}
+                key={board.index}
+                style={{
+                  transform: `translateX(${(board.index - state.viewedBoardIndex) * (BOARD_WIDTH + 80)}px)`,
+                }}
+              >
+                <div className={styles.boardRule} />
+                {board.elements.map((element) => {
+                  const { placement } = element;
+                  return (
+                    <div
+                      className={styles.placement}
+                      data-column={placement.column}
+                      data-element-id={element.elementId}
+                      key={element.instanceId}
+                      style={{
+                        height: placement.height,
+                        left:
+                          placement.column === "left"
+                            ? 0
+                            : COLUMN_WIDTH + COLUMN_GAP,
+                        top: placement.top,
+                        width: COLUMN_WIDTH,
+                      }}
+                    >
+                      <BoardElementView
+                        element={element}
+                        expanded={
+                          state.expandedElementId === element.elementId
+                        }
+                        highlight={
+                          board.index === state.activeBoardIndex
+                            ? state.highlight
+                            : null
+                        }
+                        visible={visible}
+                        onCollapse={() => state.collapse(element.elementId)}
+                        onExpand={() => state.expand(element.elementId)}
+                      />
+                    </div>
+                  );
+                })}
+                {board.elements.length === 0 ? (
+                  <div className={styles.emptyBoard}>
+                    <span>Fresh board</span>
+                    <p>Semantic commands will append material here.</p>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <nav className={styles.thumbnailStrip} aria-label="Board history">
+        {state.boards.map((board) => (
+          <button
+            aria-current={board.index === state.viewedBoardIndex}
+            className={
+              board.index === state.viewedBoardIndex
+                ? styles.activeThumbnail
+                : ""
+            }
+            key={board.index}
+            onClick={() => state.viewBoard(board.index)}
+            type="button"
+          >
+            <span>Board {board.index + 1}</span>
+            <small>{board.elements.length} items</small>
+            {board.index === state.activeBoardIndex ? <b>Active</b> : null}
+          </button>
+        ))}
+      </nav>
+    </section>
+  );
+}
