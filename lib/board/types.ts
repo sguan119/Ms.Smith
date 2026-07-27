@@ -165,6 +165,22 @@ export type BoardCatalog = {
 
 export type BoardAction =
   | { type: "freeze_text_height"; elementId: string; height: number }
+  | {
+      type: "set_challenge_prediction";
+      elementId: string;
+      optionIndex: number;
+    }
+  | {
+      type: "set_challenge_verdict";
+      elementId: string;
+      result: "pass" | "fail";
+    }
+  | {
+      type: "set_bench_declared_state";
+      elementId: string;
+      declaredState: JsonValue;
+      presetId?: string;
+    }
   | { type: "board_add"; elementId: string }
   | { type: "board_highlight"; elementId: string; part?: string }
   | { type: "board_clear_highlight" }

@@ -136,6 +136,60 @@ export function reduceBoard(
   catalog: BoardCatalog,
 ): BoardState {
   switch (action.type) {
+    case "set_challenge_prediction":
+    case "set_challenge_verdict":
+    case "set_bench_declared_state": {
+      let changed = false;
+      const appendLog = state.appendLog.map((entry) => {
+        if (entry.kind !== "element" || entry.element.elementId !== action.elementId) {
+          return entry;
+        }
+        if (
+          action.type === "set_challenge_prediction" &&
+          entry.element.type === "challenge" &&
+          action.optionIndex >= 0 &&
+          action.optionIndex < entry.element.prediction.options.length
+        ) {
+          changed = true;
+          return {
+            ...entry,
+            element: { ...entry.element, selectedOption: action.optionIndex },
+          };
+        }
+        if (
+          action.type === "set_challenge_verdict" &&
+          entry.element.type === "challenge"
+        ) {
+          changed = true;
+          return {
+            ...entry,
+            element: { ...entry.element, verdictResult: action.result },
+          };
+        }
+        if (
+          action.type === "set_bench_declared_state" &&
+          entry.element.type === "bench"
+        ) {
+          changed = true;
+          return {
+            ...entry,
+            element: {
+              ...entry.element,
+              declaredState: action.declaredState,
+              ...(action.presetId
+                ? { presetId: action.presetId }
+                : { presetId: undefined }),
+            },
+          };
+        }
+        return entry;
+      });
+      if (!changed) return state;
+      return {
+        ...withDerivedBoards(state, appendLog),
+        viewedBoardIndex: state.viewedBoardIndex,
+      };
+    }
     case "freeze_text_height": {
       if (
         state.measuredTextHeights[action.elementId] !== undefined ||
@@ -335,6 +389,13 @@ export type BoardStore = BoardState & {
   collapse: (elementId?: string) => void;
   viewBoard: (boardIndex: number) => void;
   freezeTextHeight: (elementId: string, height: number) => void;
+  setChallengePrediction: (elementId: string, optionIndex: number) => void;
+  setChallengeVerdict: (elementId: string, result: "pass" | "fail") => void;
+  setBenchDeclaredState: (
+    elementId: string,
+    declaredState: import("@/lib/lesson/types").JsonValue,
+    presetId?: string,
+  ) => void;
 };
 
 export function createBoardStore(
@@ -358,6 +419,9 @@ export function createBoardStore(
         collapse: state.collapse,
         viewBoard: state.viewBoard,
         freezeTextHeight: state.freezeTextHeight,
+        setChallengePrediction: state.setChallengePrediction,
+        setChallengeVerdict: state.setChallengeVerdict,
+        setBenchDeclaredState: state.setBenchDeclaredState,
       }));
     return {
       ...initial,
@@ -373,6 +437,17 @@ export function createBoardStore(
       viewBoard: (boardIndex) => dispatch({ type: "view_board", boardIndex }),
       freezeTextHeight: (elementId, height) =>
         dispatch({ type: "freeze_text_height", elementId, height }),
+      setChallengePrediction: (elementId, optionIndex) =>
+        dispatch({ type: "set_challenge_prediction", elementId, optionIndex }),
+      setChallengeVerdict: (elementId, result) =>
+        dispatch({ type: "set_challenge_verdict", elementId, result }),
+      setBenchDeclaredState: (elementId, declaredState, presetId) =>
+        dispatch({
+          type: "set_bench_declared_state",
+          elementId,
+          declaredState,
+          ...(presetId ? { presetId } : {}),
+        }),
     };
   });
 }

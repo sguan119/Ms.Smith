@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
+import type { Bench, BenchEvent } from "@/lib/benches/contract";
 
 import {
   BOARD_HEIGHT,
@@ -18,9 +19,22 @@ import styles from "./board.module.css";
 export function BoardSurface({
   store,
   catalog,
+  onBenchEvent,
+  onBenchReady,
+  onBenchSemanticEvent,
+  onChallengePrediction,
+  onChallengeVerdict,
 }: {
   store: StoreApi<BoardStore>;
   catalog: BoardCatalog;
+  onBenchEvent?: (benchId: string, event: BenchEvent) => void;
+  onBenchReady?: (benchId: string, bench: Bench) => void;
+  onBenchSemanticEvent?: (
+    benchId: string,
+    event: { type: string; message: string; data?: unknown },
+  ) => void;
+  onChallengePrediction?: (challengeId: string, optionIndex: number) => void;
+  onChallengeVerdict?: (challengeId: string) => void;
 }) {
   const state = useStore(store);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -109,6 +123,11 @@ export function BoardSurface({
                         visible={visible}
                         onCollapse={() => state.collapse(element.elementId)}
                         onExpand={() => state.expand(element.elementId)}
+                        onBenchEvent={onBenchEvent}
+                        onBenchReady={onBenchReady}
+                        onBenchSemanticEvent={onBenchSemanticEvent}
+                        onChallengePrediction={onChallengePrediction}
+                        onChallengeVerdict={onChallengeVerdict}
                       />
                     </div>
                   );

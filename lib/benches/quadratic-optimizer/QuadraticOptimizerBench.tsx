@@ -235,6 +235,7 @@ export function QuadraticOptimizerBench({
   initialState,
   highlightedPart,
   onEvent,
+  onSemanticEvent,
   onReady,
 }: BenchComponentProps) {
   const declared = useMemo(
@@ -264,12 +265,17 @@ export function QuadraticOptimizerBench({
         summaryTimer.current = window.setTimeout(() => {
           for (const summary of summarizeOptimizerEvents(eventBuffer.current)) {
             console.info("[optimizer summary]", summary.message);
+            onSemanticEvent?.({
+              type: summary.type,
+              message: summary.message,
+              data: summary,
+            });
           }
           eventBuffer.current = [];
         }, 520);
       }
     },
-    [onEvent],
+    [onEvent, onSemanticEvent],
   );
 
   const resetWithPatch = useCallback(

@@ -1,0 +1,295 @@
+import { describe, expect, it, vi } from "vitest";
+
+import lessonPackJson from "@/content/lessons/ml-optimization.lesson-pack.json";
+import type { Bench } from "@/lib/benches/contract";
+import { buildBoardCatalog } from "@/lib/board/catalog";
+import { createBoardStore } from "@/lib/board/store";
+import type {
+  DirectorResponse,
+  DirectorRoundRequest,
+} from "@/lib/director/types";
+import { lessonPackSchema } from "@/lib/lesson/types";
+import { StageManager, type DirectorClient } from "@/lib/sm/stage-manager";
+
+const pack = lessonPackSchema.parse(lessonPackJson);
+const catalog = buildBoardCatalog(pack);
+
+function setup(
+  responses: DirectorResponse[] = [],
+  injectConclusion = vi.fn(),
+) {
+  const boardStore = createBoardStore(catalog);
+  const requests: DirectorRoundRequest[] = [];
+  let index = 0;
+  const callDirector: DirectorClient = async (request) => {
+    requests.push(request);
+    const response = responses[index];
+    index += 1;
+    if (!response) throw new Error("script exhausted");
+    return response;
+  };
+  let now = 100;
+  const manager = new StageManager({
+    pack,
+    catalog,
+    boardStore,
+    callDirector,
+    injectConclusion,
+    now: () => ++now,
+  });
+  return { manager, boardStore, requests, injectConclusion };
+}
+
+function response(
+  partial: Partial<DirectorResponse> = {},
+): DirectorResponse {
+  return {
+    beatId: "beat-round-bowl",
+    toolCalls: [],
+    conclusions: [],
+    ...partial,
+  };
+}
+
+function addPrediction(manager: StageManager) {
+  manager.executeTool("board_add", { elementId: "ch-find-max-eta" });
+  expect(manager.recordChallengePrediction("ch-find-max-eta", 2)).toBe(true);
+}
+
+describe("roles.md §7 contract invariants", () => {
+  it("1. diagnosis ownership: only accepts a Director diagnosis from the lesson menu", async () => {
+    const { manager } = setup([
+      response({ diagnosis: "invented-diagnosis", conclusions: ["bad"] }),
+    ]);
+    await manager.submitText("It looks random.");
+    expect(manager.getSnapshot().errors.at(-1)?.message).toContain(
+      "outside the menu",
+    );
+    expect(manager.getSnapshot().conversation).toHaveLength(1);
+    expect(
+      Object.keys(manager).some((key) => key.toLowerCase().includes("diagnose")),
+    ).toBe(false);
+  });
+
+  it("2. prediction first: rejects a directed counterexample until a prediction exists", () => {
+    const { manager } = setup();
+    const directed = {
+      benchId: "quadratic-optimizer",
+      presetId: "tiny-but-slow",
+      misconceptionId: "m-small-always-safe",
+      rationale: "Contrast safety with useful progress.",
+    };
+    expect(manager.executeTool("bench_preset", directed).ok).toBe(false);
+    expect(
+      manager.executeTool("bench_preset", {
+        benchId: "quadratic-optimizer",
+        presetId: "same-eta-canyon",
+      }).ok,
+    ).toBe(false);
+    expect(
+      manager.executeTool("bench_set_state", {
+        benchId: "quadratic-optimizer",
+        patch: { eta: 1.1 },
+      }).ok,
+    ).toBe(false);
+    expect(manager.getSnapshot().recipes).toHaveLength(0);
+
+    addPrediction(manager);
+    expect(manager.executeTool("bench_preset", directed).ok).toBe(true);
+    expect(manager.getSnapshot().recipes).toMatchObject([
+      {
+        misconceptionId: "m-small-always-safe",
+        benchId: "quadratic-optimizer",
+        presetId: "tiny-but-slow",
+        rationale: "Contrast safety with useful progress.",
+        sequence: 1,
+      },
+    ]);
+  });
+
+  it("3. conclusion fidelity: injects the Director conclusion byte-for-byte", async () => {
+    const conclusion = "A safe step can still be unusably slow — those are different goals.";
+    const injected = vi.fn();
+    const { manager } = setup(
+      [response({ conclusions: [conclusion] })],
+      injected,
+    );
+    await manager.submitText("What did this show?");
+    expect(injected).toHaveBeenCalledWith(conclusion);
+    expect(manager.getSnapshot().conversation.at(-1)?.text).toBe(conclusion);
+  });
+
+  it("4. tool legality: unknown ids, invalid patches, and Actor overreach are logged no-ops", () => {
+    const { manager, boardStore } = setup();
+    const before = boardStore.getState().appendLog;
+    expect(
+      manager.executeTool("board_add", { elementId: "made-up" }).ok,
+    ).toBe(false);
+    expect(
+      manager.executeTool("bench_set_state", {
+        benchId: "quadratic-optimizer",
+        patch: { eta: 999 },
+      }).ok,
+    ).toBe(false);
+    expect(
+      manager.executeTool(
+        "bench_preset",
+        { benchId: "quadratic-optimizer", presetId: "round-bowl" },
+        "actor",
+      ).ok,
+    ).toBe(false);
+    expect(boardStore.getState().appendLog).toEqual(before);
+    expect(manager.getSnapshot().recipes).toHaveLength(0);
+    expect(manager.getSnapshot().errors).toHaveLength(3);
+  });
+
+  it("5. event denoising: raw pointer and drag events never enter Director context", async () => {
+    const { manager, requests } = setup([response()]);
+    manager.addSemanticEvent({
+      type: "drag-eta",
+      message: "raw sample",
+      timestamp: 1,
+      data: { eta: 0.11 },
+    });
+    manager.addSemanticEvent({
+      type: "eta-sweep",
+      message: "η narrowed by bisection with five reversals.",
+      timestamp: 2,
+    });
+    expect(
+      await manager.handleTrigger({ type: "raw-pointer", x: 2, y: 3 }),
+    ).toBe(false);
+    expect(
+      await manager.handleTrigger({
+        type: "challenge-prediction",
+        challengeId: "ch-find-max-eta",
+        optionIndex: 0,
+      }),
+    ).toBe(false);
+    await manager.submitText("I narrowed the interval.");
+    expect(requests[0].context.semanticEvents).toEqual([
+      expect.objectContaining({ type: "eta-sweep" }),
+    ]);
+    expect(JSON.stringify(requests[0])).not.toContain("raw sample");
+  });
+
+  it("6. call order: executes tools in returned order, then injects the conclusion", async () => {
+    const conclusion = "Now compare the two boards.";
+    const { manager } = setup([
+      response({
+        toolCalls: [
+          {
+            callId: "1",
+            name: "board_add",
+            arguments: { elementId: "gd-update" },
+          },
+          { callId: "2", name: "board_break", arguments: {} },
+          {
+            callId: "3",
+            name: "board_add",
+            arguments: { elementId: "kp-three-goals" },
+          },
+        ],
+        conclusions: [conclusion],
+      }),
+    ]);
+    await manager.submitText("Show me.");
+    expect(manager.executionTrace).toEqual([
+      "tool:board_add",
+      "tool:board_break",
+      "tool:board_add",
+      `conclusion:${conclusion}`,
+    ]);
+  });
+
+  it("7. single state: channel changes preserve board, bench, and conversation identity", async () => {
+    const { manager, boardStore } = setup([
+      response({ conclusions: ["Shared reply."] }),
+    ]);
+    manager.executeTool("board_add", { elementId: "quadratic-optimizer" });
+    await manager.submitText("Keyboard turn.");
+    const boardBefore = boardStore.getState().appendLog;
+    const stateBefore = manager.getSnapshot();
+    manager.setChannel("voice");
+    manager.setChannel("fallback");
+    const stateAfter = manager.getSnapshot();
+    expect(boardStore.getState().appendLog).toEqual(boardBefore);
+    expect(stateAfter.declaredBenches).toEqual(stateBefore.declaredBenches);
+    expect(stateAfter.conversation).toEqual(stateBefore.conversation);
+  });
+
+  it("8. Actor boundary: instantaneous explanation cannot mutate bench state", () => {
+    const { manager } = setup();
+    const original = manager.getSnapshot().declaredBenches;
+    expect(
+      manager.executeTool(
+        "bench_set_state",
+        { benchId: "quadratic-optimizer", patch: { eta: 0.7 } },
+        "actor",
+      ).ok,
+    ).toBe(false);
+    expect(manager.getSnapshot().declaredBenches).toEqual(original);
+  });
+});
+
+describe("Stage Manager orchestration", () => {
+  it("continues a stateless bench_read tool loop with a fresh snapshot", async () => {
+    let runtimeEta = 0.14;
+    const { manager, requests } = setup([
+      response({
+        toolCalls: [
+          {
+            callId: "read-1",
+            name: "bench_read",
+            arguments: { benchId: "quadratic-optimizer" },
+          },
+        ],
+      }),
+      response({ conclusions: ["Fresh state received."] }),
+    ]);
+    const bench: Bench = {
+      getState: () => ({ eta: runtimeEta }),
+      setState: () => undefined,
+      subscribe: () => () => undefined,
+      predicates: {},
+    };
+    manager.registerBench("quadratic-optimizer", bench);
+    runtimeEta = 0.19;
+    await manager.submitText("Read it now.");
+    expect(requests).toHaveLength(2);
+    expect(requests[0].context.benches["quadratic-optimizer"]).toMatchObject({
+      eta: 0.19,
+    });
+    expect(requests[1].toolResults[0]).toMatchObject({
+      callId: "read-1",
+      output: { transient: { eta: 0.19 } },
+    });
+  });
+
+  it("evaluates challenge verdicts without calling the Director", () => {
+    const { manager, boardStore, requests } = setup();
+    manager.executeTool("board_add", { elementId: "ch-incident-repro" });
+    manager.recordChallengePrediction("ch-incident-repro", 1);
+    const bench: Bench = {
+      getState: () => ({}),
+      setState: () => undefined,
+      subscribe: () => () => undefined,
+      predicates: { oscillating: () => true },
+    };
+    manager.registerBench("quadratic-optimizer", bench);
+    expect(manager.evaluateChallenge("ch-incident-repro")).toBe("pass");
+    const challenge = boardStore
+      .getState()
+      .appendLog.find(
+        (entry) =>
+          entry.kind === "element" &&
+          entry.element.elementId === "ch-incident-repro",
+      );
+    expect(
+      challenge?.kind === "element" && challenge.element.type === "challenge"
+        ? challenge.element.verdictResult
+        : null,
+    ).toBe("pass");
+    expect(requests).toHaveLength(0);
+  });
+});

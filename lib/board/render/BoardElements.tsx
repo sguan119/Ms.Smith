@@ -4,6 +4,7 @@ import katex from "katex";
 import {
   type CSSProperties,
   type ReactNode,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { benchRegistry } from "@/lib/benches/registry";
+import type { Bench, BenchEvent } from "@/lib/benches/contract";
 import { quadraticDeclaredStateSchema } from "@/lib/benches/quadratic-optimizer/schema";
 import { figureRegistry } from "@/lib/figures/registry";
 
@@ -24,6 +26,14 @@ import styles from "./board.module.css";
 type ElementProps = {
   element: BoardElement;
   highlight: Highlight;
+  onBenchEvent?: (benchId: string, event: BenchEvent) => void;
+  onBenchReady?: (benchId: string, bench: Bench) => void;
+  onBenchSemanticEvent?: (
+    benchId: string,
+    event: { type: string; message: string; data?: unknown },
+  ) => void;
+  onChallengePrediction?: (challengeId: string, optionIndex: number) => void;
+  onChallengeVerdict?: (challengeId: string) => void;
 };
 
 function Card({
@@ -133,12 +143,19 @@ function ChallengeBody({
   prediction,
   task,
   verdict,
+  selection,
+  result,
+  onSelect,
+  onCheck,
 }: Pick<
   Extract<BoardElement, { type: "challenge" }>,
   "prediction" | "task" | "verdict"
->) {
-  const [selection, setSelection] = useState<number | null>(null);
-  const [result, setResult] = useState<"pass" | "fail" | null>(null);
+> & {
+  selection?: number;
+  result?: "pass" | "fail";
+  onSelect?: (optionIndex: number) => void;
+  onCheck?: () => void;
+}) {
   return (
     <>
       <section className={styles.challengePrediction}>
@@ -149,7 +166,7 @@ function ChallengeBody({
             <button
               className={selection === index ? styles.selectedOption : ""}
               key={option.text}
-              onClick={() => setSelection(index)}
+              onClick={() => onSelect?.(index)}
               type="button"
             >
               {option.text}
@@ -171,15 +188,8 @@ function ChallengeBody({
           </p>
         </div>
         <button
-          disabled={selection === null}
-          onClick={() =>
-            setResult(
-              selection !== null &&
-                prediction.options[selection]?.misconceptionId === null
-                ? "pass"
-                : "fail",
-            )
-          }
+          disabled={selection === undefined}
+          onClick={onCheck}
           type="button"
         >
           Check
@@ -192,6 +202,8 @@ function ChallengeBody({
 export function ChallengeCard({
   element,
   highlight,
+  onChallengePrediction,
+  onChallengeVerdict,
 }: ElementProps & { element: Extract<BoardElement, { type: "challenge" }> }) {
   return (
     <Card
@@ -200,8 +212,14 @@ export function ChallengeCard({
     >
       <ChallengeBody
         prediction={element.prediction}
+        selection={element.selectedOption}
         task={element.task}
         verdict={element.verdict}
+        result={element.verdictResult}
+        onCheck={() => onChallengeVerdict?.(element.elementId)}
+        onSelect={(index) =>
+          onChallengePrediction?.(element.elementId, index)
+        }
       />
     </Card>
   );
@@ -241,14 +259,38 @@ function FigureVisual({
 }
 
 function BenchVisual({
+  benchId,
   component,
   initialState,
   highlightedPart,
+  onEvent,
+  onReady,
+  onSemanticEvent,
 }: {
+  benchId: string;
   component: string;
   initialState: unknown;
   highlightedPart?: string;
+  onEvent?: (benchId: string, event: BenchEvent) => void;
+  onReady?: (benchId: string, bench: Bench) => void;
+  onSemanticEvent?: (
+    benchId: string,
+    event: { type: string; message: string; data?: unknown },
+  ) => void;
 }) {
+  const handleEvent = useCallback(
+    (event: BenchEvent) => onEvent?.(benchId, event),
+    [benchId, onEvent],
+  );
+  const handleReady = useCallback(
+    (bench: Bench) => onReady?.(benchId, bench),
+    [benchId, onReady],
+  );
+  const handleSemanticEvent = useCallback(
+    (event: { type: string; message: string; data?: unknown }) =>
+      onSemanticEvent?.(benchId, event),
+    [benchId, onSemanticEvent],
+  );
   const registration = benchRegistry[component];
   if (!registration) return <p>Unknown bench component: {component}</p>;
   const BenchComponent = registration.component;
@@ -256,6 +298,9 @@ function BenchVisual({
     <BenchComponent
       highlightedPart={highlightedPart}
       initialState={quadraticDeclaredStateSchema.parse(initialState)}
+      onEvent={handleEvent}
+      onReady={handleReady}
+      onSemanticEvent={handleSemanticEvent}
     />
   );
 }
@@ -268,6 +313,9 @@ function ExpandablePortal({
   visible,
   onCollapse,
   onExpand,
+  onBenchEvent,
+  onBenchReady,
+  onBenchSemanticEvent,
 }: {
   element: Extract<BoardElement, { type: "figure" | "bench" }>;
   expanded: boolean;
@@ -276,6 +324,12 @@ function ExpandablePortal({
   visible: boolean;
   onCollapse: () => void;
   onExpand: () => void;
+  onBenchEvent?: (benchId: string, event: BenchEvent) => void;
+  onBenchReady?: (benchId: string, bench: Bench) => void;
+  onBenchSemanticEvent?: (
+    benchId: string,
+    event: { type: string; message: string; data?: unknown },
+  ) => void;
 }) {
   const slotRef = useRef<HTMLDivElement>(null);
   const [slotRect, setSlotRect] = useState<DOMRect | null>(null);
@@ -315,9 +369,13 @@ function ExpandablePortal({
       />
     ) : (
       <BenchVisual
+        benchId={element.elementId}
         component={element.component}
         highlightedPart={highlightedPart}
         initialState={element.declaredState}
+        onEvent={onBenchEvent}
+        onReady={onBenchReady}
+        onSemanticEvent={onBenchSemanticEvent}
       />
     );
 
@@ -357,6 +415,11 @@ export function BoardElementView({
   visible,
   onCollapse,
   onExpand,
+  onBenchEvent,
+  onBenchReady,
+  onBenchSemanticEvent,
+  onChallengePrediction,
+  onChallengeVerdict,
 }: ElementProps & {
   expanded: boolean;
   visible: boolean;
@@ -371,7 +434,14 @@ export function BoardElementView({
     case "formula":
       return <FormulaCard element={element} highlight={highlight} />;
     case "challenge":
-      return <ChallengeCard element={element} highlight={highlight} />;
+      return (
+        <ChallengeCard
+          element={element}
+          highlight={highlight}
+          onChallengePrediction={onChallengePrediction}
+          onChallengeVerdict={onChallengeVerdict}
+        />
+      );
     case "figure":
     case "bench":
       return (
@@ -387,6 +457,9 @@ export function BoardElementView({
           visible={visible}
           onCollapse={onCollapse}
           onExpand={onExpand}
+          onBenchEvent={onBenchEvent}
+          onBenchReady={onBenchReady}
+          onBenchSemanticEvent={onBenchSemanticEvent}
         />
       );
   }
