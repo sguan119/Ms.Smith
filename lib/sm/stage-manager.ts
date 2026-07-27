@@ -111,6 +111,28 @@ export class StageManager {
     this.changed();
   }
 
+  degradeToText(reason: string) {
+    if (this.state.channel === "fallback") return;
+    const timestamp = this.now();
+    this.state = {
+      ...this.state,
+      channel: "fallback",
+      conversation: [
+        ...this.state.conversation,
+        {
+          role: "system",
+          text: `Voice interrupted. Continuing in the same class by text. ${reason}`,
+          timestamp,
+        },
+      ],
+      errors: [
+        ...this.state.errors,
+        { message: `Voice fallback: ${reason}`, timestamp },
+      ],
+    };
+    this.changed();
+  }
+
   registerBench(benchId: string, bench: Bench) {
     if (!this.pack.benches.some((item) => item.id === benchId)) {
       this.logError(`unknown bench registration: ${benchId}`);
@@ -211,6 +233,38 @@ export class StageManager {
   }
 
   async submitText(text: string): Promise<void> {
+    await this.submitStudentInput(text);
+  }
+
+  async submitVoiceTranscript(text: string): Promise<void> {
+    if (this.state.channel !== "voice") return;
+    await this.submitStudentInput(text);
+  }
+
+  recordActorTranscript(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const latest = this.state.conversation.at(-1);
+    if (
+      latest?.role === "actor" &&
+      latest.text.localeCompare(trimmed, undefined, {
+        sensitivity: "base",
+        usage: "search",
+      }) === 0
+    ) {
+      return;
+    }
+    this.state = {
+      ...this.state,
+      conversation: [
+        ...this.state.conversation,
+        { role: "actor", text: trimmed, timestamp: this.now() },
+      ],
+    };
+    this.changed();
+  }
+
+  private async submitStudentInput(text: string): Promise<void> {
     const trimmed = text.trim();
     if (!trimmed) return;
     this.state = {

@@ -5,10 +5,16 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
 import lessonPackJson from "@/content/lessons/ml-optimization.lesson-pack.json";
+import {
+  ActorSession,
+  type ActorConnectionState,
+  type CaptionUpdate,
+} from "@/lib/actor/session";
 import type { Bench, BenchEvent } from "@/lib/benches/contract";
 import { buildBoardCatalog } from "@/lib/board/catalog";
 import { BoardSurface } from "@/lib/board/render";
@@ -87,6 +93,7 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
     () => createBoardStore(catalog, restored?.board),
     [catalog, restored],
   );
+  const actorRef = useRef<ActorSession | null>(null);
   const manager = useMemo(
     () =>
       new StageManager({
@@ -95,17 +102,58 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
         boardStore: store,
         callDirector,
         restored: restored?.stageManager,
+        injectConclusion: (text) => actorRef.current?.injectConclusion(text),
       }),
     [catalog, restored, store],
   );
   const [, setRevision] = useState(0);
   const [draft, setDraft] = useState("");
   const [recipeOpen, setRecipeOpen] = useState(false);
+  const [voiceState, setVoiceState] =
+    useState<ActorConnectionState>("idle");
+  const [liveCaption, setLiveCaption] = useState<CaptionUpdate | null>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(
     () => manager.subscribe(() => setRevision((value) => value + 1)),
     [manager],
   );
+
+  useEffect(() => {
+    const actor = new ActorSession({
+      brief: pack.brief,
+      callbacks: {
+        onStateChange: (next) => setVoiceState(next),
+        onCaption: (caption) => {
+          setLiveCaption(caption);
+          if (caption.final && caption.speaker === "actor") {
+            manager.recordActorTranscript(caption.text);
+          }
+        },
+        onStudentTranscript: (text) => manager.submitVoiceTranscript(text),
+        onActorTool: async (name, arguments_) => {
+          const result = manager.executeTool(name, arguments_, "actor");
+          return {
+            ok: result.ok,
+            ...(result.output ? { output: result.output } : {}),
+            ...(!result.ok ? { error: "Stage Manager rejected the call" } : {}),
+          };
+        },
+        onRemoteStream: (stream) => {
+          if (audioRef.current) {
+            audioRef.current.srcObject = stream;
+            void audioRef.current.play().catch(() => undefined);
+          }
+        },
+        onFallback: (reason) => manager.degradeToText(reason),
+      },
+    });
+    actorRef.current = actor;
+    return () => {
+      actorRef.current = null;
+      actor.close();
+    };
+  }, [manager]);
 
   useEffect(() => {
     const persistence = createThrottledPersistence((serialized) =>
@@ -193,7 +241,13 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
     event.preventDefault();
     const text = draft;
     setDraft("");
+    actorRef.current?.sendKeyboardText(text);
     await manager.submitText(text);
+  };
+
+  const connectVoice = async () => {
+    const connected = await actorRef.current?.connect();
+    if (connected) manager.setChannel("voice");
   };
 
   return (
@@ -224,12 +278,31 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
       <aside className={styles.conversation} aria-label="Class conversation">
         <div className={styles.conversationHeader}>
           <div>
-            <span>Text channel</span>
+            <span>
+              {state.channel === "voice" && voiceState === "connected"
+                ? "Voice + keyboard"
+                : state.channel === "fallback"
+                  ? "Text fallback"
+                  : "Text channel"}
+            </span>
             <strong>{state.currentBeatId.replace("beat-", "")}</strong>
           </div>
-          <button onClick={() => setRecipeOpen(true)} type="button">
-            Recipe · {state.recipes.length}
-          </button>
+          <div className={styles.headerActions}>
+            {voiceState !== "connected" ? (
+              <button
+                disabled={voiceState === "connecting"}
+                onClick={connectVoice}
+                type="button"
+              >
+                {voiceState === "connecting" ? "Connecting…" : "Use voice"}
+              </button>
+            ) : (
+              <span className={styles.voiceLive}>● Voice live</span>
+            )}
+            <button onClick={() => setRecipeOpen(true)} type="button">
+              Recipe · {state.recipes.length}
+            </button>
+          </div>
         </div>
         <div className={styles.transcript} role="log">
           {state.conversation.length === 0 ? (
@@ -246,11 +319,21 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
                 className={
                   entry.role === "student"
                     ? styles.studentMessage
+                    : entry.role === "system"
+                      ? styles.systemMessage
                     : styles.directorMessage
                 }
                 key={`${entry.timestamp}-${index}`}
               >
-                <span>{entry.role === "student" ? "You" : "Director"}</span>
+                <span>
+                  {entry.role === "student"
+                    ? "You"
+                    : entry.role === "actor"
+                      ? "Actor"
+                      : entry.role === "system"
+                        ? "Channel"
+                        : "Director"}
+                </span>
                 <p>{entry.text}</p>
               </div>
             ))
@@ -260,10 +343,19 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
           <span>Captions</span>
           <p>
             {manager.isDirectorInFlight()
-              ? "Director is reviewing the experiment…"
-              : latestCaption?.text ?? "Captions are on."}
+              ? liveCaption?.text ??
+                "The Director is reviewing the experiment; the Actor may fill briefly."
+              : liveCaption?.text ??
+                latestCaption?.text ??
+                "Captions are always on."}
           </p>
         </div>
+        {state.channel === "fallback" ? (
+          <div className={styles.fallbackNotice} role="status">
+            Voice was interrupted. Text continues with the same board, bench,
+            and conversation.
+          </div>
+        ) : null}
         {state.errors.at(-1) ? (
           <div className={styles.errorNotice} role="status">
             {state.errors.at(-1)?.message}
@@ -287,6 +379,7 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
             </button>
           </div>
         </form>
+        <audio aria-hidden="true" autoPlay ref={audioRef} />
       </aside>
 
       {recipeOpen ? (

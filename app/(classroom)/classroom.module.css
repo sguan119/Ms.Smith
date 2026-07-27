@@ -92,7 +92,8 @@
 .composer label,
 .recipeDrawer header span,
 .studentMessage span,
-.directorMessage span {
+.directorMessage span,
+.systemMessage span {
   color: #68746e;
   font-size: 10px;
   font-weight: 800;
@@ -109,6 +110,27 @@
   cursor: pointer;
   font-weight: 750;
   padding: 9px 12px;
+}
+
+.conversationHeader .headerActions {
+  align-items: center;
+  display: flex;
+  gap: 7px;
+}
+
+.conversationHeader .headerActions button {
+  white-space: nowrap;
+}
+
+.conversationHeader button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.conversationHeader .voiceLive {
+  color: #2f7755;
+  font-size: 10px;
+  letter-spacing: 0.04em;
 }
 
 .transcript {
@@ -137,7 +159,8 @@
 }
 
 .studentMessage,
-.directorMessage {
+.directorMessage,
+.systemMessage {
   border-radius: 14px;
   max-width: 92%;
   padding: 11px 13px;
@@ -158,6 +181,13 @@
   background: #eeeae0;
 }
 
+.systemMessage {
+  align-self: stretch;
+  background: #fff0e7;
+  color: #7c3d2d;
+  max-width: 100%;
+}
+
 .caption {
   background: #17231f;
   color: white;
@@ -167,6 +197,15 @@
 
 .caption span {
   color: #a6bdb2;
+}
+
+.fallbackNotice {
+  background: #fff7d9;
+  border-top: 1px solid #ebdfa8;
+  color: #665718;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 9px 16px;
 }
 
 .errorNotice {
