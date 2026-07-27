@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>concept-lab · voice gate</title>
+<style>
+  :root{--bg:#0d1017;--panel:#151a23;--line:#232c3a;--ink:#e6edf3;--dim:#8b98a9;--accent:#6ee7b7;--warn:#f87171;--hot:#fbbf24;--blue:#60a5fa;--purple:#d8b4fe;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;display:grid;grid-template-columns:1fr 420px;height:100vh;}
+  .stage{padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0;}
+  h1{font-size:13px;margin:0;color:var(--dim);font-weight:600;letter-spacing:.04em;}
+  h1 b{color:var(--purple);}
+  canvas{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;}
+  .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .readout{font-size:13px;color:var(--dim);}
+  .readout b{color:var(--ink);}
+  .status{padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;}
+  .status.converge{background:#0f2b22;color:var(--accent);}
+  .status.oscillate{background:#2b230f;color:var(--hot);}
+  .status.diverge{background:#2b1414;color:var(--warn);}
+  label.slider{flex:1;display:flex;align-items:center;gap:12px;min-width:260px;}
+  input[type=range]{flex:1;accent-color:var(--blue);}
+  button{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit;}
+  button:hover{border-color:#3a4658;}
+  button.primary{background:#2a1f3a;border-color:#4a3a5c;color:var(--purple);}
+  button:disabled{opacity:.4;cursor:default;}
+  .hint{color:var(--dim);font-size:12px;}
+  .side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-width:0;}
+  .side h2{font-size:12px;color:var(--dim);margin:0;padding:12px 16px;border-bottom:1px solid var(--line);letter-spacing:.04em;display:flex;justify-content:space-between;}
+  #conn{color:var(--dim);}
+  #conn.on{color:var(--accent);}
+  .metrics{display:flex;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--dim);}
+  .metrics b{color:var(--ink);}
+  #transcript{padding:12px 16px;border-bottom:1px solid var(--line);max-height:150px;overflow-y:auto;font-size:13px;color:var(--ink);white-space:pre-wrap;}
+  #log{flex:1;overflow-y:auto;padding:10px 16px;font-size:11px;line-height:1.45;}
+  .ev{color:var(--dim);}
+  .ev.err{color:var(--warn);}
+  .ev.tool{color:var(--purple);}
+  .ev.audio{color:var(--blue);}
+  .ev.vad{color:var(--hot);}
+  .banner{background:#2b1414;color:var(--warn);padding:8px 16px;font-size:12px;display:none;}
+  .top{display:flex;gap:10px;align-items:center;}
+  a{color:var(--dim);}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <h1>concept-lab · <b>voice gate</b> — can Realtime speak, drive the sim, and be interrupted? · <a href="/">text spike →</a></h1>
+    <div id="banner" class="banner"></div>
+    <canvas id="cv" width="900" height="400"></canvas>
+    <div class="row readout">
+      θ = <b id="rTheta">1.000</b> &nbsp; lr = <b id="rLr">0.30</b> &nbsp; L = <b id="rLoss">1.000</b> &nbsp; step <b id="rStep">0</b>
+      &nbsp; <span id="rStatus" class="status converge">converging</span>
+    </div>
+    <div class="row">
+      <label class="slider">lr
+        <input id="lr" type="range" min="0" max="2" step="0.01" value="0.30" />
+        <span id="lrVal" style="width:42px;text-align:right">0.30</span>
+      </label>
+    </div>
+    <div class="row">
+      <button id="step">Step ▸</button>
+      <button id="run" class="primary">Run ▶</button>
+      <button id="reset">Reset ↺</button>
+    </div>
+    <div class="top">
+      <button id="connect" class="primary">🎙 Connect voice</button>
+      <button id="hangup" disabled>Hang up</button>
+      <span class="hint">Talk over it any time to test interruption. Drag lr — it should react by voice.</span>
+    </div>
+    <audio id="remote" autoplay></audio>
+  </div>
+
+  <div class="side">
+    <h2>REALTIME · <span id="conn">disconnected</span></h2>
+    <div class="metrics">
+      <span>model <b id="mModel">—</b></span>
+      <span>speak latency <b id="mLat">—</b></span>
+      <span>tool calls <b id="mTools">0</b></span>
+    </div>
+    <div id="transcript"></div>
+    <div id="log"></div>
+  </div>
+
+<script>
+// ---------- simulator (shared math with the text spike) ------------------
+const XR=2.6, LMAX=XR*XR;
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+const sim={theta:1.0,lr:0.30,running:false,stepCount:0,hist:[1.0],caption:""};
+let lastStepAt=0; const STEP_MS=340;
+const lossAt=t=>t*t, gradStep=(t,lr)=>t*(1-2*lr);
+function statusOf(){const a=Math.abs(sim.theta),r=sim.hist.slice(-6).map(Math.abs);
+  if(a>XR)return"diverge";
+  if(r.length>=4){if(r[r.length-1]>r[0]*1.05)return"diverge";
+    if(Math.abs(r[r.length-1]-r[0])<0.03&&a>0.05&&sim.lr>0.85)return"oscillate";}
+  return a<0.05?"converge":(sim.lr>=1?"diverge":"converge");}
+function X(t){const p=40;return p+(t+XR)/(2*XR)*(cv.width-2*p);}
+function Y(l){const top=30,bot=cv.height-34;return bot-Math.min(l,LMAX)/LMAX*(bot-top);}
+function draw(){ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle="#202836";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(0),20);ctx.lineTo(X(0),cv.height-30);ctx.stroke();
+  ctx.strokeStyle="#3a4658";ctx.lineWidth=2;ctx.beginPath();
+  for(let px=0;px<=cv.width;px+=4){const t=(px/cv.width)*(2*XR)-XR;const y=Y(lossAt(t));px===0?ctx.moveTo(X(t),y):ctx.lineTo(X(t),y);}ctx.stroke();
+  ctx.strokeStyle="rgba(96,165,250,.35)";ctx.lineWidth=1.5;ctx.beginPath();
+  sim.hist.slice(-40).forEach((t,i)=>{const x=X(Math.max(-XR,Math.min(XR,t))),y=Y(lossAt(t));i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+  const st=statusOf(),bt=Math.max(-XR,Math.min(XR,sim.theta));
+  ctx.fillStyle=st==="diverge"?"#f87171":st==="oscillate"?"#fbbf24":"#6ee7b7";
+  ctx.beginPath();ctx.arc(X(bt),Y(lossAt(bt)),9,0,7);ctx.fill();
+  if(Math.abs(sim.theta)>XR){ctx.fillStyle="#f87171";ctx.font="13px monospace";ctx.fillText(sim.theta>0?"→ off screen":"off screen ←",sim.theta>0?cv.width-120:20,Y(LMAX)+4);}
+  if(sim.caption){ctx.fillStyle="rgba(216,180,254,.95)";ctx.font="13px monospace";ctx.fillText("▸ "+sim.caption,46,26);}}
+function refresh(){rTheta.textContent=sim.theta.toFixed(3);rLr.textContent=sim.lr.toFixed(2);
+  rLoss.textContent=lossAt(sim.theta).toFixed(3);rStep.textContent=sim.stepCount;
+  const st=statusOf();rStatus.className="status "+st;
+  rStatus.textContent=st==="converge"?"converging":st==="oscillate"?"equal-amplitude oscillation":"diverging";}
+function loop(ts){if(sim.running&&ts-lastStepAt>STEP_MS){doStep();lastStepAt=ts;if(Math.abs(sim.theta)>1e4){sim.running=false;runBtn.textContent="Run ▶";}}draw();requestAnimationFrame(loop);}
+function doStep(){sim.theta=gradStep(sim.theta,sim.lr);sim.stepCount++;sim.hist.push(sim.theta);if(sim.hist.length>200)sim.hist.shift();refresh();}
+function snapshot(){return{theta:+sim.theta.toFixed(4),lr:+sim.lr.toFixed(3),running:sim.running,stepCount:sim.stepCount,status:statusOf(),recentTheta:sim.hist.slice(-8).map(v=>+v.toFixed(3)),criticalLr:1.0};}
+
+// ---------- ui wiring ----------------------------------------------------
+const lrEl=document.getElementById("lr"),lrVal=document.getElementById("lrVal"),runBtn=document.getElementById("run");
+let dragTimer=null;
+lrEl.addEventListener("input",()=>{sim.lr=parseFloat(lrEl.value);lrVal.textContent=sim.lr.toFixed(2);refresh();
+  clearTimeout(dragTimer);dragTimer=setTimeout(()=>injectAction(`student set lr to ${sim.lr.toFixed(2)}; ball now ${statusOf()}`),900);});
+document.getElementById("step").onclick=()=>doStep();
+runBtn.onclick=()=>{sim.running=!sim.running;runBtn.textContent=sim.running?"Pause ⏸":"Run ▶";};
+document.getElementById("reset").onclick=()=>{Object.assign(sim,{theta:1.0,stepCount:0,running:false,hist:[1.0],caption:""});runBtn.textContent="Run ▶";refresh();};
+
+// ---------- realtime tools -----------------------------------------------
+const RT_TOOLS=[
+  {type:"function",name:"set_state",description:"Drive the simulator to demonstrate. Omitted fields unchanged. running=true auto-runs steps.",
+   parameters:{type:"object",properties:{lr:{type:"number"},theta:{type:"number"},running:{type:"boolean"},note:{type:"string"}}}},
+  {type:"function",name:"get_state",description:"Read the live simulator state.",parameters:{type:"object",properties:{}}},
+];
+const INSTRUCTIONS=`You are an AI LAB TUTOR speaking aloud next to a student at a 1-D gradient-descent simulator.
+Loss L(theta)=theta^2; one step does theta <- theta*(1-2*lr); the CRITICAL learning rate is exactly 1.0
+(lr<1 converges, lr=1 bounces at equal amplitude forever, lr>1 explodes off screen).
+You get short notes about what the student just did. Say ONE specific, diagnostic thing about it —
+name their strategy or misconception, never generic praise. Keep every spoken turn to 1-2 short sentences.
+PREFER TO DEMONSTRATE: call set_state (e.g. lr=1.0, theta=1, running=true) to show the knife-edge the student
+can't land by hand. Use get_state for the live value. You have hands — use them while you talk.`;
+
+function applySetState(a){const parts=[];
+  if(typeof a.lr==="number"){sim.lr=Math.max(0,Math.min(2,a.lr));lrEl.value=sim.lr;lrVal.textContent=sim.lr.toFixed(2);parts.push(`lr=${sim.lr.toFixed(2)}`);}
+  if(typeof a.theta==="number"){sim.theta=a.theta;sim.hist=[a.theta];parts.push(`θ=${a.theta}`);}
+  if(typeof a.running==="boolean"){sim.running=a.running;runBtn.textContent=a.running?"Pause ⏸":"Run ▶";parts.push(a.running?"running":"paused");}
+  if(a.note)sim.caption=a.note;refresh();
+  log("tool","set_state "+(a.note?`“${a.note}” `:"")+"["+parts.join(", ")+"]");}
+
+// ---------- realtime connection ------------------------------------------
+let pc=null,dc=null,micStream=null,toolCount=0,pendingT0=null;
+const callNames=new Map(); // call_id -> tool name
+const logEl=document.getElementById("log"),transcriptEl=document.getElementById("transcript");
+function log(cls,msg){const d=document.createElement("div");d.className="ev "+(cls||"");d.textContent=msg;logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight;}
+function banner(m){const b=document.getElementById("banner");b.style.display="block";b.textContent="⚠ "+m;}
+function setConn(t,on){const c=document.getElementById("conn");c.textContent=t;c.className=on?"on":"";}
+
+async function connect(){
+  document.getElementById("connect").disabled=true;
+  try{
+    setConn("minting token…");
+    const tokRes=await fetch("/api/realtime-token",{method:"POST"});
+    const tok=await tokRes.json();
+    if(tok.error){banner("token: "+tok.error);setConn("token failed");document.getElementById("connect").disabled=false;return;}
+    log("","token via "+tok.via+", model "+tok.model);mModel.textContent=tok.model;
+
+    setConn("getting mic…");
+    micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+
+    pc=new RTCPeerConnection();
+    pc.ontrack=e=>{document.getElementById("remote").srcObject=e.streams[0];};
+    pc.oniceconnectionstatechange=()=>log("","ice: "+pc.iceConnectionState);
+    micStream.getTracks().forEach(t=>pc.addTrack(t,micStream));
+
+    dc=pc.createDataChannel("oai-events");
+    dc.onopen=onDcOpen;
+    dc.onmessage=onDcMessage;
+
+    setConn("negotiating…");
+    const offer=await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    const answer=await sdpExchange(offer.sdp,tok.token,tok.model);
+    await pc.setRemoteDescription({type:"answer",sdp:answer});
+    setConn("connected",true);
+    document.getElementById("hangup").disabled=false;
+    log("","webrtc connected — say hello or drag lr");
+  }catch(e){banner(String(e));setConn("error");document.getElementById("connect").disabled=false;log("err",String(e));}
+}
+
+async function sdpExchange(offerSdp,token,model){
+  // GA WebRTC SDP endpoint is /v1/realtime/calls (the old /v1/realtime?model= beta shape is
+  // disabled). The model is bound in the ephemeral token's session, so no query is needed;
+  // we try the plain form first, then the ?model= variant, unconditionally.
+  const urls=[`https://api.openai.com/v1/realtime/calls`,
+              `https://api.openai.com/v1/realtime/calls?model=${encodeURIComponent(model)}`];
+  let lastErr="";
+  for(const url of urls){
+    const r=await fetch(url,{method:"POST",body:offerSdp,
+      headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/sdp"}});
+    if(r.ok)return await r.text();
+    lastErr=`${r.status} ${(await r.text()).slice(0,300)}`;
+    log("err","sdp @ "+url+" -> "+lastErr);
+  }
+  throw new Error("sdp exchange failed: "+lastErr);
+}
+
+function send(obj){if(dc&&dc.readyState==="open")dc.send(JSON.stringify(obj));}
+
+function onDcOpen(){
+  log("","datachannel open — sending session.update");
+  send({type:"session.update",session:{
+    type:"realtime",
+    instructions:INSTRUCTIONS,
+    tools:RT_TOOLS,
+    tool_choice:"auto",
+    audio:{input:{turn_detection:{type:"server_vad"}},output:{voice:mModel.dataset.voice||undefined}},
+  }});
+  // greet so we can measure speak latency (gate criterion a)
+  pendingT0=performance.now();
+  send({type:"response.create",response:{instructions:"Greet the student in ONE short sentence and invite them to drag the lr slider."}});
+}
+
+function injectAction(note){
+  if(!dc||dc.readyState!=="open")return;
+  log("","→ inject: "+note);
+  send({type:"conversation.item.create",item:{type:"message",role:"user",
+    content:[{type:"input_text",text:`STUDENT ACTION: ${note}. LIVE STATE: ${JSON.stringify(snapshot())}`}]}});
+  pendingT0=performance.now();
+  send({type:"response.create"});
+}
+
+function markLatency(){if(pendingT0!=null){mLat.textContent=Math.round(performance.now()-pendingT0)+" ms";pendingT0=null;}}
+
+function onDcMessage(e){
+  let ev;try{ev=JSON.parse(e.data);}catch{return;}
+  const t=ev.type||"";
+  // transcripts of what the tutor says
+  if(t.endsWith("audio_transcript.delta")&&ev.delta){transcriptEl.textContent+=ev.delta;transcriptEl.scrollTop=transcriptEl.scrollHeight;}
+  if(t.endsWith("audio_transcript.done"))transcriptEl.textContent+="\n";
+  // first audio/text => speaking latency
+  if((t.includes("audio.delta")||t.endsWith("audio_transcript.delta")||t.endsWith("text.delta"))){markLatency();if(t.includes("audio.delta"))return;}
+  // interruption (barge-in)
+  if(t==="input_audio_buffer.speech_started"){log("vad","🎤 you spoke — model should yield (barge-in)");return;}
+  if(t==="input_audio_buffer.speech_stopped"){log("vad","… you stopped");return;}
+  // track function-call item names
+  if(t==="response.output_item.added"&&ev.item?.type==="function_call"){callNames.set(ev.item.call_id||ev.item.id,ev.item.name);}
+  // execute tool calls
+  if(t==="response.function_call_arguments.done"){
+    const name=ev.name||callNames.get(ev.call_id)||"set_state";
+    let args={};try{args=JSON.parse(ev.arguments||"{}");}catch{}
+    toolCount++;mTools.textContent=toolCount;
+    let result;
+    if(name==="set_state"){applySetState(args);result={ok:true,applied:args};}
+    else if(name==="get_state"){result={ok:true,state:snapshot()};log("tool","get_state -> "+JSON.stringify(snapshot()));}
+    else result={ok:false,error:"unknown tool"};
+    send({type:"conversation.item.create",item:{type:"function_call_output",call_id:ev.call_id,output:JSON.stringify(result)}});
+    send({type:"response.create"});
+    return;
+  }
+  if(t==="error"){log("err","EVENT ERROR: "+JSON.stringify(ev.error||ev));banner("realtime error: "+JSON.stringify(ev.error||ev).slice(0,200));return;}
+  // everything else, quietly, for debugging the API shape
+  if(!t.includes("audio.delta"))log("",t);
+}
+
+function hangup(){try{dc&&dc.close();pc&&pc.close();micStream&&micStream.getTracks().forEach(t=>t.stop());}catch{}
+  setConn("disconnected");document.getElementById("connect").disabled=false;document.getElementById("hangup").disabled=true;log("","hung up");}
+
+document.getElementById("connect").onclick=connect;
+document.getElementById("hangup").onclick=hangup;
+
+// boot
+fetch("/health").then(r=>r.json()).then(h=>{if(!h.hasKey)banner("No OPENAI_API_KEY — see spike/.env.local");if(h.voice)mModel.dataset.voice=h.voice;});
+refresh();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

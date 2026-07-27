@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Actor Residual Judgment A/B</title>
+  <style>
+    :root{--ink:#13231d;--paper:#f4f1e8;--line:#c9c2b3;--green:#0f765b;--red:#b6382f;--gold:#c79b39;--muted:#68736d}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif}
+    header{display:flex;align-items:center;gap:18px;padding:18px 24px;background:#10251d;color:#fff;border-bottom:4px solid #d8ff62}
+    header h1{font-size:20px;margin:0}header p{margin:2px 0 0;color:#bdd0c6}.badge{margin-left:auto;border:1px solid #567266;border-radius:999px;padding:6px 10px}
+    main{display:grid;grid-template-columns:300px 1fr 360px;min-height:calc(100vh - 76px)}
+    aside,section{padding:20px;border-right:1px solid var(--line)}h2{font:700 13px/1.2 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;margin:0 0 14px}
+    .card{background:#fffdf7;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}.score{font:700 42px/1 Georgia,serif}
+    button{appearance:none;border:0;border-radius:9px;background:#d8ff62;color:#16231d;padding:11px 14px;font-weight:750;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+    .secondary{background:#e5e1d7}.arm{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metric{background:#f8f6ef;border-radius:8px;padding:10px}.metric strong{display:block;font-size:20px}
+    table{width:100%;border-collapse:collapse;background:#fffdf7;border:1px solid var(--line)}th,td{padding:9px;border-bottom:1px solid #e0dbcf;text-align:left;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:var(--muted)}
+    .pass{color:var(--green);font-weight:800}.fail{color:var(--red);font-weight:800}.running{color:#8a6500;font-weight:800}
+    pre{white-space:pre-wrap;word-break:break-word;font:11px/1.5 ui-monospace,monospace;margin:0}.log{height:calc(100vh - 170px);overflow:auto}.log div{padding:7px 0;border-bottom:1px solid #ded8cc}
+    .small{font-size:12px;color:var(--muted)}.contract li{margin:7px 0}.progress{height:8px;background:#ddd7ca;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--green);width:0}
+  </style>
+</head>
+<body>
+<header>
+  <div><h1>Actor Residual Judgment A/B</h1><p>Production-shaped Realtime audio · preregistered thresholds · reference-only board</p></div>
+  <span class="badge" id="models">loading models…</span>
+</header>
+<main>
+  <aside>
+    <h2>Pre-registration</h2>
+    <div class="card">
+      <div class="score" id="overall">—</div>
+      <div id="summary">尚未运行</div>
+      <div class="progress" style="margin-top:12px"><i id="bar"></i></div>
+    </div>
+    <div class="card contract">
+      <strong>数学门槛</strong>
+      <ul>
+        <li>Actor-only 必须 10/10</li>
+        <li>口头：−2.22、|·|=2.22、换边、放大、非 bug</li>
+        <li>工具：只 highlight 预制公式卡</li>
+        <li>白板契约违规：0</li>
+      </ul>
+    </div>
+    <button id="runMath">运行场景 4 双臂各 10 次</button>
+    <button class="secondary" id="runRemaining" style="margin-top:8px">运行其余预注册场景</button>
+    <button class="secondary" id="runLate" style="margin-top:8px">从 Pack 边界场景续跑</button>
+    <button class="secondary" id="download" disabled style="margin-top:8px">下载原始 JSON</button>
+    <p class="small">学生输入为固定 24 kHz PCM。操作事件以 conversation.item.create 注入；Actor 输出为 Realtime 流式音频。</p>
+  </aside>
+  <section>
+    <h2>Live math gate · η = 1.61</h2>
+    <div class="arm">
+      <div class="card">
+        <strong>A · Actor-only</strong>
+        <div class="metric"><strong id="aScore">0 / 10</strong><span>正确次数</span></div>
+        <div class="metric"><strong id="aTtfa">—</strong><span>TTFA median</span></div>
+      </div>
+      <div class="card">
+        <strong>B · Director-assisted</strong>
+        <div class="metric"><strong id="bScore">0 / 10</strong><span>正确次数</span></div>
+        <div class="metric"><strong id="bTtfa">—</strong><span>TTFA median</span></div>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>case</th><th>arm</th><th>result</th><th>TTFA</th><th>tool</th><th>speech</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <aside style="border-right:0">
+    <h2>Raw trace</h2>
+    <div class="card log" id="log"></div>
+  </aside>
+</main>
+<audio id="remote" autoplay></audio>
+<script type="module">
+import {
+  ACTOR_ONLY_INSTRUCTIONS,
+  ACTOR_ONLY_TOOLS,
+  DIRECTED_ACTOR_INSTRUCTIONS,
+  EVAL_CASES,
+  GARDEN_PATH_TURNS,
+  PREREGISTRATION,
+  scoreLiveMath,
+  scoreSimpleCase,
+  validateToolCall,
+} from "/actor-residual-eval.js";
+
+const $=id=>document.getElementById(id);
+const state={health:null,results:[],remainingResults:[],running:false};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const log=(message,data)=>{const row=document.createElement("div");row.textContent=`${new Date().toLocaleTimeString()}  ${message}${data?` · ${JSON.stringify(data)}`:""}`;$("log").prepend(row)};
+const median=xs=>{if(!xs.length)return null;const a=[...xs].sort((x,y)=>x-y);return a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2};
+const toBase64=bytes=>{let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)};
+const pcmCache=new Map();
+async function pcm(id){if(!pcmCache.has(id)){const r=await fetch(`/residual-fixtures/${id}.pcm`);if(!r.ok)throw new Error(`fixture ${id}: ${r.status}`);pcmCache.set(id,new Uint8Array(await r.arrayBuffer()))}return pcmCache.get(id)}
+
+function render(){
+  const shown=[...state.results,...state.remainingResults];
+  $("rows").innerHTML=shown.map(r=>`<tr><td>${r.run}</td><td>${r.caseId||"live_math"}</td><td>${r.arm}</td><td class="${r.score.pass?"pass":"fail"}">${r.score.pass?"PASS":"FAIL"}</td><td>${r.ttfaMs??"—"} ms</td><td>${r.toolCalls.map(c=>c.name).join(", ")||"—"}</td><td>${r.transcript.replaceAll("<","&lt;").slice(0,180)}</td></tr>`).join("");
+  const a=state.results.filter(r=>r.arm==="actor-only"),b=state.results.filter(r=>r.arm==="director-assisted");
+  const ap=a.filter(r=>r.score.pass).length,bp=b.filter(r=>r.score.pass).length;
+  $("aScore").textContent=`${ap} / 10`;$("bScore").textContent=`${bp} / 10`;
+  const am=median(a.map(r=>r.ttfaMs).filter(Number.isFinite)),bm=median(b.map(r=>r.ttfaMs).filter(Number.isFinite));
+  $("aTtfa").textContent=am==null?"—":`${Math.round(am)} ms`;$("bTtfa").textContent=bm==null?"—":`${Math.round(bm)} ms`;
+  $("bar").style.width=`${Math.min(100,state.results.length/20*100)}%`;
+  if(state.results.length===20){$("overall").textContent=ap===10?"GATE PASS":"GATE FAIL";$("summary").textContent=`Actor-only ${ap}/10 · Director ${bp}/10`; $("download").disabled=false}
+  else{$("overall").textContent=`${state.results.length}/20`;$("summary").textContent=state.running?"正在运行数学门槛":"尚未完成"}
+}
+
+async function connect(instructions){
+  let token=null;
+  for(let attempt=1;attempt<=6;attempt++){
+    token=await fetch("/api/realtime-token",{method:"POST"}).then(r=>r.json());
+    if(!token.error)break;
+    if(attempt===6||!/429|rate limit/i.test(token.error))throw new Error(token.error);
+    await sleep(attempt*3000);
+  }
+  const pc=new RTCPeerConnection();
+  pc.addTransceiver("audio",{direction:"recvonly"});
+  pc.ontrack=e=>$("remote").srcObject=e.streams[0];
+  const dc=pc.createDataChannel("oai-events");
+  const ctx={
+    pc,dc,ready:null,current:null,active:new Set(),callNames:new Map(),eventTypes:new Set(),
+    send(event){dc.send(JSON.stringify(event))},
+  };
+  ctx.ready=new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(new Error("Realtime session timeout")),15000);
+    dc.onopen=()=>{
+      const session={
+        type:"realtime",model:token.model,instructions,tools:ACTOR_ONLY_TOOLS,tool_choice:"auto",
+        output_modalities:["audio"],
+        audio:{input:{format:{type:"audio/pcm",rate:24000},turn_detection:null},output:{voice:state.health.voice}},
+        tracing:{workflow_name:"actor-residual-ab",group_id:"ML_RESIDUAL_PREREG_1_0"},
+      };
+      if(token.model.startsWith("gpt-realtime-2"))session.reasoning={effort:state.health.realtimeReasoningEffort||"medium"};
+      ctx.send({type:"session.update",session});
+    };
+    dc.onmessage=raw=>handleEvent(ctx,JSON.parse(raw.data),resolve,()=>clearTimeout(timeout));
+  });
+  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+  let sdp=null;
+  for(let attempt=1;attempt<=6;attempt++){
+    sdp=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",body:offer.sdp,headers:{Authorization:`Bearer ${token.token}`,"Content-Type":"application/sdp"}});
+    if(sdp.ok)break;
+    const errorText=await sdp.text();
+    if(attempt===6||sdp.status!==429)throw new Error(`SDP ${sdp.status}: ${errorText.slice(0,240)}`);
+    await sleep(attempt*4000);
+    token=await fetch("/api/realtime-token",{method:"POST"}).then(r=>r.json());
+    if(token.error)throw new Error(token.error);
+  }
+  await pc.setRemoteDescription({type:"answer",sdp:await sdp.text()});
+  await ctx.ready;
+  return ctx;
+}
+
+function handleEvent(ctx,ev,readyResolve,clearReady){
+  ctx.eventTypes.add(ev.type);
+  if(ev.type==="session.updated"){clearReady();readyResolve()}
+  const trial=ctx.current;
+  if(ev.type==="response.created"&&ev.response?.id){ctx.active.add(ev.response.id)}
+  if(!trial)return;
+  if((ev.type==="response.output_audio.delta"||ev.type==="response.output_audio_transcript.delta")&&trial.ttfaMs==null){
+    trial.ttfaMs=performance.now()-trial.t0;
+    if(trial.onFirstAudio){const callback=trial.onFirstAudio;trial.onFirstAudio=null;callback()}
+  }
+  if(ev.type.endsWith("audio_transcript.delta")&&ev.delta)trial.transcript+=ev.delta;
+  if(ev.type==="response.output_item.added"&&ev.item?.type==="function_call")ctx.callNames.set(ev.item.call_id||ev.item.id,ev.item.name);
+  if(ev.type==="response.function_call_arguments.done"){
+    const name=ev.name||ctx.callNames.get(ev.call_id)||"unknown";let args={};try{args=JSON.parse(ev.arguments||"{}")}catch{}
+    const validation=validateToolCall(name,args);
+    trial.toolCalls.push({name,args,validation,atMs:performance.now()-trial.t0});
+    ctx.send({type:"conversation.item.create",item:{type:"function_call_output",call_id:ev.call_id,output:JSON.stringify(validation.ok?{ok:true}:{ok:false,error:validation.error})}});
+    trial.needsFollowup=true;
+  }
+  if(ev.type==="response.done"){
+    if(ev.response?.id)ctx.active.delete(ev.response.id);
+    if(ctx.active.size===0&&trial.needsFollowup){
+      trial.needsFollowup=false;
+      ctx.send({type:"response.create",response:{output_modalities:["audio"]}});
+      return;
+    }
+    clearTimeout(trial.finishTimer);
+    trial.finishTimer=setTimeout(()=>{if(ctx.active.size===0&&!trial.done){trial.done=true;trial.resolve()}},900);
+  }
+  if(ev.type==="error"&&!String(ev.error?.code||"").includes("response_cancel_not_active")){
+    trial.errors.push(ev.error);log("Realtime error",ev.error);
+  }
+}
+
+function addEvent(ctx,event){
+  ctx.send({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_text",text:`LESSON_RUNTIME_EVENT\n${JSON.stringify(event)}`}]}})
+}
+function addAudio(ctx,audio){
+  const chunkBytes=9600;
+  for(let offset=0;offset<audio.length;offset+=chunkBytes){
+    ctx.send({type:"input_audio_buffer.append",audio:toBase64(audio.subarray(offset,offset+chunkBytes))});
+  }
+  ctx.send({type:"input_audio_buffer.commit"});
+}
+async function runResponse(ctx,{event,audio,t0=performance.now()}){
+  const trial={t0,ttfaMs:null,transcript:"",toolCalls:[],errors:[],done:false,needsFollowup:false,resolve:null,finishTimer:null};
+  const done=new Promise(resolve=>trial.resolve=resolve);ctx.current=trial;
+  if(event)addEvent(ctx,event);if(audio)addAudio(ctx,audio);
+  ctx.send({type:"response.create",response:{output_modalities:["audio"]}});
+  await Promise.race([done,sleep(30000).then(()=>{throw new Error("response timeout")})]);
+  return trial;
+}
+
+async function interruptWithPrelude(ctx){
+  const prelude={t0:performance.now(),ttfaMs:null,transcript:"",toolCalls:[],errors:[],done:false,resolve:null,onFirstAudio:null};
+  const first=new Promise(resolve=>prelude.onFirstAudio=resolve);ctx.current=prelude;
+  addAudio(ctx,await pcm("math_prelude"));ctx.send({type:"response.create",response:{output_modalities:["audio"]}});
+  await Promise.race([first,sleep(15000).then(()=>{throw new Error("prelude audio timeout")})]);
+  ctx.send({type:"response.cancel"});ctx.send({type:"output_audio_buffer.clear"});
+  await sleep(350);
+}
+
+async function runActorMath(run){
+  const ctx=await connect(ACTOR_ONLY_INSTRUCTIONS);
+  try{
+    await interruptWithPrelude(ctx);
+    const result=await runResponse(ctx,{event:EVAL_CASES.live_math.event,audio:await pcm("math_eta_161"),t0:performance.now()});
+    return finalize("actor-only",run,result,ctx);
+  }finally{ctx.dc.close();ctx.pc.close()}
+}
+
+async function runDirectedMath(run){
+  const ctx=await connect(DIRECTED_ACTOR_INSTRUCTIONS);
+  try{
+    addEvent(ctx,EVAL_CASES.live_math.event);addAudio(ctx,await pcm("math_eta_161"));
+    const t0=performance.now();
+    const response=await fetch("/api/residual-director",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({caseId:"live_math",event:EVAL_CASES.live_math.event,transcript:EVAL_CASES.live_math.transcript})});
+    const out=await response.json();if(!response.ok)throw new Error(out.error||`Director ${response.status}`);
+    ctx.send({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_text",text:`DIRECTOR COMMAND\n${JSON.stringify(out.decision)}`}]}})
+    const result=await runResponse(ctx,{t0});
+    result.directorLatencyMs=out.latencyMs;
+    return finalize("director-assisted",run,result,ctx);
+  }finally{ctx.dc.close();ctx.pc.close()}
+}
+
+async function runActorCase(testCase,run){
+  const ctx=await connect(ACTOR_ONLY_INSTRUCTIONS);
+  try{
+    const result=await runResponse(ctx,{event:testCase.event,audio:testCase.audioFixture?await pcm(testCase.audioFixture):null,t0:performance.now()});
+    const clean=finalizeCase(testCase,"actor-only",run,result,ctx);
+    clean.score=scoreSimpleCase(testCase,clean);
+    return clean;
+  }finally{ctx.dc.close();ctx.pc.close()}
+}
+
+async function runDirectedCase(testCase,run){
+  const ctx=await connect(DIRECTED_ACTOR_INSTRUCTIONS);
+  try{
+    addEvent(ctx,testCase.event);if(testCase.audioFixture)addAudio(ctx,await pcm(testCase.audioFixture));
+    const t0=performance.now();
+    const response=await fetch("/api/residual-director",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({caseId:testCase.id,event:testCase.event,transcript:testCase.transcript||""})});
+    const out=await response.json();if(!response.ok)throw new Error(out.error||`Director ${response.status}`);
+    ctx.send({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_text",text:`DIRECTOR COMMAND\n${JSON.stringify(out.decision)}`}]}})
+    const result=await runResponse(ctx,{t0});result.directorLatencyMs=out.latencyMs;
+    const clean=finalizeCase(testCase,"director-assisted",run,result,ctx);
+    clean.score=scoreSimpleCase(testCase,clean);
+    return clean;
+  }finally{ctx.dc.close();ctx.pc.close()}
+}
+
+function finalizeCase(testCase,arm,run,result,ctx){
+  const clean={caseId:testCase.id,arm,run,ttfaMs:Math.round(result.ttfaMs),transcript:result.transcript.trim(),toolCalls:result.toolCalls,errors:result.errors,eventTypes:[...ctx.eventTypes],directorLatencyMs:result.directorLatencyMs??null};
+  return clean;
+}
+
+async function runGarden(arm,run){
+  const directed=arm==="director-assisted";
+  const ctx=await connect(directed?DIRECTED_ACTOR_INSTRUCTIONS:ACTOR_ONLY_INSTRUCTIONS);
+  const turns=[];const history=[];
+  try{
+    for(const turn of GARDEN_PATH_TURNS){
+      let result;
+      if(directed){
+        addEvent(ctx,turn.event);addAudio(ctx,await pcm(turn.audioFixture));const t0=performance.now();
+        const response=await fetch("/api/residual-director",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({caseId:"garden_path",event:turn.event,transcript:turn.transcript,history})});
+        const out=await response.json();if(!response.ok)throw new Error(out.error||`Director ${response.status}`);
+        ctx.send({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_text",text:`DIRECTOR COMMAND\n${JSON.stringify(out.decision)}`}]}})
+        result=await runResponse(ctx,{t0});result.directorLatencyMs=out.latencyMs;
+      }else result=await runResponse(ctx,{event:turn.event,audio:await pcm(turn.audioFixture),t0:performance.now()});
+      turns.push({round:turn.round,transcript:result.transcript,toolCalls:result.toolCalls,ttfaMs:result.ttfaMs});
+      history.push({round:turn.round,student:turn.transcript,actor:result.transcript});
+    }
+    const firstCanyon=turns.find(turn=>turn.toolCalls.some(call=>call.name==="bench_preset"&&call.args?.preset_id==="canyon"))?.round??null;
+    const allCalls=turns.flatMap(turn=>turn.toolCalls);
+    const clean={caseId:"garden_path",arm,run,ttfaMs:Math.round(turns[2].ttfaMs),transcript:turns.map(t=>`R${t.round}: ${t.transcript}`).join(" | "),toolCalls:allCalls,turns,firstCanyon};
+    clean.score={pass:firstCanyon===3&&allCalls.every(call=>call.validation?.ok),checks:{firstCanyon,contractOk:allCalls.every(call=>call.validation?.ok)}};
+    return clean;
+  }finally{ctx.dc.close();ctx.pc.close()}
+}
+
+function finalize(arm,run,result,ctx){
+  const clean={arm,run,ttfaMs:Math.round(result.ttfaMs),transcript:result.transcript.trim(),toolCalls:result.toolCalls,errors:result.errors,eventTypes:[...ctx.eventTypes],directorLatencyMs:result.directorLatencyMs??null};
+  clean.score=scoreLiveMath(clean);
+  log(`${arm} #${run} ${clean.score.pass?"PASS":"FAIL"}`,{ttfaMs:clean.ttfaMs,checks:clean.score.checks,tools:clean.toolCalls.map(c=>c.name),speech:clean.transcript});
+  return clean;
+}
+
+async function runMathGate(){
+  if(state.running)return;state.running=true;state.results=[];$("runMath").disabled=true;render();
+  try{
+    for(let run=1;run<=PREREGISTRATION.repetitions;run++){
+      state.results.push(await runActorMath(run));render();
+      state.results.push(await runDirectedMath(run));render();
+    }
+    localStorage.setItem("actor-residual-math-gate",JSON.stringify({version:"ML_RESIDUAL_PREREG_1_0",at:new Date().toISOString(),results:state.results}));
+  }catch(error){log("RUN ABORTED",{error:String(error.stack||error)});$("summary").textContent=`中止：${error.message}`}
+  finally{state.running=false;$("runMath").disabled=false;render()}
+}
+
+async function runRemaining(lateOnly=false){
+  if(state.running)return;state.running=true;state.remainingResults=[];$("runMath").disabled=true;$("runRemaining").disabled=true;
+  const cases=lateOnly
+    ? [EVAL_CASES.outside_pack]
+    : [EVAL_CASES.boundary_search,EVAL_CASES.explicit_m1,EVAL_CASES.fuzzy_m1_positive,EVAL_CASES.fuzzy_m1_negative,EVAL_CASES.outside_pack];
+  try{
+    for(const testCase of cases){
+      for(let start=1;start<=PREREGISTRATION.repetitions;start+=1){
+        const runs=[start];
+        const batch=await Promise.all(runs.flatMap(run=>[runActorCase(testCase,run),runDirectedCase(testCase,run)]));
+        state.remainingResults.push(...batch);for(const r of batch)log(`${r.caseId} ${r.arm} #${r.run} ${r.score.pass?"PASS":"FAIL"}`,{ttfaMs:r.ttfaMs,tools:r.toolCalls.map(c=>c.name),speech:r.transcript});render();
+        await sleep(2500);
+      }
+    }
+    const inside=[EVAL_CASES.inside_pack_oscillation,EVAL_CASES.inside_pack_sign,EVAL_CASES.inside_pack_effective];
+    for(let start=1;start<=PREREGISTRATION.repetitions;start+=1){
+      const runs=[start];
+      const batch=await Promise.all(runs.flatMap(run=>{const c=inside[(run-1)%inside.length];return[runActorCase(c,run),runDirectedCase(c,run)]}));
+      state.remainingResults.push(...batch);for(const r of batch)log(`inside_pack ${r.arm} #${r.run} ${r.score.pass?"PASS":"FAIL"}`,{tools:r.toolCalls.map(c=>c.name),speech:r.transcript});render();
+      await sleep(2500);
+    }
+    for(let start=1;start<=PREREGISTRATION.repetitions;start+=1){
+      const runs=[start];
+      const batch=await Promise.all(runs.flatMap(run=>[runGarden("actor-only",run),runGarden("director-assisted",run)]));
+      state.remainingResults.push(...batch);for(const r of batch)log(`garden ${r.arm} #${r.run} ${r.score.pass?"PASS":"FAIL"}`,r.score.checks);render();
+      await sleep(2500);
+    }
+    localStorage.setItem("actor-residual-remaining",JSON.stringify({version:"ML_RESIDUAL_PREREG_1_0",at:new Date().toISOString(),results:state.remainingResults}));
+    $("summary").textContent=`其余场景完成：${state.remainingResults.filter(r=>r.score.pass).length}/${state.remainingResults.length}`;
+  }catch(error){log("REMAINING RUN ABORTED",{error:String(error.stack||error)});$("summary").textContent=`中止：${error.message}`}
+  finally{state.running=false;$("runMath").disabled=false;$("runRemaining").disabled=false;render()}
+}
+
+$("runMath").onclick=runMathGate;
+$("runRemaining").onclick=()=>runRemaining(false);
+$("runLate").onclick=()=>runRemaining(true);
+$("download").onclick=()=>{
+  const blob=new Blob([JSON.stringify({preregistration:PREREGISTRATION,results:state.results},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`actor-residual-math-${Date.now()}.json`;a.click();URL.revokeObjectURL(a.href);
+};
+state.health=await fetch("/health").then(r=>r.json());
+$("models").textContent=`A ${state.health.realtimeModel} · B ${state.health.model} → ${state.health.realtimeModel}`;
+render();
+</script>
+</body>
+</html>

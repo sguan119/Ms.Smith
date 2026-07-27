@@ -1,0 +1,23 @@
+# Chinese-language sources. Every *.zh.md has an English sibling at the same
+# path without the .zh suffix; the English version is the one under version
+# control and the one all cross-references point at.
+*.zh.md
+
+# Archived pre-rewrite whiteboard demo. Reference only, code is not reused
+# (see docs/EXECUTION-PLAN.md §0), and it carries node_modules/ and dist/.
+archived/
+
+# Secrets
+.env.local
+.env
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+.next/
+.wrangler/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db

@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>concept-lab · Day-0 spike</title>
+<style>
+  :root {
+    --bg: #0d1017; --panel: #151a23; --line: #232c3a; --ink: #e6edf3;
+    --dim: #8b98a9; --accent: #6ee7b7; --warn: #f87171; --hot: #fbbf24; --blue: #60a5fa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    display: grid; grid-template-columns: 1fr 380px; height: 100vh;
+  }
+  .stage { padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  h1 { font-size: 13px; margin: 0; color: var(--dim); font-weight: 600; letter-spacing: .04em; }
+  h1 b { color: var(--accent); }
+  canvas { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  .row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .readout { display: flex; gap: 18px; font-size: 13px; }
+  .readout span b { color: var(--ink); }
+  .readout span { color: var(--dim); }
+  .status { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .status.converge { background: #0f2b22; color: var(--accent); }
+  .status.oscillate { background: #2b230f; color: var(--hot); }
+  .status.diverge { background: #2b1414; color: var(--warn); }
+  label.slider { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 260px; }
+  input[type=range] { flex: 1; accent-color: var(--blue); }
+  button {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+    padding: 7px 14px; border-radius: 8px; cursor: pointer; font: inherit;
+  }
+  button:hover { border-color: #3a4658; }
+  button.primary { background: #163a2e; border-color: #245c48; color: var(--accent); }
+  .hint { color: var(--dim); font-size: 12px; }
+
+  .side { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-width: 0; }
+  .side h2 { font-size: 12px; color: var(--dim); margin: 0; padding: 14px 16px; border-bottom: 1px solid var(--line); letter-spacing: .04em; }
+  #chat { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { padding: 10px 12px; border-radius: 10px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .msg.tutor { background: #10202b; border: 1px solid #1c3a4a; }
+  .msg.you { background: #1a1f2b; border: 1px solid var(--line); color: var(--dim); align-self: flex-end; max-width: 90%; }
+  .msg.act { background: #241b2e; border: 1px solid #3a2a4a; color: #d8b4fe; font-size: 12px; }
+  .msg .who { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
+  .compose { border-top: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .compose textarea { width: 100%; resize: none; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; }
+  .compose .r { display: flex; gap: 8px; }
+  .compose .r button { flex: 1; }
+  .banner { background: #2b1414; color: var(--warn); padding: 8px 16px; font-size: 12px; display: none; }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <h1>concept-lab · <b>Day-0 spike</b> — does GPT-5.6 read your hands and drive the sim?</h1>
+    <div id="banner" class="banner"></div>
+    <canvas id="cv" width="900" height="440"></canvas>
+
+    <div class="row readout">
+      <span>θ = <b id="rTheta">1.000</b></span>
+      <span>lr = <b id="rLr">0.30</b></span>
+      <span>L(θ) = <b id="rLoss">1.000</b></span>
+      <span>step <b id="rStep">0</b></span>
+      <span id="rStatus" class="status converge">converging</span>
+    </div>
+
+    <div class="row">
+      <label class="slider">lr
+        <input id="lr" type="range" min="0" max="2" step="0.01" value="0.30" />
+        <span id="lrVal" style="width:42px;text-align:right">0.30</span>
+      </label>
+    </div>
+
+    <div class="row">
+      <button id="step">Step ▸</button>
+      <button id="run" class="primary">Run ▶</button>
+      <button id="reset">Reset ↺</button>
+      <span class="hint">Drag lr, run steps. Pause and the tutor reads what you did.</span>
+    </div>
+  </div>
+
+  <div class="side">
+    <h2>AI LAB TUTOR (GPT-5.6)</h2>
+    <div id="chat"></div>
+    <div class="compose">
+      <textarea id="say" rows="2" placeholder="Tell it a WRONG conclusion — e.g. &quot;a smaller lr is always safe&quot; — and watch what it does."></textarea>
+      <div class="r">
+        <button id="sendSay">Say it →</button>
+        <button id="nudge" class="primary">I paused — read me</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ---------- simulator ----------------------------------------------------
+const XR = 2.6;                    // theta display range [-XR, XR]
+const LMAX = XR * XR;              // loss display range
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+
+const sim = {
+  theta: 1.0, lr: 0.30, running: false, stepCount: 0,
+  hist: [1.0],                     // recent theta values
+  caption: "",
+};
+let lastStepAt = 0;
+const STEP_MS = 340;
+
+function lossAt(t){ return t * t; }
+function gradStep(t, lr){ return t * (1 - 2 * lr); }   // d/dt (t^2) = 2t
+
+function statusOf(){
+  const a = Math.abs(sim.theta);
+  const recent = sim.hist.slice(-6).map(Math.abs);
+  if (a > XR) return "diverge";
+  if (recent.length >= 4){
+    const growing = recent[recent.length-1] > recent[0] * 1.05;
+    const steady  = Math.abs(recent[recent.length-1] - recent[0]) < 0.03 && a > 0.05;
+    if (growing) return "diverge";
+    if (steady && sim.lr > 0.85) return "oscillate";
+  }
+  return a < 0.05 ? "converge" : (sim.lr >= 1 ? "diverge" : "converge");
+}
+
+// ---------- rendering ----------------------------------------------------
+function X(t){ const pad=40; return pad + (t + XR)/(2*XR) * (cv.width - 2*pad); }
+function Y(l){ const top=30, bot=cv.height-34; return bot - Math.min(l,LMAX)/LMAX * (bot-top); }
+
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // grid + axis
+  ctx.strokeStyle = "#202836"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(X(0),20); ctx.lineTo(X(0),cv.height-30); ctx.stroke();
+  // loss curve
+  ctx.strokeStyle = "#3a4658"; ctx.lineWidth = 2; ctx.beginPath();
+  for(let px=0; px<=cv.width; px+=4){
+    const t = (px/cv.width)*(2*XR) - XR;
+    const y = Y(lossAt(t));
+    px===0 ? ctx.moveTo(X(t),y) : ctx.lineTo(X(t),y);
+  }
+  ctx.stroke();
+  // trail
+  ctx.strokeStyle = "rgba(96,165,250,.35)"; ctx.lineWidth = 1.5; ctx.beginPath();
+  sim.hist.slice(-40).forEach((t,i)=>{ const x=X(Math.max(-XR,Math.min(XR,t))), y=Y(lossAt(t)); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.stroke();
+  // ball
+  const st = statusOf();
+  const bt = Math.max(-XR, Math.min(XR, sim.theta));
+  const color = st==="diverge" ? "#f87171" : st==="oscillate" ? "#fbbf24" : "#6ee7b7";
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(X(bt), Y(lossAt(bt)), 9, 0, 7); ctx.fill();
+  if (Math.abs(sim.theta) > XR){
+    ctx.fillStyle = "#f87171"; ctx.font = "13px monospace";
+    ctx.fillText(sim.theta>0 ? "→ off screen" : "off screen ←", sim.theta>0?cv.width-120:20, Y(LMAX)+4);
+  }
+  // caption from set_state
+  if (sim.caption){
+    ctx.fillStyle = "rgba(216,180,254,.95)"; ctx.font = "13px monospace";
+    ctx.fillText("▸ " + sim.caption, 46, 26);
+  }
+}
+
+function refreshReadout(){
+  rTheta.textContent = sim.theta.toFixed(3);
+  rLr.textContent = sim.lr.toFixed(2);
+  rLoss.textContent = lossAt(sim.theta).toFixed(3);
+  rStep.textContent = sim.stepCount;
+  const st = statusOf();
+  rStatus.className = "status " + st;
+  rStatus.textContent = st === "converge" ? "converging" : st === "oscillate" ? "equal-amplitude oscillation" : "diverging";
+}
+
+function loop(ts){
+  if (sim.running && ts - lastStepAt > STEP_MS){
+    doStep(false);
+    lastStepAt = ts;
+    if (Math.abs(sim.theta) > 1e4){ sim.running = false; runBtn.textContent = "Run ▶"; }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function doStep(fromUser){
+  sim.theta = gradStep(sim.theta, sim.lr);
+  sim.stepCount++;
+  sim.hist.push(sim.theta);
+  if (sim.hist.length > 200) sim.hist.shift();
+  if (fromUser) logAction({type:"step"});
+  refreshReadout();
+}
+
+// ---------- action log + debounced summary -------------------------------
+const actions = [];              // {t, type, value}
+function logAction(a){ actions.push({ t: Date.now(), ...a }); scheduleSummary(); }
+
+let debounce = null;
+function scheduleSummary(){
+  clearTimeout(debounce);
+  debounce = setTimeout(() => askTutor(summarize()), 1300);   // debounce student's hands
+}
+
+function summarize(){
+  const now = Date.now();
+  const win = actions.filter(a => now - a.t < 15000);
+  const lrs = win.filter(a => a.type === "lr").map(a => a.value);
+  const steps = win.filter(a => a.type === "step").length;
+  const runToggles = win.filter(a => a.type === "run").length;
+  let s = [];
+  if (lrs.length){
+    const near1 = lrs.filter(v => Math.abs(v - 1) < 0.12).length;
+    s.push(`moved lr ${lrs[0].toFixed(2)} -> ${lrs[lrs.length-1].toFixed(2)} (${lrs.length} changes, range ${Math.min(...lrs).toFixed(2)}-${Math.max(...lrs).toFixed(2)})`);
+    if (near1 >= 2) s.push(`probed near 1.0 repeatedly (${near1}x)`);
+  }
+  if (steps) s.push(`ran ${steps} steps`);
+  if (runToggles) s.push(`toggled auto-run`);
+  const st = statusOf();
+  s.push(`ball now ${st === "converge" ? "converging" : st === "oscillate" ? "bouncing at ~equal amplitude" : "DIVERGING off screen"}`);
+  return (s.length ? `Last ~15s: ${s.join("; ")}.` : "student paused after exploring.");
+}
+
+// ---------- streaming call to the tutor ----------------------------------
+const chat = document.getElementById("chat");
+const history = [];
+let busy = false;
+
+function bubble(cls, who){
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.innerHTML = `<div class="who">${who}</div><div class="body"></div>`;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  return d.querySelector(".body");
+}
+
+async function askTutor(trigger, isUserText=false){
+  if (busy) return;
+  busy = true;
+  if (isUserText) { const b = bubble("you","you"); b.textContent = trigger; }
+  else { const b = bubble("you","your hands"); b.textContent = trigger; b.parentElement.style.opacity = .7; }
+
+  const body = bubble("tutor", "tutor");
+  let acc = "";
+  try {
+    const res = await fetch("/api/tutor", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ history: history.slice(-8), state: stateSnapshot(), trigger }),
+    });
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    while (true){
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let nl;
+      while ((nl = buf.indexOf("\n")) !== -1){
+        const line = buf.slice(0, nl).trim(); buf = buf.slice(nl+1);
+        if (!line) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "text"){ acc += ev.delta; body.textContent = acc; chat.scrollTop = chat.scrollHeight; }
+        else if (ev.type === "tool" && ev.name === "set_state"){ applySetState(ev.args); }
+        else if (ev.type === "error"){ showBanner(ev.error); body.textContent = "[error] " + ev.error; }
+      }
+    }
+  } catch (e){ showBanner(String(e)); body.textContent = "[network error] " + e; }
+
+  if (acc.trim()){ history.push({role:"user", content: trigger}); history.push({role:"assistant", content: acc}); }
+  else { body.parentElement.remove(); }
+  busy = false;
+}
+
+function stateSnapshot(){
+  return {
+    theta: +sim.theta.toFixed(4), lr: +sim.lr.toFixed(3), running: sim.running,
+    stepCount: sim.stepCount, status: statusOf(),
+    recentTheta: sim.hist.slice(-8).map(v => +v.toFixed(3)),
+    criticalLr: 1.0,
+  };
+}
+
+function applySetState(a){
+  const parts = [];
+  if (typeof a.lr === "number"){ sim.lr = Math.max(0, Math.min(2, a.lr)); lrEl.value = sim.lr; lrVal.textContent = sim.lr.toFixed(2); parts.push(`lr=${sim.lr.toFixed(2)}`); }
+  if (typeof a.theta === "number"){ sim.theta = a.theta; sim.hist = [a.theta]; parts.push(`θ=${a.theta}`); }
+  if (typeof a.running === "boolean"){ sim.running = a.running; runBtn.textContent = a.running ? "Pause ⏸" : "Run ▶"; parts.push(a.running ? "running" : "paused"); }
+  if (a.note){ sim.caption = a.note; }
+  refreshReadout();
+  const act = bubble("act", "tutor set_state");
+  act.textContent = (a.note ? a.note + "  " : "") + "[" + parts.join(", ") + "]";
+}
+
+// ---------- ui wiring ----------------------------------------------------
+const lrEl = document.getElementById("lr");
+const lrVal = document.getElementById("lrVal");
+const runBtn = document.getElementById("run");
+lrEl.addEventListener("input", () => {
+  sim.lr = parseFloat(lrEl.value); lrVal.textContent = sim.lr.toFixed(2);
+  refreshReadout(); logAction({type:"lr", value: sim.lr});
+});
+document.getElementById("step").onclick = () => doStep(true);
+runBtn.onclick = () => { sim.running = !sim.running; runBtn.textContent = sim.running ? "Pause ⏸" : "Run ▶"; logAction({type:"run"}); };
+document.getElementById("reset").onclick = () => {
+  Object.assign(sim, {theta:1.0, stepCount:0, running:false, hist:[1.0], caption:""});
+  runBtn.textContent = "Run ▶"; refreshReadout();
+};
+document.getElementById("nudge").onclick = () => askTutor(summarize());
+document.getElementById("sendSay").onclick = sendSay;
+document.getElementById("say").addEventListener("keydown", e => { if (e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendSay(); }});
+function sendSay(){
+  const t = document.getElementById("say").value.trim();
+  if (!t) return; document.getElementById("say").value = "";
+  askTutor(t + `  (current state: ${JSON.stringify(stateSnapshot())})`, true);
+}
+
+function showBanner(msg){ const b = document.getElementById("banner"); b.style.display="block"; b.textContent = "⚠ " + msg; }
+
+// boot
+fetch("/health").then(r=>r.json()).then(h=>{ if(!h.hasKey) showBanner("No OPENAI_API_KEY — create spike/.env.local (see .env.example)."); });
+refreshReadout();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

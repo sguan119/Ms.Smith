@@ -1,0 +1,443 @@
+{
+  "id": "ml-optimization-canyon",
+  "meta": {
+    "title": "训练为什么在峡谷里打转",
+    "source": "lesson pack/ml-optimization.lesson-pack.zh.md",
+    "subject": "machine-learning"
+  },
+
+  "brief": {
+    "coreIdea": "同一个学习率，在圆碗形损失面上很快收敛，在狭长峡谷里却来回震荡。原因是一条因果链：损失面的曲率决定 Hessian 特征值，每个特征方向上的更新满足 z_{t+1}=(1-ηλ)z_t，所有方向稳定需要 0<η<2/λmax，而条件数 κ=λmax/λmin 很大时，为最陡方向选出的安全 η 会让最平方向慢到没有实用价值。修复不是把 η 调到最小，而是改变动力学（momentum）或改变有效几何（预条件）。",
+    "notation": [
+      { "symbol": "η", "means": "全局学习率，梯度下降的步长", "from": "gd-update" },
+      { "symbol": "λᵢ", "means": "Hessian 第 i 个特征值，代表该特征方向的曲率", "from": "quadratic-loss" },
+      { "symbol": "rᵢ = 1−ηλᵢ", "means": "第 i 个特征方向的每步倍率，符号和绝对值决定收敛、交替或发散", "from": "eigen-update" },
+      { "symbol": "κ", "means": "条件数 λmax/λmin，最陡与最平方向的尺度差", "from": "condition-number" },
+      { "symbol": "β", "means": "momentum 的记忆系数，也引入新的稳定性风险", "from": "momentum" },
+      { "symbol": "P", "means": "预条件矩阵，改变各方向的有效曲率", "from": "preconditioned" }
+    ],
+    "benchGuide": "学生操纵一个二维二次损失面实验台（quadratic-optimizer）。可调：优化器（GD/Momentum/预条件 GD）、η（0.001–1.2 对数刻度）、β、两个方向的曲率 λ₁ λ₂、特征基旋转角、起点拖动；run/step/reset 控制运行。可观察：等高线上的完整轨迹、梯度箭头与更新箭头、两个特征值与特征方向、每个方向的倍率 1−ηλᵢ、loss、步数、路径长度、最大过冲、是否在稳定区。调 λ 只改地形不改优化器；调 rotation 可以检验结论是否依赖屏幕坐标轴。",
+    "boundaries": "不把 loss 暂时下降当成已经收敛；不把不发散等同于训练良好。不把 momentum 描述成对所有问题都更快，参数不匹配时它也会振荡或发散。不把 Adam 等自适应优化器等同于精确的 H⁻¹ 预条件。不越过二次局部模型的适用范围：深度网络的 Hessian 随位置变化，本课结论是局部诊断工具而非全局保证。讲直觉用简体中文，但保留 Hessian、momentum、eigenvalue、condition number 等教材术语。"
+  },
+
+  "plan": [
+    {
+      "id": "beat-round-bowl",
+      "goal": "学生在圆碗上亲手找到一个 40 步内明显收敛的 η，并能描述轨迹直奔中心，建立“梯度下降很直接”的基线。",
+      "actions": [
+        { "do": "preset", "benchId": "quadratic-optimizer", "presetId": "round-bowl" },
+        { "do": "add", "id": "gd-update" }
+      ],
+      "actorCue": "让学生自己扫 η 跑通圆碗，说出他看到的轨迹形状，先不谈任何公式。",
+      "advance": "学生找到一个明显收敛的 η，并用自己的话描述了轨迹直接下山。",
+      "branches": [
+        {
+          "on": "学生只把 η 往最小拉，用“不发散”当成调好了的标准",
+          "misconceptionId": "m-small-always-safe"
+        }
+      ]
+    },
+    {
+      "id": "beat-same-eta-canyon",
+      "goal": "学生观察到同一个 η 在峡谷里产生结构化之字形，并说出震荡集中在高曲率方向、不是随机抖动。",
+      "actions": [
+        { "do": "preset", "benchId": "quadratic-optimizer", "presetId": "same-eta-canyon" },
+        { "do": "add", "id": "fig-eigen-direction" },
+        { "do": "add", "id": "kp-oscillation-has-structure" }
+      ],
+      "actorCue": "先让学生预测同一个 η 换到峡谷会发生什么，再运行；随后追问震荡发生在哪个方向。",
+      "advance": "学生能指出震荡对应高曲率特征方向，并接受“梯度不直接指向最小值”。",
+      "branches": [
+        {
+          "on": "学生把之字形解释成噪声或实现 bug",
+          "misconceptionId": "m-gradient-points-min"
+        },
+        {
+          "on": "学生把问题总结成“就是学习率太大”，不提曲率",
+          "misconceptionId": "m-eta-only-problem"
+        }
+      ]
+    },
+    {
+      "id": "beat-multiplier-stability",
+      "goal": "学生用倍率 r=1−ηλ 预测同侧收敛、交替收敛和发散三种行为，并推出稳定区间 0<η<2/λmax。",
+      "actions": [
+        { "do": "add", "id": "eigen-update" },
+        { "do": "add", "id": "fig-multiplier-regime" },
+        { "do": "add", "id": "stability" },
+        { "do": "preset", "benchId": "quadratic-optimizer", "presetId": "knife-edge" },
+        { "do": "add", "id": "ch-find-max-eta" }
+      ],
+      "actorCue": "让学生对每个方向算倍率、先预测再单步验证；knife-edge 运行前必须先让学生说出预期。",
+      "advance": "学生能对给定 λ 算出临界 η，并正确预测了 knife-edge 的等幅振荡。",
+      "branches": [
+        {
+          "on": "学生说“loss 有时还在降，所以设置没问题”",
+          "misconceptionId": "m-loss-down-means-good"
+        },
+        {
+          "on": "学生认为稳定界只是理论值、实际不会那么精确",
+          "then": [
+            { "do": "preset", "benchId": "quadratic-optimizer", "presetId": "barely-unstable" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beat-condition-number",
+      "goal": "学生用条件数解释：κ 很大时，保证最陡方向稳定的 η 让最平方向的倍率贴近 1，于是稳定但极慢；并能区分“稳定”和“高效”。",
+      "actions": [
+        { "do": "add", "id": "condition-number" },
+        { "do": "add", "id": "fig-condition-number" },
+        { "do": "preset", "benchId": "quadratic-optimizer", "presetId": "tiny-but-slow" },
+        { "do": "add", "id": "kp-three-goals" },
+        { "do": "add", "id": "ch-canyon-wall" }
+      ],
+      "actorCue": "给学生任务：在峡谷上找一个“既稳又快”的 η，让他亲自体会做不到，再引出 κ。",
+      "advance": "学生能说出 κ 大时安全 η 使最平方向几乎不动，并主动区分了稳定与速度两个目标。",
+      "branches": [
+        {
+          "on": "学生退回“那就把 η 调得更小”的策略",
+          "misconceptionId": "m-small-always-safe"
+        }
+      ]
+    },
+    {
+      "id": "beat-fix-dynamics",
+      "goal": "学生比较降 η、momentum、预条件三条修复路径，能说出 momentum 改变动力学、预条件改变有效几何，而不是“谁的 loss 更低”。",
+      "actions": [
+        { "do": "add", "id": "momentum" },
+        { "do": "preset", "benchId": "quadratic-optimizer", "presetId": "momentum-rescue" },
+        { "do": "add", "id": "kp-momentum-mechanism" },
+        { "do": "add", "id": "preconditioned" },
+        { "do": "add", "id": "fig-preconditioning-geometry" },
+        { "do": "preset", "benchId": "quadratic-optimizer", "presetId": "diag-preconditioned" },
+        { "do": "add", "id": "ch-fix-the-canyon" }
+      ],
+      "actorCue": "每换一种修复前先让学生预测轨迹会怎么变；比较时引导看步数、过冲和路径长度，不只看最终 loss。",
+      "advance": "学生能用自己的话区分三条修复路径各自解决什么问题、各自的失效方式。",
+      "branches": [
+        {
+          "on": "学生同时把 η 和 β 拉满，认为 β 越大越稳",
+          "misconceptionId": "m-momentum-bigger-is-better"
+        },
+        {
+          "on": "学生提出“给 x、y 各设一个学习率就行”",
+          "misconceptionId": "m-axis-is-eigenbasis"
+        },
+        {
+          "on": "学生说“直接用 Adam 就等于算了 Hessian 逆”",
+          "misconceptionId": "m-adam-is-hessian-inverse"
+        }
+      ]
+    },
+    {
+      "id": "beat-transfer-incident",
+      "goal": "学生面对真实训练事故卡，先提出最小可回滚的诊断实验，再把原因归类为局部曲率变化导致优化器超出稳定区。",
+      "actions": [
+        { "do": "add", "id": "note-incident-card" },
+        { "do": "add", "id": "ch-incident-repro" },
+        { "do": "add", "id": "takeaway-1" },
+        { "do": "add", "id": "takeaway-4" },
+        { "do": "add", "id": "takeaway-5" }
+      ],
+      "actorCue": "只念事故卡，不解释；学生每提出一个假设就追问“用什么最小实验能证伪它”。",
+      "advance": "学生给出了可回滚的最小诊断实验、正确分类了事故原因，并说出了本课结论的局部适用边界；课程结束。",
+      "branches": [
+        {
+          "on": "学生立刻建议换模型或从头重训",
+          "misconceptionId": "m-eta-only-problem"
+        },
+        {
+          "on": "学生把二次模型的稳定界当成对整个训练过程的全局保证",
+          "misconceptionId": "m-quadratic-proves-global"
+        }
+      ]
+    }
+  ],
+
+  "assets": {
+    "formulas": [
+      { "id": "quadratic-loss", "latex": "L(\\theta)=\\frac12\\theta^\\top H\\theta", "label": "二次局部模型", "note": "H 对称正定时等高线为椭圆" },
+      { "id": "quadratic-gradient", "latex": "\\nabla L(\\theta)=H\\theta", "label": "梯度由曲率缩放", "note": "梯度不一定直指谷底" },
+      { "id": "gd-update", "latex": "\\theta_{t+1}=\\theta_t-\\eta\\nabla L(\\theta_t)", "label": "普通梯度下降", "note": "η 是全局步长" },
+      { "id": "eigen-update", "latex": "z_{i,t+1}=(1-\\eta\\lambda_i)z_{i,t}", "label": "特征方向递推", "note": "本课最关键的一步" },
+      { "id": "stability", "latex": "0<\\eta<\\frac{2}{\\lambda_{\\max}}", "label": "GD 稳定区间", "note": "边界处是等幅振荡，不是收敛" },
+      { "id": "condition-number", "latex": "\\kappa(H)=\\frac{\\lambda_{\\max}}{\\lambda_{\\min}}", "label": "条件数", "note": "描述最陡与最平方向的尺度差" },
+      { "id": "spectral-radius", "latex": "\\rho(I-\\eta H)=\\max_i|1-\\eta\\lambda_i|", "label": "最坏方向收敛因子", "note": "越接近 1，收敛越慢" },
+      { "id": "momentum", "latex": "v_{t+1}=\\beta v_t+\\nabla L(\\theta_t),\\quad \\theta_{t+1}=\\theta_t-\\eta v_{t+1}", "label": "Heavy-ball momentum", "note": "β 引入记忆，也引入新的稳定性风险" },
+      { "id": "preconditioned", "latex": "\\theta_{t+1}=\\theta_t-\\eta P\\nabla L(\\theta_t)", "label": "预条件梯度下降", "note": "P 改变有效几何" },
+      { "id": "ideal-preconditioner", "latex": "P=H^{-1}\\Rightarrow PH=I", "label": "理想预条件", "note": "用来建立直觉，不作为大模型中的实际计算建议" }
+    ],
+    "notes": [
+      { "id": "kp-gradient-not-target", "role": "keypoint", "text": "负梯度是当前最陡下降方向，不保证它直接指向最小值。" },
+      { "id": "kp-oscillation-has-structure", "role": "keypoint", "text": "峡谷中的左右震荡来自高曲率方向的负倍率，不是噪声。" },
+      { "id": "kp-three-goals", "role": "keypoint", "text": "不发散、快速下降、最终高精度是三个不同目标。" },
+      { "id": "kp-lambda-max", "role": "keypoint", "text": "最大特征值控制“能否稳定”，最小特征值影响“最慢要多久”。" },
+      { "id": "kp-kappa", "role": "keypoint", "text": "条件数把轨迹为何难看和训练为何缓慢连接起来。" },
+      { "id": "kp-momentum-mechanism", "role": "keypoint", "text": "动量让交替方向的梯度相互抵消，让一致方向的更新累积。" },
+      { "id": "kp-preconditioning", "role": "keypoint", "text": "预条件不是让每一步都更大，而是让不同方向的有效尺度更相近。" },
+      { "id": "kp-local-model", "role": "keypoint", "text": "二次模型是局部显微镜，不是对深度网络全程行为的保证书。" },
+      { "id": "note-incident-card", "role": "keypoint", "text": "事故卡：一个排序模型从第 18k step 开始 loss 周期震荡，梯度范数在 3.1–17.8 之间周期变化，没有 NaN，验证 AUROC 缓慢下降。最近唯一改动：解冻 embedding block；全局 η 和 β 未变。你的下一步是什么？" },
+      { "id": "takeaway-1", "role": "takeaway", "text": "学习率是否稳定由最陡方向决定；训练是否迅速常被最平方向拖住。" },
+      { "id": "takeaway-2", "role": "takeaway", "text": "条件数把损失面几何、之字形轨迹和收敛速度连接在一起。" },
+      { "id": "takeaway-3", "role": "takeaway", "text": "调小 η 能缓解失稳，却可能掩盖严重的尺度不匹配。" },
+      { "id": "takeaway-4", "role": "takeaway", "text": "Momentum 改变动力学；预条件改变有效几何。它们解决的是相邻但不同的问题。" },
+      { "id": "takeaway-5", "role": "takeaway", "text": "真实训练中先做可回滚的短程诊断，再决定是否修改优化器或模型。" }
+    ],
+    "challenges": [
+      {
+        "id": "ch-find-max-eta",
+        "benchId": "quadratic-optimizer",
+        "task": "当前地形 λ = {10, 1}。把 η 尽量推大，同时保持 40 步内收敛，把你能找到的最大 η 留在实验台上。",
+        "prediction": {
+          "stem": "继续加大 η，最先决定训练失稳的是什么？",
+          "options": [
+            { "text": "0 < η < 2 都安全，公式里就是 2", "misconceptionId": "m-eta-only-problem" },
+            { "text": "λmax=10 说了算：η 超过 2/10 = 0.2 后最陡方向发散", "misconceptionId": null },
+            { "text": "没有上界问题，η 越小越好，调小就行", "misconceptionId": "m-small-always-safe" },
+            { "text": "只要第一步 loss 在降就不会失稳", "misconceptionId": "m-loss-down-means-good" }
+          ]
+        },
+        "verdict": {
+          "predicateId": "converged-near-critical",
+          "description": "40 步内收敛，且 η 不低于临界值 2/λmax 的九成。"
+        }
+      },
+      {
+        "id": "ch-canyon-wall",
+        "benchId": "quadratic-optimizer",
+        "task": "在这个 κ=20 的峡谷上只用普通 GD、只调 η，让训练 40 步内到达中心附近；收敛后对比圆碗，观察路径形状和用掉的步数。",
+        "prediction": {
+          "stem": "两个峡谷 λmax 相同，条件数分别为 2 和 50。用同一个安全 η，哪个更慢？",
+          "options": [
+            { "text": "κ=2，因为谷底更圆", "misconceptionId": "m-gradient-points-min" },
+            { "text": "κ=50，因为最平方向的收敛因子更接近 1", "misconceptionId": null },
+            { "text": "一样，因为 λmax 相同", "misconceptionId": "m-eta-only-problem" },
+            { "text": "不能比较，因为 loss 都在下降", "misconceptionId": "m-loss-down-means-good" }
+          ]
+        },
+        "verdict": {
+          "predicateId": "converged-within",
+          "description": "40 步内到达中心附近；之字形程度和步数留给对比讨论。"
+        }
+      },
+      {
+        "id": "ch-fix-the-canyon",
+        "benchId": "quadratic-optimizer",
+        "task": "从“极小但极慢”的峡谷训练出发，任选优化器和参数，把它修成 40 步内收敛且全程不发散。",
+        "prediction": {
+          "stem": "要同时做到“不发散”和“快”，最有希望的修复是什么？",
+          "options": [
+            { "text": "把 η 调得更小", "misconceptionId": "m-small-always-safe" },
+            { "text": "改变动力学（momentum）或改变有效几何（预条件）", "misconceptionId": null },
+            { "text": "β 拉满，记忆越多越稳", "misconceptionId": "m-momentum-bigger-is-better" },
+            { "text": "给 x、y 参数各设一个学习率", "misconceptionId": "m-axis-is-eigenbasis" }
+          ]
+        },
+        "verdict": {
+          "predicateId": "converged-within",
+          "description": "任选优化器，40 步内收敛且全程不越出稳定区。"
+        }
+      },
+      {
+        "id": "ch-incident-repro",
+        "benchId": "quadratic-optimizer",
+        "task": "在实验台上复现事故卡的症状：构造一个 loss 周期震荡、幅度不衰减也不发散的状态。",
+        "prediction": {
+          "stem": "事故卡的症状（周期震荡、梯度范数周期起伏、无 NaN）最可能的机制是什么？",
+          "options": [
+            { "text": "模型不够深，加深重训", "misconceptionId": "m-eta-only-problem" },
+            { "text": "解冻新参数块改变了局部曲率，原来的 η 越过了新的稳定边界", "misconceptionId": null },
+            { "text": "梯度实现有噪声或 bug", "misconceptionId": "m-gradient-points-min" },
+            { "text": "最终 loss 仍比初值低，可以不管", "misconceptionId": "m-loss-down-means-good" }
+          ]
+        },
+        "verdict": {
+          "predicateId": "oscillating",
+          "description": "实验台处于等幅或近等幅周期震荡且不发散，复现事故卡症状。"
+        }
+      }
+    ]
+  },
+
+  "figures": [
+    {
+      "id": "fig-eigen-direction",
+      "component": "eigen-direction",
+      "caption": "椭圆等高线上，同一点的梯度分解到两个特征方向：梯度被高曲率方向主导，不直接指向中心。"
+    },
+    {
+      "id": "fig-multiplier-regime",
+      "component": "multiplier-regime",
+      "caption": "倍率 r = 1−ηλ 数轴上的四个区域：同侧收敛、交替收敛、刀锋、发散。"
+    },
+    {
+      "id": "fig-condition-number",
+      "component": "condition-number-compare",
+      "props": { "kappas": [1, 5, 20], "stepBudget": 40 },
+      "caption": "相同起点、相同 GD 步数预算下，κ=1、5、20 的轨迹对比：条件数就是“同样 40 步能走多远”。"
+    },
+    {
+      "id": "fig-preconditioning-geometry",
+      "component": "preconditioning-geometry",
+      "caption": "原坐标中的狭长椭圆，经 P^{1/2} 变换后接近圆形：预条件改变的是有效几何，不是神秘地放大步长。"
+    }
+  ],
+
+  "benches": [
+    {
+      "id": "quadratic-optimizer",
+      "component": "loss-surface",
+      "initialState": {
+        "optimizer": "gd",
+        "eta": 0.1,
+        "beta": 0,
+        "lambda": [2, 2],
+        "rotation": 0,
+        "start": [4, 3],
+        "showEigenbasis": true,
+        "running": false
+      },
+      "presets": [
+        {
+          "id": "round-bowl",
+          "label": "圆碗基线",
+          "patch": { "optimizer": "gd", "lambda": [2, 2], "eta": 0.14, "rotation": 0, "start": [4, 3] },
+          "purpose": "建立“梯度下降很直接”的安全基线。"
+        },
+        {
+          "id": "same-eta-canyon",
+          "label": "同一 η 的峡谷",
+          "patch": { "optimizer": "gd", "lambda": [12, 0.6], "eta": 0.14, "rotation": 28, "start": [4, 3] },
+          "purpose": "只改曲率不改 η，制造稳定但缓慢的结构化之字形。"
+        },
+        {
+          "id": "knife-edge",
+          "label": "临界刀锋",
+          "patch": { "optimizer": "gd", "lambda": [10, 1], "eta": 0.2, "rotation": 28, "start": [4, 3] },
+          "purpose": "η = 2/λmax，最高曲率方向等幅振荡，展示稳定边界的确切位置。"
+        },
+        {
+          "id": "barely-unstable",
+          "label": "刚刚越界",
+          "patch": { "optimizer": "gd", "lambda": [10, 1], "eta": 0.205, "rotation": 28, "start": [4, 3] },
+          "purpose": "极小参数变化触发缓慢发散，证明稳定界不是理论摆设。"
+        },
+        {
+          "id": "tiny-but-slow",
+          "label": "极小但极慢",
+          "patch": { "optimizer": "gd", "lambda": [12, 0.6], "eta": 0.02, "rotation": 28, "start": [4, 3] },
+          "purpose": "反驳“小就一定好”：稳定，但最平方向几乎不前进。"
+        },
+        {
+          "id": "momentum-rescue",
+          "label": "动量救场",
+          "patch": { "optimizer": "momentum", "lambda": [12, 0.6], "eta": 0.055, "beta": 0.78, "rotation": 28, "start": [4, 3] },
+          "purpose": "展示横向震荡相互抵消、纵向速度逐步积累。"
+        },
+        {
+          "id": "momentum-overshoot",
+          "label": "动量过冲",
+          "patch": { "optimizer": "momentum", "lambda": [12, 0.6], "eta": 0.18, "beta": 0.96, "rotation": 28, "start": [4, 3] },
+          "purpose": "反驳“momentum 总能稳定训练”：记忆也会积累错误方向。"
+        },
+        {
+          "id": "diag-preconditioned",
+          "label": "特征基对角预条件",
+          "patch": { "optimizer": "precond", "lambda": [12, 0.6], "eta": 0.7, "rotation": 28, "start": [4, 3], "precondBasis": "eigen", "precondDiag": [0.0833, 1.6667] },
+          "purpose": "在正确基底中压平有效曲率，展示接近直线的下降路径。"
+        },
+        {
+          "id": "rotated-diag-failure",
+          "label": "错误基底的对角缩放",
+          "patch": { "optimizer": "precond", "lambda": [12, 0.6], "eta": 0.5, "rotation": 45, "start": [4, 3], "precondBasis": "screen", "precondDiag": [0.0833, 1.6667] },
+          "purpose": "坐标轴与特征方向不一致时，对角缩放消除不了方向耦合，之字形仍在。"
+        }
+      ]
+    }
+  ],
+
+  "misconceptions": [
+    {
+      "id": "m-small-always-safe",
+      "claim": "学习率越小越安全，也就越好。",
+      "cues": ["不断把 η 拉到最小", "只检查是否发散，不看到达阈值的步数"],
+      "counter": {
+        "benchId": "quadratic-optimizer",
+        "presetId": "tiny-but-slow",
+        "whatToWatch": "稳定，但最平方向的倍率贴近 1，几十步几乎不前进。"
+      }
+    },
+    {
+      "id": "m-gradient-points-min",
+      "claim": "负梯度应该直接指向最小值。",
+      "cues": ["把之字形解释为实现 bug 或噪声"],
+      "counter": {
+        "benchId": "quadratic-optimizer",
+        "presetId": "same-eta-canyon",
+        "whatToWatch": "梯度被高曲率方向主导，方向随越谷而翻转，从不指向中心。"
+      }
+    },
+    {
+      "id": "m-loss-down-means-good",
+      "claim": "loss 每步都下降就说明训练设置很好。",
+      "cues": ["只盯相邻两个 loss 值", "不看轨迹、步数或倍率"],
+      "counter": {
+        "benchId": "quadratic-optimizer",
+        "presetId": "tiny-but-slow",
+        "whatToWatch": "loss 单调下降，但慢到没有实用价值：单调不等于高效。"
+      }
+    },
+    {
+      "id": "m-eta-only-problem",
+      "claim": "震荡只说明学习率太大。",
+      "cues": ["解释问题时不比较 λ 或 κ", "修复手段只有调 η"],
+      "counter": {
+        "benchId": "quadratic-optimizer",
+        "presetId": "same-eta-canyon",
+        "whatToWatch": "η 与基线完全相同，只改曲率比就产生震荡：问题在几何，不只在步长。"
+      }
+    },
+    {
+      "id": "m-momentum-bigger-is-better",
+      "claim": "β 越大，越能消除震荡。",
+      "cues": ["同时把 η 和 β 拉满"],
+      "counter": {
+        "benchId": "quadratic-optimizer",
+        "presetId": "momentum-overshoot",
+        "whatToWatch": "记忆积累了错误方向的速度，产生新的过冲和失稳。"
+      }
+    },
+    {
+      "id": "m-axis-is-eigenbasis",
+      "claim": "给 x、y 参数各设一个学习率就能解决。",
+      "cues": ["忽略 rotation 控件", "默认屏幕坐标轴就是自然方向"],
+      "counter": {
+        "benchId": "quadratic-optimizer",
+        "presetId": "rotated-diag-failure",
+        "whatToWatch": "坐标轴与特征方向不一致时，对角缩放后之字形依旧存在。"
+      }
+    },
+    {
+      "id": "m-adam-is-hessian-inverse",
+      "claim": "Adam 就是在算 Hessian 的逆。",
+      "cues": ["把自适应二阶矩当成曲率矩阵"],
+      "counter": {
+        "benchId": "quadratic-optimizer",
+        "presetId": "rotated-diag-failure",
+        "whatToWatch": "对角缩放表示不了旋转后的非对角曲率，自适应步长不等于二阶信息。"
+      }
+    },
+    {
+      "id": "m-quadratic-proves-global",
+      "claim": "推导成立，所以深度网络全程都满足这个界。",
+      "cues": ["把局部结论当全局保证", "拒绝重新测量曲率"],
+      "counter": {
+        "benchId": "quadratic-optimizer",
+        "presetId": "barely-unstable",
+        "whatToWatch": "参数只动一点点，稳定性就翻转：曲率变化后必须重新测量，界是局部的。"
+      }
+    }
+  ]
+}

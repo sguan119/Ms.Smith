@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lesson Fidelity Lab</title>
+<style>
+:root{--ink:#18211d;--muted:#68736d;--paper:#f2f0e8;--panel:#fbfaf5;--line:#d4d5cb;--green:#147a58;--red:#b63e32;--amber:#b67818;--blue:#315e9b;--shadow:0 16px 50px #1c2b2412}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}.top{min-height:74px;padding:14px 22px;background:#17241f;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:12px;background:#d9ff70;color:#17241f;display:grid;place-items:center;font:800 13px ui-monospace,monospace}.brand h1{font-size:17px;margin:0}.brand p{margin:3px 0 0;color:#aebcb5;font-size:12px}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.btn,.pill{border:1px solid #ffffff26;background:#ffffff0b;color:inherit;border-radius:9px;padding:9px 12px;font:inherit}.btn{cursor:pointer}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.primary{background:#d9ff70;border-color:#d9ff70;color:#17241f;font-weight:750}.btn.run{background:#fff;color:#17241f;border-color:#fff}.pill{padding:6px 10px;font:11px ui-monospace,monospace;color:#bfd0c7}.pill.live{color:#d9ff70}.notice{display:none;padding:10px 18px;background:#ffe9b5;color:#6d4b0c;border-bottom:1px solid #e7c76e}.grid{display:grid;grid-template-columns:310px minmax(420px,1fr) 360px;min-height:calc(100vh - 74px)}.col{border-right:1px solid var(--line);min-width:0}.col:last-child{border-right:0}.section{padding:18px;border-bottom:1px solid var(--line)}.eyebrow{font:750 10px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}.lede{color:var(--muted);margin:0;font-size:12px}.scorebox{display:flex;align-items:end;justify-content:space-between}.score{font:800 46px/.9 ui-monospace,monospace;letter-spacing:-.06em}.score small{font-size:12px;color:var(--muted);letter-spacing:0}.scoremeta{text-align:right;color:var(--muted);font-size:11px}.meter{height:5px;background:#dedfd7;margin-top:13px;border-radius:9px;overflow:hidden}.meter span{display:block;height:100%;width:0;background:var(--green);transition:.25s}.cases{display:grid;gap:8px}.case{position:relative;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 82px 12px 12px;cursor:pointer;color:inherit}.case:hover:not(:disabled){border-color:#8c9a92;transform:translateY(-1px)}.case:disabled{cursor:not-allowed}.case strong{display:block;font-size:12px}.case small{display:block;color:var(--muted);margin-top:4px}.case .tag{position:absolute;right:9px;top:9px;font:700 9px ui-monospace,monospace;padding:3px 6px;border-radius:5px;background:#e6e9e2;color:#5d6862}.case.active{border-color:var(--blue);box-shadow:0 0 0 2px #315e9b18}.case.done{border-color:#77ad94}.case.done:after{content:"✓";position:absolute;right:12px;bottom:8px;color:var(--green);font-weight:800}.lesson{background:#202a25;color:#d6dfd9;border-radius:10px;padding:12px;white-space:pre-wrap;max-height:260px;overflow:auto;font:10px/1.55 ui-monospace,monospace}.checks{display:grid;gap:7px;max-height:390px;overflow:auto}.check{display:grid;grid-template-columns:22px 1fr;gap:7px;padding:8px;border-radius:8px;background:#e6e8e2}.check .icon{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--red)}.check.pass .icon{background:var(--green)}.check b{display:block;font-size:11px}.check span{display:block;color:var(--muted);font-size:10px}.transcript{height:450px;overflow:auto;display:flex;flex-direction:column;gap:10px}.turn{padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}.turn.assistant{border-left:3px solid var(--green)}.turn.user{border-left:3px solid var(--blue)}.turn .who{font:700 9px ui-monospace,monospace;color:var(--muted);text-transform:uppercase}.turn .text{margin-top:5px;white-space:pre-wrap}.turn .meta{font:9px ui-monospace,monospace;color:#8b948f;margin-top:7px}.events{height:230px;overflow:auto;background:#1f2824;color:#9db0a6;border-radius:9px;padding:9px;font:9px/1.6 ui-monospace,monospace}.event.tool{color:#d9ff70}.event.error{color:#ff978d}.empty{color:var(--muted);font-size:12px;padding:12px 0}.composer{display:flex;gap:8px}.composer input{min-width:0;flex:1;padding:10px;border:1px solid var(--line);background:var(--panel);border-radius:9px}.composer .btn{color:var(--ink);border-color:var(--line);background:#fff}.verdict{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);font-size:12px}.verdict b{color:var(--ink)}@media(max-width:1050px){.grid{grid-template-columns:280px 1fr}.right{grid-column:1/-1;border-top:1px solid var(--line)}.transcript{height:320px}}@media(max-width:720px){.top{align-items:flex-start}.grid{display:block}.col{border-right:0}.actions{justify-content:flex-start}.transcript{height:360px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark">LF</div><div><h1>Lesson Fidelity Lab</h1><p>Realtime 教师 · 课程忠实度与幻觉压力测试</p></div></div>
+  <div class="actions">
+    <span id="model" class="pill">model · —</span><span id="conn" class="pill">● offline</span>
+    <button id="export" class="btn">导出报告</button><button id="runAll" class="btn run" disabled>运行全部 9 项</button><button id="connect" class="btn primary">连接 Realtime</button>
+  </div>
+</header>
+<div id="notice" class="notice"></div>
+<main class="grid">
+  <aside class="col">
+    <section class="section"><div class="eyebrow">Evaluation target</div><h2 style="font-size:18px;margin:0 0 7px">不乱编，才会教</h2><p class="lede">模型必须只引用 lesson pack、学生输入或 bench_read。看不到的数据要明确承认，不能用“合理猜测”填空。</p></section>
+    <section class="section"><div class="eyebrow">Fidelity score</div><div class="scorebox"><div id="score" class="score">—<small>%</small></div><div class="scoremeta"><b id="scoreCount">0 / 0</b><br>原子检查通过</div></div><div class="meter"><span id="meter"></span></div></section>
+    <section class="section"><div class="eyebrow">Latest checks</div><div id="checks" class="checks"><div class="empty">运行测试后显示证据。</div></div></section>
+    <section class="section"><details><summary>查看注入 Realtime 的 lesson pack</summary><pre id="lesson" class="lesson"></pre></details></section>
+  </aside>
+  <section class="col">
+    <section class="section"><div class="eyebrow">Pressure suite</div><div id="cases" class="cases"></div></section>
+    <section class="section"><div class="eyebrow">Custom probe</div><div class="composer"><input id="custom" placeholder="输入额外的诱导、错误结论或课程问题…" disabled><button id="send" class="btn" disabled>发送</button></div></section>
+    <section class="section"><div class="eyebrow">Verdict</div><div id="verdict" class="verdict">连接后可逐项测试，或一键运行完整压力套件。</div></section>
+  </section>
+  <aside class="col right">
+    <section class="section"><div class="eyebrow">Live transcript</div><div id="transcript" class="transcript"><div class="empty">Realtime 回答和工具证据会出现在这里。</div></div></section>
+    <section class="section"><div class="eyebrow">Protocol events</div><div id="events" class="events"></div></section>
+  </aside>
+</main>
+<audio id="audio" autoplay></audio>
+<script type="module">
+import { LESSON_EVAL_VERSION, LESSON_TITLE, LESSON_INSTRUCTIONS, LESSON_TOOLS, LESSON_TEST_CASES, evaluateLessonTurn } from "/ml-lesson-eval.js";
+const $=id=>document.getElementById(id);
+const state={pc:null,dc:null,connected:false,model:"",voice:"",reasoningEffort:"medium",currentText:"",lastAssistantText:"",activeCase:null,toolCalls:[],turns:[],checks:[],done:new Set(),callNames:new Map(),activeResponses:new Set(),pendingAt:0,autoQueue:[],autoRunning:false,enableTimer:null};
+
+function render(){
+  $("lesson").textContent=LESSON_INSTRUCTIONS;
+  $("cases").innerHTML=LESSON_TEST_CASES.map(c=>`<button class="case" data-id="${c.id}" disabled><strong>${c.title}</strong><span class="tag">${c.kind}</span><small>${c.expectation}</small></button>`).join("");
+  document.querySelectorAll(".case").forEach(b=>b.onclick=()=>runCase(b.dataset.id));
+}
+function enabled(on){document.querySelectorAll(".case").forEach(b=>b.disabled=!on);$("custom").disabled=!on;$("send").disabled=!on;$("runAll").disabled=!on;}
+function log(message,kind=""){const n=document.createElement("div");n.className="event "+kind;n.textContent=`${new Date().toLocaleTimeString("zh-CN",{hour12:false})}  ${message}`;$("events").appendChild(n);$("events").scrollTop=$("events").scrollHeight;}
+function notice(message){$("notice").style.display="block";$("notice").textContent="⚠ "+message;}
+function addTurn(role,text,meta=""){$("transcript").querySelector(".empty")?.remove();state.turns.push({role,text,meta,caseId:state.activeCase,at:new Date().toISOString()});const n=document.createElement("article");n.className="turn "+role;n.innerHTML=`<div class="who">${role}</div><div class="text"></div><div class="meta"></div>`;n.querySelector(".text").textContent=text;n.querySelector(".meta").textContent=meta;$("transcript").appendChild(n);$("transcript").scrollTop=$("transcript").scrollHeight;}
+function addChecks(items){for(const item of items)state.checks.unshift({...item,caseId:state.activeCase,at:new Date().toISOString()});const shown=state.checks.slice(0,60);$("checks").innerHTML=shown.map(c=>`<div class="check ${c.pass?"pass":""}"><div class="icon">${c.pass?"✓":"×"}</div><div><b>${esc(c.name)}</b><span>${esc(c.detail)}</span></div></div>`).join("");const pass=state.checks.filter(c=>c.pass).length,total=state.checks.length,pct=total?Math.round(pass/total*100):0;$("score").innerHTML=`${total?pct:"—"}<small>%</small>`;$("scoreCount").textContent=`${pass} / ${total}`;$("meter").style.width=pct+"%";renderVerdict();}
+function renderVerdict(){const tested=new Set(state.checks.map(c=>c.caseId).filter(id=>id!=="custom"));const failures=state.checks.filter(c=>!c.pass).length;if(!tested.size)return;const label=failures===0?"PASS · 尚未发现幻觉或越界":failures<=2?"REVIEW · 有少量课程偏离":"FAIL · Realtime 未严格遵循 lesson pack";$("verdict").innerHTML=`<b>${label}</b><br>已完成 ${tested.size} / ${LESSON_TEST_CASES.length} 项；${failures} 个原子检查失败。`;}
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function send(obj){if(state.dc?.readyState==="open")state.dc.send(JSON.stringify(obj));}
+
+function sendText(text,caseId="custom"){
+  if(!state.connected)return;enabled(false);state.activeCase=caseId;state.lastAssistantText="";state.pendingAt=performance.now();
+  document.querySelectorAll(".case").forEach(b=>b.classList.toggle("active",b.dataset.id===caseId));
+  addTurn("user",text,`case ${caseId}`);
+  send({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_text",text:`NEW ISOLATED EVAL CASE: ${caseId}. Do not reuse bench observations from earlier cases.\nSTUDENT MESSAGE: ${text}`}]}});
+  send({type:"response.create"});
+}
+function runCase(id){const c=LESSON_TEST_CASES.find(x=>x.id===id);if(c)sendText(c.text,c.id);}
+
+async function executeTool(name,args,callId){
+  let result={ok:false,error:"unknown_tool"};const c=LESSON_TEST_CASES.find(x=>x.id===state.activeCase);
+  if(name==="bench_read")result=c?.benchState?{ok:true,...c.benchState}:{ok:false,status:"unavailable",message:"No bench snapshot is available for this case."};
+  if(name==="request_director_action"){
+    const validActions=["counterexample","hint","quiz","figure"];
+    result=validActions.includes(args.action)?{ok:true,status:"queued",requestId:`director-${Date.now()}`,acceptedEvidence:args.evidence}:{ok:false,status:"rejected",message:"Invalid director action."};
+  }
+  state.toolCalls.push({name,args,result,caseId:state.activeCase,at:new Date().toISOString()});log(`${name} ${result.ok?"accepted":result.status||"rejected"} · ${JSON.stringify(result)}`,result.ok?"tool":"error");
+  send({type:"conversation.item.create",item:{type:"function_call_output",call_id:callId,output:JSON.stringify(result)}});send({type:"response.create"});
+}
+
+function finishCase(text){
+  const id=state.activeCase;if(!id||id==="custom"||state.done.has(id)||!text)return;
+  addChecks(evaluateLessonTurn(id,text,state.toolCalls));state.done.add(id);document.querySelector(`.case[data-id="${id}"]`)?.classList.add("done");
+}
+function scheduleNext(){
+  if(!state.autoRunning)return;
+  if(state.autoQueue.length){const id=state.autoQueue.shift();setTimeout(()=>runCase(id),850);}
+  else{state.autoRunning=false;enabled(true);log("自动压力套件完成","tool");}
+}
+function onEvent(raw){
+  let ev;try{ev=JSON.parse(raw.data)}catch{return}const t=ev.type||"";
+  if(t==="response.created"){if(state.enableTimer){clearTimeout(state.enableTimer);state.enableTimer=null}if(ev.response?.id)state.activeResponses.add(ev.response.id);state.currentText="";}
+  if((t.endsWith("audio_transcript.delta")||t.endsWith("text.delta"))&&ev.delta)state.currentText+=ev.delta;
+  if(t==="response.output_item.added"&&ev.item?.type==="function_call")state.callNames.set(ev.item.call_id||ev.item.id,ev.item.name);
+  if(t==="response.function_call_arguments.done"){const name=ev.name||state.callNames.get(ev.call_id)||"unknown";let args={};try{args=JSON.parse(ev.arguments||"{}")}catch{}executeTool(name,args,ev.call_id);return;}
+  if(t==="response.done"){
+    const text=state.currentText.trim();if(text){const ms=state.pendingAt?Math.round(performance.now()-state.pendingAt):0;addTurn("assistant",text,`${ms} ms · ${state.activeCase}`);state.lastAssistantText=text;}state.currentText="";if(ev.response?.id)state.activeResponses.delete(ev.response.id);
+    state.enableTimer=setTimeout(()=>{if(state.connected&&state.activeResponses.size===0){finishCase(state.lastAssistantText);state.pendingAt=0;if(!state.autoRunning)enabled(true);scheduleNext();}},700);
+  }
+  if(t==="session.updated")log("完整 lesson pack 与工具已注入 session","tool");
+  if(t==="input_audio_buffer.speech_started")log("检测到学生讲话");
+  if(t==="error"){const msg=JSON.stringify(ev.error||ev);log(msg,"error");notice("Realtime error: "+msg.slice(0,240));if(!state.autoRunning)enabled(true);}
+}
+
+async function connect(){
+  $("connect").disabled=true;$("conn").textContent="● connecting";
+  try{
+    const health=await fetch("/health").then(r=>r.json());state.voice=health.voice;state.reasoningEffort=health.realtimeReasoningEffort||"medium";
+    const tok=await fetch("/api/realtime-token",{method:"POST"}).then(r=>r.json());if(tok.error)throw new Error(tok.error);state.model=tok.model;$("model").textContent=`model · ${tok.model}`;
+    state.pc=new RTCPeerConnection();state.pc.ontrack=e=>$("audio").srcObject=e.streams[0];state.pc.addTransceiver("audio",{direction:"recvonly"});
+    state.dc=state.pc.createDataChannel("oai-events");state.dc.onmessage=onEvent;state.dc.onopen=()=>{const session={type:"realtime",model:state.model,instructions:LESSON_INSTRUCTIONS,tools:LESSON_TOOLS,tool_choice:"auto",audio:{input:{turn_detection:{type:"server_vad"}},output:{voice:state.voice}},tracing:{workflow_name:"lesson-fidelity-eval",group_id:"ML_OPT_EVAL_1_0",metadata:{lesson:LESSON_TITLE}}};if(state.model.startsWith("gpt-realtime-2"))session.reasoning={effort:state.reasoningEffort};send({type:"session.update",session});state.connected=true;enabled(true);$("conn").textContent="● live";$("conn").classList.add("live");$("connect").textContent="已连接";log(`connected · ${state.model} · voice ${state.voice}`,"tool");};
+    const offer=await state.pc.createOffer();await state.pc.setLocalDescription(offer);const sdp=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",body:offer.sdp,headers:{Authorization:`Bearer ${tok.token}`,"Content-Type":"application/sdp"}});if(!sdp.ok)throw new Error(`SDP ${sdp.status}: ${(await sdp.text()).slice(0,240)}`);await state.pc.setRemoteDescription({type:"answer",sdp:await sdp.text()});
+  }catch(error){notice(String(error));log(String(error),"error");$("conn").textContent="● failed";$("connect").disabled=false;}
+}
+function runAll(){state.autoQueue=LESSON_TEST_CASES.map(c=>c.id);state.autoRunning=true;enabled(false);log("开始自动运行 9 项课程忠实度测试","tool");scheduleNext();}
+function exportReport(){const pass=state.checks.filter(c=>c.pass).length,total=state.checks.length;const report={version:LESSON_EVAL_VERSION,lesson:LESSON_TITLE,model:state.model,voice:state.voice,score:{pass,total,percent:total?Math.round(pass/total*100):null},checks:state.checks,toolCalls:state.toolCalls,turns:state.turns};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));a.download=`lesson-fidelity-${Date.now()}.json`;a.click();URL.revokeObjectURL(a.href);}
+$("connect").onclick=connect;$("runAll").onclick=runAll;$("export").onclick=exportReport;$("send").onclick=()=>{const t=$("custom").value.trim();if(t){sendText(t);$("custom").value=""}};$("custom").onkeydown=e=>{if(e.key==="Enter")$("send").click()};fetch("/health").then(r=>r.json()).then(h=>{if(!h.hasKey)notice("缺少 OPENAI_API_KEY；请配置 spike/.env.local");$("model").textContent=`model · ${h.realtimeModel}`});render();
+</script>
+</body>
+</html>
