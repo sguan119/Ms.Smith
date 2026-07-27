@@ -37,88 +37,218 @@
 
 ### Step 1 — Scaffolding and Feed
 
-- [ ] Initialize Next.js + TypeScript + Zustand + Zod + Vitest, with directories set up per the code boundaries in SPEC §4.
-- [ ] `scripts/check-key.mjs`: verify both endpoints return 200 (reuse the spike's retry logic).
-- [ ] Migrate the lesson pack into `content/lessons/`, and rework the validation tests under `lesson pack/` into a Vitest suite covering the
-      nine checks in lesson-pack §5, and make it pass (the component registry is temporarily stubbed; the predicate table is filled in with Step 3).
+1.1 Initialize Next.js (App Router) + TypeScript; install `zustand`, `zod`, `katex`, `vitest`;
+    build the directory skeleton per SPEC §4: `app/`, `lib/{board,figures,benches,director,actor,summarizer}/`,
+    `content/lessons/`, `tests/`. `.env.local` requires only the single variable `OPENAI_API_KEY`.
 
-**Gate: `npm run dev` shows an empty page; lesson-pack validation is green in `npm test`.**
+1.2 `scripts/check-key.mjs`: send one real request each to `/v1/responses` (a minimal gpt-5.6 request) and
+    `POST /v1/realtime/client_secrets`, asserting 200;
+    port the spike's 401/429/5xx retry logic. Add `npm run check-key`.
+
+1.3 Lesson-pack feed:
+    - move `lesson pack/ml-optimization.lesson-pack.json` into `content/lessons/`;
+    - `lib/lesson/types.ts`: write the `LessonPack/Brief/Beat/
+      AssetLibrary/FigureRef/BenchRef/Misconception` types and Zod schemas per lesson-pack spec §1–§3;
+    - `lib/lesson/load.ts`: the loading + parsing entry point.
+
+1.4 `tests/lesson-pack.validation.test.ts`: rework the existing tests under `lesson pack/` into
+    a Vitest suite covering the nine checks in lesson-pack §5 (id uniqueness, closed references, exactly one
+    `null` among challenge options, KaTeX renderable, no SVG, etc.). The Figure/Bench component registry and the predicate table are stubbed in this step,
+    with the stubs removed and the suite rerun after Step 3 is complete.
+
+**Gate: `npm run dev` shows an empty page; `npm run check-key` returns 200 from both endpoints; the lesson-pack validation tests are green.**
 
 ### Step 2 — Whiteboard Core
 
-- [ ] `lib/board/`: types, reducer, store, deterministic layout engine (newspaper flow, R1–R7).
-- [ ] The minimum test set 1–8 from whiteboard §12 is all green (including property tests for monotonicity/no-overlap/no-overflow on random sequences).
-- [ ] Six element renderers (note/formula/challenge/takeaway/figure/bench slot) + KaTeX
-      (degrade to plain text on render failure).
-- [ ] `app/dev/board/`: a scripted command replay page, for verifying layout invariants by eye.
+2.1 `lib/board/types.ts`: the discriminated union of the six element types, `Box/Placement/BoardState`,
+    the highlight `{elementId, part?}`, and the append-log structure.
 
-**Gate: the replay page runs a script sequence covering column switches, board breaks, erase, and highlight, with positions never moving.**
+2.2 `lib/board/layout.ts`: the pure function `pack(boxes, boardHeight, elementGap): Placement[]`,
+    newspaper flow (left column → right column → new board); exactly two board-break triggers (right-column overflow, `board_break`);
+    DOM-independent, with text heights passed in as input. All size constants are taken from Appendix A.1 (a virtual coordinate system,
+    with the whole board CSS-scaled proportionally to fit the viewport, guaranteeing that layout is viewport-independent and that a refresh restores it exactly).
+
+2.3 `lib/board/store.ts` (Zustand + reducer): actions map one-to-one onto the semantic commands —
+    `board_add` (accepts only an id, resolved through the lesson pack; a wrong id is a no-op + log), `board_highlight`/
+    `board_clear_highlight` (R6: active board only), `board_break`, `erase` (an append-log pop,
+    tail only); plus active-board semantics and thumbnail navigation state.
+
+2.4 `tests/board/`: the minimum test set 1–8 from whiteboard §12 —
+    - a **pack monotonicity** property test on random command sequences (`pack(first n)` is a prefix of `pack(first n+1)`);
+    - no-overlap/no-overflow on random sizes;
+    - left/right column read order = arrival order;
+    - only two board-break triggers; sequential columns with no backfill;
+    - erase tail-only, with no clear command;
+    - cross-board highlights discarded + logged;
+    - snapshot serialize → reload → declarative state consistent.
+
+2.5 Render layer `app/(classroom)/` + `lib/board/render/`:
+    - the six element components; text cards have their height measured once before placement and then frozen (offscreen measurement, with the result fed into `pack` as input);
+    - `formula` uses KaTeX, degrading to a plain-text card on render failure;
+    - the three-part `challenge` card layout: prediction option area + task description + a **reserved verdict area** (the verdict only fills
+      the reserved area, leaving card height unchanged);
+    - board slide-transition animation + thumbnail-strip review (reviewing does not change the active board).
+
+2.6 `app/dev/board/page.tsx`: the scripted command replay page — a fixed command sequence covering all 6 element types, column switches, board breaks,
+    erase, highlight, and expand is fed into the real store + engine, so the same set of invariants the tests assert can be verified by eye.
+
+**Gate: `tests/board` is all green; the replay page runs the full script with already placed elements never moving.**
 
 ### Step 3 — Bench, Figures, and Summarizer (No Dependency on Step 2; Can Run in Parallel)
 
-- [ ] `lib/benches/quadratic-optimizer`: `{terrain, eta, ball, running}`, with terrain exposing curvature
-      (the flagship canyon counterexample depends on it, SPEC §2 item 1); the Bench contract
-      `getState/setState/subscribe/predicates`; all 9 lesson-pack presets applicable.
-- [ ] A frozen-parameter predicate table covering every `predicateId` referenced by the lesson pack's 4 challenges; predicate unit tests.
-- [ ] `lib/summarizer/`: debouncing, interval merging, reversal counting, dwell detection; semantic events of the form "0.5→1.1, seven reversals near 1.0"
-      have tests.
-- [ ] `lib/figures/`: the lesson pack's 4 figures (React Canvas/DOM, no SVG), stable part ids, props-driven highlighting.
-- [ ] expand/collapse stage overlay (portal, transient state not lost).
+3.1 `lib/benches/contract.ts`: the `Bench` contract (`getState/setState/subscribe/predicates`),
+    the `BenchEvent` type, and the component registry; `lib/sim/quadratic.ts`: the shared quadratic loss-surface math
+    (all update formulas and numeric constants taken from Appendix A.2), shared by Figure and Bench.
 
-**Gate: on the dev page, manually complete "drag η → run → diverge → switch preset", with the summarizer printing correct semantic events to the console.**
+3.2 `lib/benches/quadratic-optimizer/`:
+    - state `{terrain, eta, ball, running, ...}`, with terrain exposing curvature/condition-number parameters
+      (the flagship canyon counterexample depends on it, SPEC §2 item 1); Zod schemas validate `initialState` and patches;
+    - Canvas rendering: contours + ball + trajectory trail, with rAF-driven transient simulation (which does not enter the store);
+    - student interaction: drag the η slider, run/reset; events report `drag-eta/run/reset`;
+    - apply the lesson pack's 9 presets (`round-bowl`…`rotated-diag-failure`) one by one and visually confirm that the teaching effect described by
+      `purpose` holds.
+
+3.3 The predicate table (frozen parameters, receiving state only): covers the predicates referenced by the lesson pack's 4 challenges —
+    `converged-near-critical` (ch-find-max-eta), `converged-within` (ch-canyon-wall,
+    ch-fix-the-canyon), `oscillating` (ch-incident-repro) — plus the spec-required
+    `diverged` and `zigzag`; all thresholds are taken from Appendix A.3. `tests/benches/predicates.test.ts`:
+    assert the truth table for each predicate using constructed states (converged/on-the-line/diverged/oscillating/zigzag).
+
+3.4 `lib/summarizer/optimizer.ts`: pure rules — debouncing, interval merging, reversal counting, dwell detection,
+    with all thresholds taken from Appendix A.4; outputs semantic events (e.g. "η was tried from 0.5 up to 1.1, with seven reversals near 1.0").
+    `tests/summarizer.test.ts`: synthesize pointer streams (random dragging, bisection, dwell) and assert the output events.
+
+3.5 `lib/figures/`: the four components `fig-eigen-direction`, `fig-multiplier-regime`, `fig-condition-number`,
+    and `fig-preconditioning-geometry` (React Canvas/DOM, **no SVG**);
+    pure `props → render`; a stable part id for every teaching part; props-driven highlighting; props pass Zod.
+
+3.6 expand/collapse: the stage overlay (React portal, with the component instance not remounted and transient state not lost);
+    the original slot stays reserved; only one element expanded at a time; the `expandable` component property.
+
+3.7 Remove the registry stubs from Step 1.4, and rerun the nine lesson-pack validation checks against the real component registry, keeping them green.
+
+**Gate: manually complete "drag η → run → diverge → switch preset" on the dev page; the summarizer prints correct semantic events to the console;
+`tests/benches` and `tests/summarizer` are all green.**
 
 ### Step 4 — Stage Manager + Director (Text-Only End to End)
 
-- [ ] `/api/director`: stateless forwarding to `/v1/responses` (gpt-5.6, tool schemas, beat id returned).
-- [ ] `lib/director/`: prompts (including the two leftover spike corrections, "prediction first" and "conclusions verbatim"),
-      tool schemas, deterministic trigger rules.
-- [ ] Implement the Stage Manager's eight steps per roles.md §4: triggering, context assembly, schema validation, in-order execution,
-      no-op logging, conclusion injection, shared class state.
-- [ ] The three-part challenge: click records the prediction (zero LLM) → bench manipulation → predicate verdict shown on the same card.
-- [ ] The experiment recipe drawer (read-only, outside the whiteboard, Stage Manager as sole writer).
-- [ ] localStorage snapshot + refresh restore (declarative state + recipe records).
-- [ ] Unit/contract tests for the eight invariants in roles.md §7.
+4.1 `app/api/director/route.ts`: stateless forwarding to `/v1/responses` (gpt-5.6); the request body contains only
+    structured class state (current beat, board JSON, bench snapshot, semantic events, conversation tail);
+    the response contains the beat id (for trace), the tool-call sequence, and the conclusions to be delivered verbatim.
+    **Tool loop**: when the Director mid-round calls a tool that needs a result, such as `bench_read`, the SM executes it in the browser
+    and then returns the tool output to `/v1/responses` to continue the same round (multiple round trips are still stateless, with all state in the request body);
+    the bench snapshot is always taken fresh at trigger time, eliminating stale state (leftover spike requirement #4).
 
-**Gate: the keyboard text-only path completes the seven-step fixed acceptance path in SPEC §8.2 (the behavior of B1–B6, with a real Director).**
+4.2 `lib/director/`:
+    - `prompts.ts`: lesson-plan advancement + misconception-menu diagnosis (selectable only from the lesson pack's 8) + the two leftover spike
+      corrections — **"a student prediction must exist before a counterexample is revealed" is written into the prompt**, and **conclusions are delivered verbatim with no softening**;
+      garden-path setup and timing; returning to the beat `goal` after off-script recovery;
+    - `tools.ts`: Zod schemas for every whiteboard command (`board_add/bench_preset/bench_set_state/
+      board_break/erase/board_highlight/board_clear_highlight/bench_read/expand/collapse`),
+      with **no coordinates, no inline content, references only**;
+    - `triggers.ts`: deterministic trigger rules, implementing T1–T6 and the suppression rules from Appendix A.5 item by item;
+      the context-trimming format is likewise in A.5.
+
+4.3 `lib/sm/` (the Stage Manager, roles.md §4's eight steps):
+    - event buffering and trigger decision → context assembly → call the Director;
+    - validate the beat id, tool names, reference ids, and preset/patch ranges; illegal calls become no-ops + an error log;
+    - execute in the returned order; inject the conclusion after execution;
+    - prediction recording: challenge clicks are written directly; spoken/typed assertions are written after Director confirmation;
+    - challenge verdicts: evaluate the lesson-pack-specified predicate against the target bench state, pure code with zero model;
+    - shared class context: voice/keyboard/fallback use the same state, with no fork.
+
+4.4 Experiment recipe: after `bench_preset`/`bench_set_state` passes validation and executes successfully, the SM appends the record
+    `{misconceptionId, benchId, presetId|patch, rationale, sequence number}`; a no-op produces no record;
+    rendered by the read-only drawer in the class shell (plain text + structured fields, outside the whiteboard, consuming no board space).
+
+4.5 Persistence: the declarative store (boards, elements, bench declared parameters, active board index, recipe records) is throttle-
+    snapshotted to localStorage; a refresh restores it, with the bench rebuilt from the last declared preset/params.
+
+4.6 Text-channel UI: the conversation area inside the class shell (keyboard input, with the Director's streaming reply serving as the caption area),
+    i.e. the degraded form from roles.md §6, used as the main channel in this step.
+
+4.7 `tests/roles-invariants.test.ts`: contract tests for the eight invariants in roles.md §7 (using a scripted
+    Director stub) — diagnosis ownership, prediction first (a counterexample preset is rejected when no prediction exists), conclusion fidelity (verbatim),
+    illegal tools as no-ops, event denoising (no raw pointer stream in the context), call order, single state,
+    and Actor over-privilege tool calls rejected.
+
+**Gate: the keyboard text-only path + a real Director completes the seven-step fixed acceptance path in SPEC §8.2 — the challenge prediction goes on the board
+→ η=1.1 overturns it → random dragging/bisection is summarized into a strategy cue → type "small learning rates are always safe" → the canyon preset appears only afterwards
+→ the challenge is judged automatically; and the recipe drawer shows a record consistent with the decision.**
 
 ### Step 5 — Actor Voice
 
-- [ ] `/api/rt-secret` + Realtime GA WebRTC wiring (port the SDP retry and tool-call race fix from the spike's
-      `residual-eval.html` directly).
-- [ ] One-time brief injection at class start; verbatim injection of Director conclusions; the Actor tool subset
-      (`board_highlight/board_clear_highlight/bench_read/expand/collapse`) registered, with over-privilege forced to a no-op on the
-      Stage Manager side.
-- [ ] Captions always on (bidirectional transcription); keyboard text injection into the same session; interruption works; echoCancellation to prevent self-interruption.
-- [ ] Filler phrasing covering the Director's ≈4.2s window; seamless degradation to the Step 4 text path when Realtime cannot connect (same state).
+5.1 `app/api/rt-secret/route.ts`: exchange for a temporary token via `POST /v1/realtime/client_secrets`, stateless.
 
-**Gate: the voice main path completes the same fixed acceptance path, and cutting Realtime mid-way transitions to the text path without losing state.**
+5.2 `lib/actor/session.ts`: WebRTC GA wiring (token → `POST /v1/realtime/calls` SDP exchange);
+    port directly the three fixes already made in the spike — SDP retry not reusing a one-time token, the tool-call vs active-response
+    race, and transcription-equivalence handling; `session.update` in GA form + server_vad (automatic barge-in).
+
+5.3 Session assembly: one-time injection of the lesson pack's `brief` at class start; Director conclusions injected verbatim via
+    `conversation.item.create`; keyboard text injected into the **same** Realtime session;
+    bidirectional transcription (student voice + Actor voice) flowing into the caption area, with captions always on.
+
+5.4 Actor tools: register only the five `board_highlight/board_clear_highlight/bench_read/expand/collapse`;
+    on the SM side, force a no-op + error log for any other command issued over the Actor channel (corresponding to e2e H3).
+
+5.5 Filler and degradation: while the Director is in flight, the Actor fills naturally without manufacturing new facts (the prompt covers the ≈4.2s−1.0s≈3s window);
+    on Realtime connection failure/interruption → seamlessly switch back to the Step 4 text channel, with board/bench/conversation state continuous;
+    add `echoCancellation` to `getUserMedia` to prevent self-interruption.
+
+**Gate: the voice main path completes the same fixed acceptance path; deliberately cutting Realtime midway transitions to the text path and continues without losing state.**
 
 ### Step 6 — Product Completeness and Demo Mode
 
-- [ ] Empty/loading/error states + honest fallback cards (G4 behavior).
-- [ ] `/?demo`: verbatim opening line + first-round Director tool calls (may be pre-cached), and the transition logic when the student says "start from the beginning".
-- [ ] Stand up the e2e auto-mock P0 suite (Playwright, groups A/C/D/E/F/G/H) and get it all green.
+6.1 The three states: the empty-state guidance card (pointing at the single lesson pack, A1/A2); loading feedback for the lesson pack and the connection;
+    `/api/director` 5xx/timeout → an honest fallback card with the class still able to continue (G4).
 
-**Gate: auto-mock P0 all green; `/?demo` cold open reproduces reliably.**
+6.2 `/?demo` (demo-opening.md): the Actor's first sentence is the verbatim opening line; the first-round Director tool calls
+    `board_add('quadratic-optimizer')` + `bench_preset('quadratic-optimizer','round-bowl')`
+    may be pre-cached, yet are still executed through SM validation; when the student says "start from the beginning" → stop the shortcut, answer "Sure, let's start from the beginning.",
+    return to `beat-round-bowl` for a normal opening, and stop mentioning the hackathon.
+
+6.3 Playwright integration + the auto-mock test stub: `/api/director` returns a scripted sequence of legal tool calls, with the
+    Actor using the text-only channel (the e2e-acceptance §0 convention). Set up CI (GitHub Actions: the full Vitest suite +
+    Playwright auto-mock P0) — the e2e acceptance suite stipulates that auto-mock is the merge gate and cannot be run only locally.
+
+6.4 Implement every **P0 auto-mock** case: A1–A2 (empty state into class), C1–C4 (the three-part challenge, zero-LLM
+    clicking, verdict not growing the card, append-only), D1–D4 (recipe generation/illegal no-op/drawer not moving the board/refresh restore),
+    E1–E3 (column and board switches, board_break + review, expand state continuity), F1 (exact restore on a mid-class refresh),
+    G4 (Director failure degradation), H3 (demo mode not widening permissions); P1 (E4/E5/E6, F2, G3) added later if time permits.
+
+**Gate: auto-mock P0 all green (thereafter serving as the CI gate); the `/?demo` cold open reproduces reliably.**
 
 ### Step 7 — Polish and Rehearsal
 
-- [ ] Visual polish: type hierarchy, whitespace, readability in screen recordings and on phones (reference `Whiteboard Designs.html`; on conflict the specification prevails).
-- [ ] Fully rehearse the voice main path against the 5-beat demo script and record a rough cut, checking filler, verbatim conclusions, and B5 timing.
+7.1 Visuals: unified type hierarchy, whitespace, and restrained color; compare against `Whiteboard Designs.html` (on conflict the specification prevails);
+    pass a readability check once each at 1080p screen-recording size and at phone width.
 
-**Gate: one complete rough cut in which the causal chain (predict → η=1.1 proven wrong → strategy recognition → "smaller is always safe" → canyon) is clearly visible.**
+7.2 Rehearsal: run the voice main path in full ≥2 times per the 5-beat demo script (predict → η=1.1 proven wrong → strategy recognition → "smaller is always safe" → canyon counterexample)
+    and record rough cuts; specifically check filler naturalness, verbatim conclusions, and B5 timing
+    (the canyon preset timestamp is later than the prediction record); then run it again with a second student strategy (yanking η straight up),
+    confirming that the dialogue and challenge really do differ (material for video 1:25–1:45).
+
+**Gate: one complete rough cut with the causal chain clearly visible; any wording/timing problems found have been fed back into prompt fixes.**
 
 ### Step 8 — Acceptance, Video, and Submission
 
-- [ ] One full passing round of auto-live P0 (group B, G1, H1, I1, I3 fifteen-minute stability).
-- [ ] Execute the manual cases and file records under `docs/acceptance-records/`: A3 unfamiliar user, **A4 the "aha" moment
-      (no exemption allowed)**, B7, G2, I2 five-minute cold-start timing, I4 three-state screenshots.
-- [ ] README: one-sentence positioning, GIF, ≤3-step Quickstart, Problem/How it works/the AI's role/Pedagogy/
-      Scope, fallback usage, demo mode, license.
-- [ ] Shoot and edit per the 2:00 storyboard in SPEC §10 (0:15 pain point → 0:25 entering class → 1:25 full causal chain →
-      1:45 second-strategy montage → 2:00 learning outcomes); verify captions at phone size.
-- [ ] Devpost page, official registration form, and every item in the SPEC §9 pre-demo checklist checked off with response records retained.
-- [ ] **Submit at least 3 hours early; never cut it close.**
+8.1 One full passing round of **auto-live P0**: B1–B6 (the complete loop with a real Director), G1 (intercept rt-secret and use the text
+    path), H1 (verbatim demo opening + first-round tool calls), I1 (both endpoints 200, retaining response records),
+    and I3 (15 minutes of scripted continuous running with no unhandled exceptions).
+
+8.2 Execute the **manual** cases and file records under `docs/acceptance-records/`: A3 (an unfamiliar user gets through without reading instructions),
+    **A4 (a user who doesn't know ML has an "aha" moment — not exemptible)**, B7 (the feel of the three-role handoff),
+    G2 (no microphone, keyboard only), I2 (clean environment, clone to runnable ≤5 minutes, timed), and I4 (three-state screenshots).
+
+8.3 README: one-sentence positioning, a demo GIF, a ≤3-step Quickstart, Problem / How it works / the core role of
+    AI-ML / Pedagogy / Scope & limitations, voice/keyboard/fallback usage, demo mode, and license.
+
+8.4 Video: shoot and edit per the SPEC §10 storyboard — 0:00–0:15 the pain point and target student, 0:15–0:25 positioning + entering class,
+    0:25–1:25 the full causal chain, 1:25–1:45 the second-strategy montage (using the 7.2 material), 1:45–2:00 learning outcomes and
+    a positioning close; total length ≤2:00; verify captions and UI at phone size.
+
+8.5 Submission: Devpost page copy, the official registration form, and every item in the SPEC §9 pre-demo checklist checked off (including retest records for both fallback
+    paths); confirm every hard gate in competition standard §6 item by item. **Submit at least 3 hours early; never cut it close.**
 
 ---
 
