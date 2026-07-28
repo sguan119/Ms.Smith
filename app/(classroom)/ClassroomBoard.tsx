@@ -592,7 +592,7 @@ function AcceptanceHarness({
     manager.executeTool("board_add", { elementId: "quadratic-optimizer" });
     manager.executeTool("bench_preset", {
       benchId: "quadratic-optimizer",
-      presetId: "round-bowl",
+      presetId: "knife-edge",
     });
     manager.executeTool("board_add", { elementId: "ch-find-max-eta" });
   };

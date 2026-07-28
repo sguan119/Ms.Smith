@@ -90,6 +90,56 @@ describe("Step 6 product states and fixed-path evidence", () => {
     );
   });
 
+  it("seeds the fixed challenge with the exact terrain declared on its card", () => {
+    const classroomSource = readFileSync(
+      join(process.cwd(), "app", "(classroom)", "ClassroomBoard.tsx"),
+      "utf8",
+    );
+    const seedSource = classroomSource.slice(
+      classroomSource.indexOf("const seedFixedPath"),
+      classroomSource.indexOf("const emitSearchStrategy"),
+    );
+    const addBenchAt = seedSource.indexOf(
+      'manager.executeTool("board_add", { elementId: "quadratic-optimizer" })',
+    );
+    const applyPresetAt = seedSource.indexOf('presetId: "knife-edge"');
+    const addChallengeAt = seedSource.indexOf(
+      'manager.executeTool("board_add", { elementId: "ch-find-max-eta" })',
+    );
+    expect(addBenchAt).toBeGreaterThanOrEqual(0);
+    expect(applyPresetAt).toBeGreaterThan(addBenchAt);
+    expect(addChallengeAt).toBeGreaterThan(applyPresetAt);
+
+    const { board, manager } = setup();
+    manager.executeTool("board_add", { elementId: "quadratic-optimizer" });
+    manager.executeTool("bench_preset", {
+      benchId: "quadratic-optimizer",
+      presetId: "knife-edge",
+    });
+    manager.executeTool("board_add", { elementId: "ch-find-max-eta" });
+
+    const elements = board.getState().boards.flatMap((item) => item.elements);
+    const bench = elements.find(
+      (element) =>
+        element.type === "bench" &&
+        element.elementId === "quadratic-optimizer",
+    );
+    const challenge = elements.find(
+      (element) =>
+        element.type === "challenge" &&
+        element.elementId === "ch-find-max-eta",
+    );
+    expect(bench).toMatchObject({
+      type: "bench",
+      presetId: "knife-edge",
+      declaredState: expect.objectContaining({ lambda: [10, 1], eta: 0.2 }),
+    });
+    expect(challenge).toMatchObject({
+      type: "challenge",
+      task: expect.stringContaining("λ = {10, 1}"),
+    });
+  });
+
   it("summarizes real rapid eta interaction into strategy evidence with no raw stream", async () => {
     const { manager, requests } = setup({
       responses: [
