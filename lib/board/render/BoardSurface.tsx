@@ -144,23 +144,44 @@ export function BoardSurface({
         </div>
       </div>
       <nav className={styles.thumbnailStrip} aria-label="Board history">
-        {state.boards.map((board) => (
-          <button
-            aria-current={board.index === state.viewedBoardIndex}
-            className={
-              board.index === state.viewedBoardIndex
-                ? styles.activeThumbnail
-                : ""
-            }
-            key={board.index}
-            onClick={() => state.viewBoard(board.index)}
-            type="button"
-          >
-            <span>板 {board.index + 1}</span>
-            <small>{board.elements.length} 个元素</small>
-            {board.index === state.activeBoardIndex ? <b>活动板</b> : null}
-          </button>
-        ))}
+        {state.boards.map((board) => {
+          const viewed = board.index === state.viewedBoardIndex;
+          const active = board.index === state.activeBoardIndex;
+          return (
+            <button
+              aria-current={viewed}
+              className={viewed ? styles.activeThumbnail : ""}
+              data-active-board={active}
+              key={board.index}
+              onClick={() => state.viewBoard(board.index)}
+              type="button"
+            >
+              <span className={styles.thumbnailPreview} aria-hidden>
+                {board.elements.map(({ instanceId, placement }) => (
+                  <i
+                    key={instanceId}
+                    style={{
+                      height: `${Math.max(4, (placement.height / BOARD_HEIGHT) * 46)}px`,
+                      left: placement.column === "left" ? 7 : 40,
+                      top: `${7 + (placement.top / BOARD_HEIGHT) * 46}px`,
+                    }}
+                  />
+                ))}
+              </span>
+              <span className={styles.thumbnailTitle}>
+                板 {board.index + 1}
+              </span>
+              <small>{board.elements.length} 个元素</small>
+              {active ? <b>活动板</b> : null}
+            </button>
+          );
+        })}
+        <span
+          aria-label="New board placeholder"
+          className={styles.newBoardPlaceholder}
+        >
+          +
+        </span>
       </nav>
     </section>
   );

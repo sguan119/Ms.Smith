@@ -233,6 +233,7 @@ function renderCanvas(canvas: HTMLCanvasElement, state: RuntimeState) {
 
 export function QuadraticOptimizerBench({
   initialState,
+  presetId,
   highlightedPart,
   onEvent,
   onSemanticEvent,
@@ -243,6 +244,7 @@ export function QuadraticOptimizerBench({
     [initialState],
   );
   const [state, setState] = useState(() => createRuntime(declared));
+  const [activePresetId, setActivePresetId] = useState(presetId);
   const stateRef = useRef(state);
   const listeners = useRef(new Set<(event: BenchEvent) => void>());
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -252,6 +254,10 @@ export function QuadraticOptimizerBench({
   const summaryTimer = useRef<number | null>(null);
 
   stateRef.current = state;
+
+  useEffect(() => {
+    setActivePresetId(presetId);
+  }, [presetId]);
 
   const emit = useCallback(
     (event: BenchEvent) => {
@@ -364,14 +370,18 @@ export function QuadraticOptimizerBench({
     <div className={styles.bench} data-part="bench-root">
       <header className={styles.header}>
         <div>
-          <span>Quadratic optimizer</span>
+          <span>Bench · quadratic-optimizer</span>
           <strong>{state.optimizer.toUpperCase()}</strong>
+          {activePresetId ? (
+            <span className={styles.presetPill}>{activePresetId}</span>
+          ) : null}
         </div>
         <select
           aria-label="Preset"
           onChange={(event) => {
             const preset = presets.find(({ id }) => id === event.target.value);
             if (preset) {
+              setActivePresetId(preset.id);
               resetWithPatch(preset.patch, {
                 type: "preset",
                 presetId: preset.id,

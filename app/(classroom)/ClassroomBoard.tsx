@@ -197,6 +197,7 @@ function ClassroomSession({
     [catalog, mode, restored, store],
   );
   const [, setRevision] = useState(0);
+  const [fontCheckCount, setFontCheckCount] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const [recipeOpen, setRecipeOpen] = useState(false);
   const [voiceState, setVoiceState] =
@@ -212,6 +213,32 @@ function ClassroomSession({
     () => store.subscribe(() => setRevision((value) => value + 1)),
     [store],
   );
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const families = ["IBM Plex Serif", "IBM Plex Mono", "IBM Plex Sans"];
+      const weights = [400, 500, 600];
+      await Promise.all(
+        families.flatMap((family) =>
+          weights.map((weight) =>
+            document.fonts.load(`${weight} 16px "${family}"`),
+          ),
+        ),
+      );
+      const count = families.reduce(
+        (total, family) =>
+          total +
+          weights.filter((weight) =>
+            document.fonts.check(`${weight} 16px "${family}"`),
+          ).length,
+        0,
+      );
+      if (active) setFontCheckCount(count);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const callbacks: ActorSessionCallbacks = {
@@ -393,6 +420,7 @@ function ClassroomSession({
               : null
           }
           manager={manager}
+          fontCheckCount={fontCheckCount}
           onRecipeOpenChange={setRecipeOpen}
           recipeOpen={recipeOpen}
           store={store}
@@ -566,12 +594,14 @@ function AcceptanceHarness({
   manager,
   store,
   actor,
+  fontCheckCount,
   recipeOpen,
   onRecipeOpenChange,
 }: {
   manager: StageManager;
   store: StoreApi<BoardStore>;
   actor: FakeActorSession | null;
+  fontCheckCount: number | null;
   recipeOpen: boolean;
   onRecipeOpenChange: (open: boolean) => void;
 }) {
@@ -728,6 +758,9 @@ function AcceptanceHarness({
         <strong>Deterministic browser harness</strong>
         <span data-testid="realtime-network-calls">
           Realtime network calls: {snapshot.realtimeNetworkCalls}
+        </span>
+        <span data-testid="font-trio-check">
+          Font trio: {fontCheckCount === null ? "pending" : `${fontCheckCount}/9`}
         </span>
       </header>
       <div

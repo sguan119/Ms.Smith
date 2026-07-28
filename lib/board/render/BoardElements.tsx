@@ -64,7 +64,7 @@ export function NoteCard({
 }: ElementProps & { element: Extract<BoardElement, { type: "note" }> }) {
   return (
     <Card kind="note" highlighted={highlight?.elementId === element.elementId}>
-      <span className={styles.eyebrow}>Key idea</span>
+      <span className={styles.eyebrow}>Key point · {element.elementId}</span>
       <p>{element.text}</p>
     </Card>
   );
@@ -79,7 +79,7 @@ export function TakeawayCard({
       kind="takeaway"
       highlighted={highlight?.elementId === element.elementId}
     >
-      <span className={styles.eyebrow}>Takeaway</span>
+      <span className={styles.eyebrow}>Takeaway · {element.elementId}</span>
       <p>{element.text}</p>
     </Card>
   );
@@ -132,7 +132,7 @@ export function FormulaCard({
     >
       <FormulaBody
         latex={element.latex}
-        label={element.label}
+        label={`Formula · ${element.elementId}`}
         note={element.note}
       />
     </Card>
@@ -162,7 +162,12 @@ function ChallengeBody({
         className={styles.challengePrediction}
         data-challenge-part="prediction"
       >
-        <span className={styles.eyebrow}>1 · Predict</span>
+        <div className={styles.challengeHeading}>
+          <span className={styles.eyebrow}>1 · Predict</span>
+          <span className={styles.challengeStatus}>
+            {selection === undefined ? "awaiting answer" : "answered"}
+          </span>
+        </div>
         <p>{prediction.stem}</p>
         <div className={styles.options}>
           {prediction.options.map((option, index) => (
@@ -173,6 +178,9 @@ function ChallengeBody({
               onClick={() => onSelect?.(index)}
               type="button"
             >
+              <span className={styles.optionRadio} aria-hidden>
+                {selection === index ? "✓" : ""}
+              </span>
               {option.text}
             </button>
           ))}
@@ -271,6 +279,7 @@ function BenchVisual({
   benchId,
   component,
   initialState,
+  presetId,
   highlightedPart,
   onEvent,
   onReady,
@@ -279,6 +288,7 @@ function BenchVisual({
   benchId: string;
   component: string;
   initialState: unknown;
+  presetId?: string;
   highlightedPart?: string;
   onEvent?: (benchId: string, event: BenchEvent) => void;
   onReady?: (benchId: string, bench: Bench) => void;
@@ -307,6 +317,7 @@ function BenchVisual({
     <BenchComponent
       highlightedPart={highlightedPart}
       initialState={quadraticDeclaredStateSchema.parse(initialState)}
+      presetId={presetId}
       onEvent={handleEvent}
       onReady={handleReady}
       onSemanticEvent={handleSemanticEvent}
@@ -386,6 +397,7 @@ function ExpandablePortal({
         component={element.component}
         highlightedPart={highlightedPart}
         initialState={element.declaredState}
+        presetId={element.presetId}
         onEvent={onBenchEvent}
         onReady={onBenchReady}
         onSemanticEvent={onBenchSemanticEvent}
@@ -492,13 +504,15 @@ function MeasurementEntry({
         {entry.type === "note" || entry.type === "takeaway" ? (
           <>
             <span className={styles.eyebrow}>
-              {entry.type === "note" ? "Key idea" : "Takeaway"}
+              {entry.type === "note"
+                ? `Key point · ${entry.elementId}`
+                : `Takeaway · ${entry.elementId}`}
             </span>
             <p>{entry.text}</p>
           </>
         ) : entry.type === "formula" ? (
           <FormulaBody
-            label={entry.label}
+            label={`Formula · ${entry.elementId}`}
             latex={entry.latex}
             note={entry.note}
           />

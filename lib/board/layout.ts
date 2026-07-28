@@ -1,9 +1,9 @@
 import type { Box, Column, Placement } from "./types";
 
 export const BOARD_HEIGHT = 600;
-export const COLUMN_WIDTH = 416;
+export const COLUMN_WIDTH = 423;
 export const ELEMENT_GAP = 16;
-export const COLUMN_GAP = 32;
+export const COLUMN_GAP = 18;
 export const BOARD_WIDTH = COLUMN_WIDTH * 2 + COLUMN_GAP;
 
 export type PackedLayout = {

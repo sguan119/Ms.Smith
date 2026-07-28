@@ -1,6 +1,7 @@
 .figure {
   color: #17231f;
   display: grid;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
   gap: 10px;
   grid-template-rows: minmax(0, 1fr) auto;
   height: 100%;
@@ -16,7 +17,7 @@
 }
 
 .figureCopy span {
-  color: #68746e;
+  color: #8b857c;
   font-size: 10px;
 }
 

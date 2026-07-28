@@ -23,6 +23,7 @@ export type Bench<State = unknown> = {
 
 export type BenchComponentProps = {
   initialState: QuadraticDeclaredState;
+  presetId?: string;
   highlightedPart?: string;
   onEvent?: (event: BenchEvent) => void;
   onSemanticEvent?: (event: {

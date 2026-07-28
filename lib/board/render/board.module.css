@@ -29,7 +29,7 @@
   background:
     radial-gradient(58% 42% at 22% 24%, rgb(255 255 255 / 5.5%), transparent 70%),
     radial-gradient(48% 34% at 76% 70%, rgb(255 255 255 / 4.5%), transparent 72%),
-    linear-gradient(#26382f, #203229);
+    #2b3832;
   border: 10px solid #7d5c37;
   border-bottom-width: 16px;
   border-radius: 0;
@@ -111,6 +111,14 @@
   color: #c99a6e;
 }
 
+.note p {
+  font-size: 17px;
+}
+
+.takeaway p {
+  font-size: 19px;
+}
+
 .formula {
   background: white;
   align-items: center;
@@ -121,7 +129,8 @@
 }
 
 .formulaMath {
-  font-size: 16px;
+  font-family: "IBM Plex Serif", Georgia, serif;
+  font-size: 26px;
   margin: 8px 0 2px;
   max-width: 100%;
   overflow: hidden;
@@ -129,14 +138,16 @@
 
 .formulaFallback {
   color: inherit;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: "IBM Plex Serif", Georgia, serif;
+  font-size: 24px;
   overflow: hidden;
   white-space: pre-wrap;
 }
 
 .subtle {
   color: #8b857c;
-  font-size: 13px !important;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace !important;
+  font-size: 11px !important;
 }
 
 .challenge {
@@ -149,7 +160,7 @@
 }
 
 .challenge .eyebrow {
-  color: #5a4775;
+  color: #6a4fa3;
 }
 
 .challenge p {
@@ -161,6 +172,21 @@
 .challengePrediction,
 .challengeTask {
   min-height: 0;
+}
+
+.challengeHeading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.challengeStatus {
+  background: #f1eee8;
+  border-radius: 999px;
+  color: #8b857c;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 9px;
+  padding: 3px 7px;
 }
 
 .options {
@@ -184,10 +210,35 @@
   text-align: left;
 }
 
+.options button {
+  align-items: center;
+  display: flex;
+  gap: 7px;
+}
+
+.optionRadio {
+  align-items: center;
+  border: 1px solid #8b857c;
+  border-radius: 50%;
+  color: white;
+  display: inline-flex;
+  flex: 0 0 14px;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 9px;
+  height: 14px;
+  justify-content: center;
+  width: 14px;
+}
+
 .options .selectedOption {
   background: #eef6f2;
   border-color: #1f7a63;
   box-shadow: inset 0 0 0 1px #1f7a63;
+}
+
+.selectedOption .optionRadio {
+  background: #1f7a63;
+  border-color: #1f7a63;
 }
 
 .challengeTask {
@@ -298,6 +349,10 @@
 .figureCaption {
   overflow: hidden;
   padding-right: 26px;
+}
+
+.figureCaption .eyebrow {
+  color: #2f5d8a;
 }
 
 .figureCaption p {
@@ -435,34 +490,66 @@
   display: grid;
   gap: 4px;
   height: 98px;
-  padding: 64px 5px 5px;
+  padding: 62px 5px 5px;
   position: relative;
   text-align: center;
   width: 84px;
 }
 
-.thumbnailStrip button::before {
-  background:
-    linear-gradient(#d4d2ce 0 0) 8px 8px / 30px 24px no-repeat,
-    linear-gradient(#e5e3df 0 0) 44px 8px / 31px 24px no-repeat,
-    linear-gradient(#e5e3df 0 0) 8px 38px / 30px 20px no-repeat,
-    linear-gradient(#dad8d4 0 0) 44px 38px / 31px 20px no-repeat;
-  content: "";
-  inset: 0;
+.thumbnailPreview {
+  background: #eeece8;
+  inset: 5px 5px 34px;
+  overflow: hidden;
   position: absolute;
 }
 
-.thumbnailStrip small {
-  display: none;
+.thumbnailPreview i {
+  background: #c9c7c2;
+  border-radius: 1px;
+  position: absolute;
+  width: 30px;
 }
 
+.thumbnailTitle {
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 10px;
+}
+
+.thumbnailStrip small,
 .thumbnailStrip b {
-  display: none;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 8px;
+  line-height: 1;
+}
+
+.thumbnailStrip button:not(.activeThumbnail) {
+  opacity: 0.78;
+}
+
+.thumbnailStrip button[data-active-board="true"] b {
+  color: #c25a1f;
+  display: block;
 }
 
 .thumbnailStrip .activeThumbnail {
   border-color: #c25a1f;
-  box-shadow: 0 2px 4px rgb(194 90 31 / 18%);
+  box-shadow:
+    0 0 0 2px rgb(194 90 31 / 12%),
+    0 4px 10px rgb(194 90 31 / 24%);
+  color: #c25a1f;
+}
+
+.newBoardPlaceholder {
+  align-items: center;
+  border: 1px dashed rgb(27 25 23 / 28%);
+  border-radius: 7px;
+  color: rgb(27 25 23 / 35%);
+  display: flex;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 20px;
+  height: 46px;
+  justify-content: center;
+  width: 84px;
 }
 
 .emptyBoard {
@@ -492,13 +579,13 @@
   position: fixed;
   top: 0;
   visibility: hidden;
-  width: 416px;
+  width: 423px;
 }
 
 .measurementItem {
   height: fit-content;
   margin-bottom: 10px;
-  width: 416px;
+  width: 423px;
 }
 
 .measurementCard {
