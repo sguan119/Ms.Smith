@@ -321,6 +321,14 @@ export function QuadraticOptimizerBench({
   }, [state, highlightedPart]);
 
   useEffect(() => {
+    onEvent?.({
+      type: "state",
+      state,
+      timestamp: performance.now(),
+    });
+  }, [onEvent, state]);
+
+  useEffect(() => {
     if (!state.running) {
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       frameRef.current = null;

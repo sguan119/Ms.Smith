@@ -158,12 +158,16 @@ function ChallengeBody({
 }) {
   return (
     <>
-      <section className={styles.challengePrediction}>
+      <section
+        className={styles.challengePrediction}
+        data-challenge-part="prediction"
+      >
         <span className={styles.eyebrow}>1 · Predict</span>
         <p>{prediction.stem}</p>
         <div className={styles.options}>
           {prediction.options.map((option, index) => (
             <button
+              aria-pressed={selection === index}
               className={selection === index ? styles.selectedOption : ""}
               key={option.text}
               onClick={() => onSelect?.(index)}
@@ -174,17 +178,22 @@ function ChallengeBody({
           ))}
         </div>
       </section>
-      <section className={styles.challengeTask}>
+      <section className={styles.challengeTask} data-challenge-part="task">
         <span className={styles.eyebrow}>2 · Experiment</span>
         <p>{task}</p>
       </section>
-      <section className={styles.challengeVerdict} aria-live="polite">
+      <section
+        className={styles.challengeVerdict}
+        data-challenge-part="verdict"
+        data-verdict-state={result ?? "placeholder"}
+        aria-live="polite"
+      >
         <div>
           <span className={styles.eyebrow}>3 · Verdict</span>
           <p>
             {result
               ? `${result === "pass" ? "Pass" : "Not yet"} — ${verdict.description}`
-              : verdict.description}
+              : `Awaiting experiment — ${verdict.description}`}
           </p>
         </div>
         <button
@@ -339,16 +348,20 @@ function ExpandablePortal({
       if (slotRef.current) setSlotRect(slotRef.current.getBoundingClientRect());
     };
     update();
+    const frame = requestAnimationFrame(update);
+    const transitionTimer = window.setTimeout(update, 460);
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
     const observer = new ResizeObserver(update);
     if (slotRef.current) observer.observe(slotRef.current);
     return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(transitionTimer);
       observer.disconnect();
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, []);
+  }, [visible]);
 
   const portalStyle: CSSProperties | undefined =
     !expanded && slotRect

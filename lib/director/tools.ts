@@ -2,6 +2,10 @@ import { z } from "zod";
 
 import { quadraticPatchSchema } from "@/lib/benches/quadratic-optimizer/schema";
 
+export const quadraticDirectorPatchSchema = quadraticPatchSchema.omit({
+  running: true,
+});
+
 const id = z.string().trim().min(1);
 const directedEvidence = {
   misconceptionId: id.optional(),
@@ -24,7 +28,11 @@ export const directorToolSchemas = {
       }
     }),
   bench_set_state: z
-    .object({ benchId: id, patch: quadraticPatchSchema, ...directedEvidence })
+    .object({
+      benchId: id,
+      patch: quadraticDirectorPatchSchema,
+      ...directedEvidence,
+    })
     .strict()
     .superRefine((value, context) => {
       if (Boolean(value.misconceptionId) !== Boolean(value.rationale)) {
@@ -108,7 +116,39 @@ function schemaForOpenAi(name: DirectorToolName): Record<string, unknown> {
           benchId: { type: "string" },
           patch: {
             type: "object",
-            additionalProperties: true,
+            properties: {
+              optimizer: {
+                type: "string",
+                enum: ["gd", "momentum", "precond"],
+              },
+              eta: { type: "number", minimum: 0.001, maximum: 1.2 },
+              beta: { type: "number", minimum: 0, maximum: 0.99 },
+              lambda: {
+                type: "array",
+                items: { type: "number", minimum: 0.5, maximum: 20 },
+                minItems: 2,
+                maxItems: 2,
+              },
+              rotation: { type: "number", minimum: 0, maximum: 90 },
+              start: {
+                type: "array",
+                items: { type: "number" },
+                minItems: 2,
+                maxItems: 2,
+              },
+              showEigenbasis: { type: "boolean" },
+              precondBasis: {
+                type: "string",
+                enum: ["eigen", "screen"],
+              },
+              precondDiag: {
+                type: "array",
+                items: { type: "number", exclusiveMinimum: 0 },
+                minItems: 2,
+                maxItems: 2,
+              },
+            },
+            additionalProperties: false,
           },
           misconceptionId: { type: "string" },
           rationale: { type: "string" },

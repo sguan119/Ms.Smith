@@ -134,8 +134,8 @@ export function BoardSurface({
                 })}
                 {board.elements.length === 0 ? (
                   <div className={styles.emptyBoard}>
-                    <span>Fresh board</span>
-                    <p>Semantic commands will append material here.</p>
+                    <span>等待板书</span>
+                    <p>语义指令会把课堂内容追加到这里</p>
                   </div>
                 ) : null}
               </div>
@@ -156,9 +156,9 @@ export function BoardSurface({
             onClick={() => state.viewBoard(board.index)}
             type="button"
           >
-            <span>Board {board.index + 1}</span>
-            <small>{board.elements.length} items</small>
-            {board.index === state.activeBoardIndex ? <b>Active</b> : null}
+            <span>板 {board.index + 1}</span>
+            <small>{board.elements.length} 个元素</small>
+            {board.index === state.activeBoardIndex ? <b>活动板</b> : null}
           </button>
         ))}
       </nav>

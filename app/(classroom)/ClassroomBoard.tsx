@@ -8,17 +8,21 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 
 import lessonPackJson from "@/content/lessons/ml-optimization.lesson-pack.json";
 import {
   ActorSession,
+  type ActorSessionCallbacks,
   type ActorConnectionState,
   type CaptionUpdate,
 } from "@/lib/actor/session";
+import { FakeActorSession } from "@/lib/actor/fake-session";
 import type { Bench, BenchEvent } from "@/lib/benches/contract";
 import { buildBoardCatalog } from "@/lib/board/catalog";
 import { BoardSurface } from "@/lib/board/render";
 import { boardSnapshot, createBoardStore } from "@/lib/board/store";
+import type { BoardStore } from "@/lib/board/store";
 import {
   directorResponseSchema,
 } from "@/lib/director/types";
@@ -33,17 +37,27 @@ import {
   StageManager,
   type DirectorClient,
 } from "@/lib/sm/stage-manager";
+import { summarizeOptimizerEvents } from "@/lib/summarizer/optimizer";
+import type { StoreApi } from "zustand/vanilla";
 
 import styles from "./classroom.module.css";
 
 const pack = lessonPackSchema.parse(lessonPackJson);
 
-const callDirector: DirectorClient = async (request) => {
-  const response = await fetch("/api/director", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
-  });
+const liveDirector: DirectorClient = async (request) => {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 15_000);
+  let response: Response;
+  try {
+    response = await fetch("/api/director", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      signal: controller.signal,
+    });
+  } finally {
+    window.clearTimeout(timeout);
+  }
   const text = await response.text();
   let payload: unknown;
   try {
@@ -68,15 +82,69 @@ const callDirector: DirectorClient = async (request) => {
   return directorResponseSchema.parse(payload);
 };
 
-export function ClassroomBoard() {
+type ClassroomMode = "normal" | "demo" | "test";
+
+function testDirector(request: Parameters<DirectorClient>[0]) {
+  const testWindow = window as typeof window & {
+    __conceptLabTestDirectorFailure?: boolean;
+  };
+  if (testWindow.__conceptLabTestDirectorFailure) {
+    throw new Error("deterministic Director 503");
+  }
+  const latest = request.context.conversationTail.at(-1)?.text ?? "";
+  if (/small learning rates are always safe/i.test(latest)) {
+    return Promise.resolve({
+      beatId: "beat-condition-number",
+      toolCalls: [],
+      conclusions: ["Let's test that claim on a different geometry."],
+      diagnosis: "m-small-always-safe",
+      confirmedPrediction: "Small learning rates are always safe",
+    });
+  }
+  if (/apply (?:the )?canyon/i.test(latest)) {
+    return Promise.resolve({
+      beatId: "beat-condition-number",
+      toolCalls: [
+        {
+          callId: "test-canyon",
+          name: "bench_preset",
+          arguments: {
+            benchId: "quadratic-optimizer",
+            presetId: "tiny-but-slow",
+            misconceptionId: "m-small-always-safe",
+            rationale:
+              "A stable run can still make negligible progress in the flat direction.",
+          },
+        },
+        {
+          callId: "test-canyon-challenge",
+          name: "board_add",
+          arguments: { elementId: "ch-canyon-wall" },
+        },
+      ],
+      conclusions: [
+        "Smaller can prevent divergence without making optimization efficient.",
+      ],
+    });
+  }
+  return Promise.resolve({
+    beatId: request.context.currentBeatId,
+    toolCalls: [],
+    conclusions: ["The deterministic Director received the semantic class state."],
+  });
+}
+
+export function ClassroomBoard({ mode = "normal" }: { mode?: ClassroomMode }) {
   const [restored, setRestored] = useState<ClassSnapshot | null | undefined>(
     undefined,
   );
   useEffect(() => {
+    const storageKey =
+      mode === "normal" ? CLASS_SNAPSHOT_KEY : `${CLASS_SNAPSHOT_KEY}:${mode}`;
     setRestored(
-      parseClassSnapshot(window.localStorage.getItem(CLASS_SNAPSHOT_KEY)),
+      parseClassSnapshot(window.localStorage.getItem(storageKey)),
     );
-  }, []);
+  }, [mode]);
   if (restored === undefined) {
     return (
       <section className={styles.restoreShell} aria-live="polite">
@@ -84,27 +152,34 @@ export function ClassroomBoard() {
       </section>
     );
   }
-  return <ClassroomSession restored={restored} />;
+  return <ClassroomSession mode={mode} restored={restored} />;
 }
 
-function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
+function ClassroomSession({
+  restored,
+  mode,
+}: {
+  restored: ClassSnapshot | null;
+  mode: ClassroomMode;
+}) {
   const catalog = useMemo(() => buildBoardCatalog(pack), []);
   const store = useMemo(
     () => createBoardStore(catalog, restored?.board),
     [catalog, restored],
   );
-  const actorRef = useRef<ActorSession | null>(null);
+  const actorRef = useRef<ActorSession | FakeActorSession | null>(null);
   const manager = useMemo(
     () =>
       new StageManager({
         pack,
         catalog,
         boardStore: store,
-        callDirector,
+        callDirector: mode === "test" ? testDirector : liveDirector,
         restored: restored?.stageManager,
+        mode,
         injectConclusion: (text) => actorRef.current?.injectConclusion(text),
       }),
-    [catalog, restored, store],
+    [catalog, mode, restored, store],
   );
   const [, setRevision] = useState(0);
   const [draft, setDraft] = useState("");
@@ -118,11 +193,13 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
     () => manager.subscribe(() => setRevision((value) => value + 1)),
     [manager],
   );
+  useEffect(
+    () => store.subscribe(() => setRevision((value) => value + 1)),
+    [store],
+  );
 
   useEffect(() => {
-    const actor = new ActorSession({
-      brief: pack.brief,
-      callbacks: {
+    const callbacks: ActorSessionCallbacks = {
         onStateChange: (next) => setVoiceState(next),
         onCaption: (caption) => {
           setLiveCaption(caption);
@@ -146,18 +223,27 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
           }
         },
         onFallback: (reason) => manager.degradeToText(reason),
-      },
-    });
+      };
+    const actor =
+      mode === "test"
+        ? new FakeActorSession(callbacks)
+        : new ActorSession({ brief: pack.brief, callbacks });
     actorRef.current = actor;
     return () => {
       actorRef.current = null;
       actor.close();
     };
-  }, [manager]);
+  }, [manager, mode]);
 
   useEffect(() => {
+    if (mode === "demo") manager.startDemoOpening();
+  }, [manager, mode]);
+
+  useEffect(() => {
+    const storageKey =
+      mode === "normal" ? CLASS_SNAPSHOT_KEY : `${CLASS_SNAPSHOT_KEY}:${mode}`;
     const persistence = createThrottledPersistence((serialized) =>
-      window.localStorage.setItem(CLASS_SNAPSHOT_KEY, serialized),
+      window.localStorage.setItem(storageKey, serialized),
     );
     const schedule = () =>
       persistence.schedule({
@@ -173,7 +259,7 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
       unsubscribeManager();
       persistence.dispose();
     };
-  }, [manager, store]);
+  }, [manager, mode, store]);
 
   useEffect(() => {
     (
@@ -182,14 +268,19 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
           board: typeof store;
           manager: StageManager;
           snapshot: () => ReturnType<StageManager["getSnapshot"]>;
+          fakeActor: FakeActorSession | null;
         };
       }
     ).__conceptLab = {
       board: store,
       manager,
       snapshot: () => manager.getSnapshot(),
+      fakeActor:
+        actorRef.current instanceof FakeActorSession
+          ? actorRef.current
+          : null,
     };
-  }, [manager, store]);
+  }, [manager, store, voiceState]);
 
   const onBenchReady = useCallback(
     (benchId: string, bench: Bench) => manager.registerBench(benchId, bench),
@@ -197,6 +288,10 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
   );
   const onBenchEvent = useCallback(
     (benchId: string, event: BenchEvent) => {
+      if (event.type === "state") {
+        manager.evaluateVisibleChallenges(benchId);
+        return;
+      }
       if (event.type === "run" || event.type === "reset" || event.type === "preset") {
         manager.addSemanticEvent({
           type: event.type,
@@ -275,15 +370,29 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
         />
       </div>
 
+      {mode === "test" ? (
+        <AcceptanceHarness
+          actor={
+            actorRef.current instanceof FakeActorSession
+              ? actorRef.current
+              : null
+          }
+          manager={manager}
+          onRecipeOpenChange={setRecipeOpen}
+          recipeOpen={recipeOpen}
+          store={store}
+        />
+      ) : null}
+
       <aside className={styles.conversation} aria-label="Class conversation">
         <div className={styles.conversationHeader}>
           <div>
             <span>
               {state.channel === "voice" && voiceState === "connected"
-                ? "Voice + keyboard"
+                ? "语音 + 键盘"
                 : state.channel === "fallback"
-                  ? "Text fallback"
-                  : "Text channel"}
+                  ? "文字模式"
+                  : "文字频道"}
             </span>
             <strong>{state.currentBeatId.replace("beat-", "")}</strong>
           </div>
@@ -294,23 +403,22 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
                 onClick={connectVoice}
                 type="button"
               >
-                {voiceState === "connecting" ? "Connecting…" : "Use voice"}
+                {voiceState === "connecting" ? "连接中…" : "使用语音"}
               </button>
             ) : (
-              <span className={styles.voiceLive}>● Voice live</span>
+              <span className={styles.voiceLive}>● 语音在线</span>
             )}
             <button onClick={() => setRecipeOpen(true)} type="button">
-              Recipe · {state.recipes.length}
+              实验配方 · {state.recipes.length}
             </button>
           </div>
         </div>
         <div className={styles.transcript} role="log">
           {state.conversation.length === 0 ? (
             <div className={styles.channelHint}>
-              <strong>Start with a prediction.</strong>
+              <strong>先做出一个预测。</strong>
               <p>
-                Ask to explore learning rate, or describe what you think will
-                happen before running an experiment.
+                说说改变学习率后会发生什么，再用实验台验证。
               </p>
             </div>
           ) : (
@@ -340,14 +448,14 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
           )}
         </div>
         <div className={styles.caption} aria-live="polite">
-          <span>Captions</span>
+          <span>字幕</span>
           <p>
             {manager.isDirectorInFlight()
               ? liveCaption?.text ??
-                "The Director is reviewing the experiment; the Actor may fill briefly."
+                "导演正在检查实验结果，教师会继续引导。"
               : liveCaption?.text ??
                 latestCaption?.text ??
-                "Captions are always on."}
+                "字幕始终开启。"}
           </p>
         </div>
         {state.channel === "fallback" ? (
@@ -356,33 +464,40 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
             and conversation.
           </div>
         ) : null}
+        {state.directorFallback ? (
+          <div className={styles.directorFallback} role="alert">
+            <strong>Director connection unavailable</strong>
+            <p>{state.directorFallback.message}</p>
+          </div>
+        ) : null}
         {state.errors.at(-1) ? (
           <div className={styles.errorNotice} role="status">
             {state.errors.at(-1)?.message}
           </div>
         ) : null}
         <form className={styles.composer} onSubmit={submit}>
-          <label htmlFor="student-message">Your observation or prediction</label>
+          <label htmlFor="student-message">你的观察或预测</label>
           <div>
             <input
               disabled={manager.isDirectorInFlight()}
               id="student-message"
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="Small learning rates are always safe…"
+              placeholder="小学习率一定更安全吗？"
               value={draft}
             />
             <button
               disabled={manager.isDirectorInFlight() || !draft.trim()}
               type="submit"
             >
-              Send
+              发送
             </button>
           </div>
         </form>
         <audio aria-hidden="true" autoPlay ref={audioRef} />
       </aside>
 
-      {recipeOpen ? (
+      {recipeOpen && typeof document !== "undefined"
+        ? createPortal(
         <div className={styles.drawerBackdrop}>
           <button
             aria-label="Close experiment recipe"
@@ -393,15 +508,15 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
           <aside className={styles.recipeDrawer} aria-label="Experiment recipe">
             <header>
               <div>
-                <span>Read-only evidence</span>
-                <h2>Experiment recipe</h2>
+                <span>只读证据</span>
+                <h2>实验配方</h2>
               </div>
               <button onClick={() => setRecipeOpen(false)} type="button">
-                Close
+                收起 ›
               </button>
             </header>
             {state.recipes.length === 0 ? (
-              <p>No directed counterexample has been applied yet.</p>
+              <p>定向反例运行后，误概念、参数与选择理由会记录在这里。</p>
             ) : (
               <ol>
                 {state.recipes.map((record) => (
@@ -424,8 +539,414 @@ function ClassroomSession({ restored }: { restored: ClassSnapshot | null }) {
               </ol>
             )}
           </aside>
-        </div>
-      ) : null}
+        </div>,
+        document.body,
+        )
+        : null}
     </section>
+  );
+}
+
+function AcceptanceHarness({
+  manager,
+  store,
+  actor,
+  recipeOpen,
+  onRecipeOpenChange,
+}: {
+  manager: StageManager;
+  store: StoreApi<BoardStore>;
+  actor: FakeActorSession | null;
+  recipeOpen: boolean;
+  onRecipeOpenChange: (open: boolean) => void;
+}) {
+  const [, setRevision] = useState(0);
+  const [layoutEvidence, setLayoutEvidence] = useState<
+    Array<{
+      label: string;
+      rects: Array<{
+        id: string | null;
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+      }>;
+    }>
+  >([]);
+  useEffect(
+    () => manager.subscribe(() => setRevision((value) => value + 1)),
+    [manager],
+  );
+  useEffect(
+    () => store.subscribe(() => setRevision((value) => value + 1)),
+    [store],
+  );
+  const snapshot = manager.getSnapshot();
+  const board = store.getState();
+  const run = (action: () => unknown | Promise<unknown>) => {
+    void Promise.resolve(action()).finally(() =>
+      setRevision((value) => value + 1),
+    );
+  };
+  const seedFixedPath = () => {
+    manager.executeTool("board_add", { elementId: "quadratic-optimizer" });
+    manager.executeTool("bench_preset", {
+      benchId: "quadratic-optimizer",
+      presetId: "round-bowl",
+    });
+    manager.executeTool("board_add", { elementId: "ch-find-max-eta" });
+  };
+  const emitSearchStrategy = async () => {
+    const eta = [0.5, 1.1, 0.7, 0.95, 0.82, 0.9, 0.86, 0.88];
+    const events: BenchEvent[] = eta.map((value, index) => ({
+      type: "drag-eta",
+      eta: value,
+      timestamp: index * 120,
+    }));
+    for (const summary of summarizeOptimizerEvents(events)) {
+      manager.addSemanticEvent({
+        type: summary.type,
+        message: summary.message,
+        timestamp: Date.now(),
+        data: JSON.parse(JSON.stringify(summary)) as never,
+      });
+    }
+    await manager.submitText("I narrowed the interval by bisection.");
+  };
+  const exerciseIllegalBoundary = () => {
+    manager.executeTool("bench_preset", {
+      benchId: "quadratic-optimizer",
+      presetId: "not-a-preset",
+    });
+    manager.executeTool("bench_set_state", {
+      benchId: "quadratic-optimizer",
+      patch: { eta: 999 },
+    });
+    manager.executeTool(
+      "board_add",
+      { elementId: "gd-update" },
+      "actor",
+    );
+  };
+  const boardState = JSON.stringify({
+    active: board.activeBoardIndex,
+    viewed: board.viewedBoardIndex,
+    boards: board.boards.map((item) => ({
+      index: item.index,
+      elements: item.elements.map((element) => ({
+        id: element.elementId,
+        board: element.placement.board,
+        column: element.placement.column,
+        top: element.placement.top,
+        height: element.placement.height,
+        selected:
+          element.type === "challenge" ? element.selectedOption : undefined,
+        verdict:
+          element.type === "challenge" ? element.verdictResult : undefined,
+        preset: element.type === "bench" ? element.presetId : undefined,
+      })),
+    })),
+    highlight: board.highlight,
+    expanded: board.expandedElementId,
+  });
+  const captureLayout = () => {
+    const rects = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-element-id]"),
+    ).map((element) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        id: element.getAttribute("data-element-id"),
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+      };
+    });
+    setLayoutEvidence((current) => [
+      ...current,
+      { label: recipeOpen ? "drawer-open" : "drawer-closed", rects },
+    ]);
+  };
+  const layoutPass =
+    layoutEvidence.length >= 3 &&
+    layoutEvidence.slice(-3).every(
+      (entry) =>
+        JSON.stringify(entry.rects) ===
+        JSON.stringify(layoutEvidence.at(-3)?.rects),
+    );
+
+  return (
+    <aside
+      aria-label="E2E acceptance harness"
+      style={{
+        background: "rgba(15, 25, 21, 0.97)",
+        border: "1px solid #587064",
+        borderRadius: 10,
+        bottom: 10,
+        color: "white",
+        maxHeight: "52vh",
+        overflow: "auto",
+        padding: 10,
+        position: "fixed",
+        right: 10,
+        width: "min(680px, calc(100vw - 20px))",
+        zIndex: 90,
+      }}
+    >
+      <header>
+        <strong>Deterministic browser harness</strong>
+        <span data-testid="realtime-network-calls">
+          Realtime network calls: {snapshot.realtimeNetworkCalls}
+        </span>
+      </header>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 5,
+          marginBlock: 8,
+        }}
+      >
+        <button
+          onClick={() => {
+            window.localStorage.removeItem(`${CLASS_SNAPSHOT_KEY}:test`);
+            window.location.reload();
+          }}
+          type="button"
+        >
+          Reset test class
+        </button>
+        <button onClick={() => run(seedFixedPath)} type="button">
+          1 · Seed fixed path
+        </button>
+        <button
+          onClick={() =>
+            run(() => manager.recordChallengePrediction("ch-find-max-eta", 0))
+          }
+          type="button"
+        >
+          2 · Wrong prediction
+        </button>
+        <button
+          onClick={() =>
+            run(() => {
+              manager.executeTool("bench_set_state", {
+                benchId: "quadratic-optimizer",
+                patch: { eta: 1.1 },
+              });
+              manager.evaluateChallenge("ch-find-max-eta");
+            })
+          }
+          type="button"
+        >
+          3 · η 1.1 + pure verdict
+        </button>
+        <button onClick={() => run(emitSearchStrategy)} type="button">
+          4 · Real summarizer sequence
+        </button>
+        <button
+          onClick={() =>
+            run(() => manager.submitText("Small learning rates are always safe"))
+          }
+          type="button"
+        >
+          5 · Confirm safe claim
+        </button>
+        <button
+          onClick={() => run(() => manager.submitText("Apply the canyon now"))}
+          type="button"
+        >
+          6 · Apply directed canyon
+        </button>
+        <button
+          onClick={() =>
+            run(() => {
+              manager.recordChallengePrediction("ch-canyon-wall", 1);
+              manager.evaluateChallenge("ch-canyon-wall");
+            })
+          }
+          type="button"
+        >
+          7 · Auto-judge canyon
+        </button>
+        <button onClick={() => run(exerciseIllegalBoundary)} type="button">
+          Illegal no-ops
+        </button>
+        <button
+          onClick={() =>
+            run(async () => {
+              (
+                window as typeof window & {
+                  __conceptLabTestDirectorFailure?: boolean;
+                }
+              ).__conceptLabTestDirectorFailure = true;
+              await manager.submitText("Trigger deterministic failure");
+              (
+                window as typeof window & {
+                  __conceptLabTestDirectorFailure?: boolean;
+                }
+              ).__conceptLabTestDirectorFailure = false;
+            })
+          }
+          type="button"
+        >
+          Director 503 fallback
+        </button>
+        <button
+          onClick={() =>
+            run(async () => {
+              await actor?.connect();
+              manager.setChannel("voice");
+              await actor?.emitStudentTranscript("Fake voice transcript");
+            })
+          }
+          type="button"
+        >
+          Fake voice transcript
+        </button>
+        <button
+          onClick={() =>
+            run(() => actor?.emitTool("bench_preset", {
+              benchId: "quadratic-optimizer",
+              presetId: "round-bowl",
+            }))
+          }
+          type="button"
+        >
+          Actor overreach
+        </button>
+        <button
+          onClick={() => run(() => actor?.interrupt("local fake interruption"))}
+          type="button"
+        >
+          Fake interruption
+        </button>
+        <button
+          onClick={() => run(() => store.getState().boardBreak())}
+          type="button"
+        >
+          Board break
+        </button>
+        <button
+          onClick={() =>
+            run(() => {
+              for (const id of [
+                "gd-update",
+                "eigen-update",
+                "stability",
+                "ch-canyon-wall",
+                "condition-number",
+                "fig-condition-number",
+              ]) {
+                manager.executeTool("board_add", { elementId: id });
+              }
+            })
+          }
+          type="button"
+        >
+          Fill columns + boards
+        </button>
+        <button
+          onClick={() =>
+            run(() => {
+              store.getState().viewBoard(0);
+              manager.executeTool("board_add", { elementId: "kp-three-goals" });
+            })
+          }
+          type="button"
+        >
+          Review old + append active
+        </button>
+        <button
+          onClick={() =>
+            run(() =>
+              manager.executeTool("expand", {
+                elementId: "quadratic-optimizer",
+              }),
+            )
+          }
+          type="button"
+        >
+          Expand bench
+        </button>
+        <button
+          onClick={() =>
+            run(() =>
+              manager.executeTool("collapse", {
+                elementId: "quadratic-optimizer",
+              }),
+            )
+          }
+          type="button"
+        >
+          Collapse bench
+        </button>
+        <button
+          onClick={() =>
+            run(() => {
+              const current = store.getState();
+              const target = current.boards[
+                current.activeBoardIndex
+              ]?.elements.at(-1);
+              if (!target) return;
+              manager.executeTool("board_highlight", {
+                elementId: target.elementId,
+                ...(target.type === "bench" ? { part: "ball" } : {}),
+              });
+            })
+          }
+          type="button"
+        >
+          Highlight active
+        </button>
+        <button onClick={captureLayout} type="button">
+          Capture board rects
+        </button>
+        <button
+          onClick={() => onRecipeOpenChange(!recipeOpen)}
+          type="button"
+        >
+          {recipeOpen ? "Close recipe drawer" : "Open recipe drawer"}
+        </button>
+        <button data-testid="layout-invariant" disabled type="button">
+          Layout byte-identical:{" "}
+          {layoutEvidence.length < 3 ? "pending" : layoutPass ? "yes" : "no"}
+        </button>
+      </div>
+      <details open>
+        <summary>Stable acceptance evidence</summary>
+        <pre
+          data-testid="class-state-log"
+          style={{ maxHeight: 180, overflow: "auto", whiteSpace: "pre-wrap" }}
+        >
+          {JSON.stringify(
+            {
+              currentBeatId: snapshot.currentBeatId,
+              predictions: snapshot.predictions,
+              recipes: snapshot.recipes,
+              directorInputs: snapshot.directorInputs,
+              fallback: snapshot.directorFallback,
+              errors: snapshot.errors,
+              executionHistory: snapshot.executionHistory,
+              realtimeNetworkCalls: snapshot.realtimeNetworkCalls,
+            },
+            null,
+            2,
+          )}
+        </pre>
+        <pre
+          data-testid="board-state-log"
+          style={{ maxHeight: 100, overflow: "auto", whiteSpace: "pre-wrap" }}
+        >
+          {boardState}
+        </pre>
+        <pre
+          data-testid="layout-evidence-log"
+          style={{ maxHeight: 120, overflow: "auto", whiteSpace: "pre-wrap" }}
+        >
+          {JSON.stringify(layoutEvidence)}
+        </pre>
+      </details>
+    </aside>
   );
 }

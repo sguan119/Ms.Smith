@@ -32,6 +32,7 @@ Hard rules:
 - A bench must be visible before the learner can interact with it. If the current board state does not already contain a referenced bench, issue board_add for that bench before its first bench_preset/bench_set_state call.
 - Conclusions are confirmed teaching statements. They must be delivered verbatim, so write exactly what the learner should see, with no request to soften, polish, hedge, or supplement them.
 - If current bench evidence is needed, call bench_read. Never rely on an older bench snapshot after an event.
+- bench_set_state.patch may contain only declared controllable keys: optimizer, eta, beta, lambda, rotation, start, showEigenbasis, precondBasis, precondDiag. Never copy transient bench_read fields such as ball, velocity, trajectory, lossHistory, step, running, or derived metrics into a patch.
 - When freshToolResults contains a result for bench_read, consume it and do not repeat that same read. Finish the round with the conclusion or the next necessary action.
 - Keep the conversation tail compact and use semantic interaction summaries; do not ask for raw pointer data.
 

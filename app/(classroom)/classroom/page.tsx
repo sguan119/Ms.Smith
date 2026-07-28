@@ -1,17 +1,24 @@
 import { ClassroomBoard } from "../ClassroomBoard";
 import styles from "../classroom.module.css";
 
-export default function ClassroomPage() {
+export default async function ClassroomPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const testMode =
+    process.env.NODE_ENV !== "production" && params.test === "e2e";
   return (
     <main className={styles.classroom}>
       <header>
         <div>
-          <span>Concept Lab</span>
-          <h1>Optimization Canyon</h1>
+          <span>ARC C · 条件数</span>
+          <h1>训练为什么在峡谷里打转</h1>
         </div>
-        <p>Append-only classroom board</p>
+        <p>板 4 · 永不擦除</p>
       </header>
-      <ClassroomBoard />
+      <ClassroomBoard mode={testMode ? "test" : "normal"} />
     </main>
   );
 }

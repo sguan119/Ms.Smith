@@ -26,6 +26,7 @@ import {
 import type { JsonValue, LessonPack } from "@/lib/lesson/types";
 
 import type {
+  ExecutionRecord,
   RecipeRecord,
   StageManagerError,
   StageManagerSnapshot,
@@ -44,6 +45,7 @@ export type StageManagerOptions = {
   now?: () => number;
   injectConclusion?: (text: string) => void;
   restored?: StageManagerSnapshot;
+  mode?: "normal" | "demo" | "test";
 };
 
 type Listener = () => void;
@@ -59,6 +61,7 @@ export class StageManager {
   private readonly callDirector: DirectorClient;
   private readonly now: () => number;
   private readonly injectConclusion: (text: string) => void;
+  private readonly mode: "normal" | "demo" | "test";
   private readonly benches = new Map<string, Bench>();
   private readonly listeners = new Set<Listener>();
   private inFlight = false;
@@ -74,8 +77,21 @@ export class StageManager {
     this.callDirector = options.callDirector;
     this.now = options.now ?? Date.now;
     this.injectConclusion = options.injectConclusion ?? (() => undefined);
+    this.mode = options.mode ?? "normal";
     this.state =
-      options.restored ??
+      (options.restored
+        ? {
+            ...options.restored,
+            executionHistory: options.restored.executionHistory ?? [],
+            directorInputs: options.restored.directorInputs ?? [],
+            directorFallback: options.restored.directorFallback ?? null,
+            demoShortcutActive:
+              options.restored.demoShortcutActive ?? this.mode === "demo",
+            demoOpeningDelivered:
+              options.restored.demoOpeningDelivered ?? false,
+            realtimeNetworkCalls: options.restored.realtimeNetworkCalls ?? 0,
+          }
+        :
       ({
         currentBeatId: this.pack.plan[0].id,
         declaredBenches: Object.fromEntries(
@@ -86,9 +102,15 @@ export class StageManager {
         conversation: [],
         semanticEvents: [],
         errors: [],
+        executionHistory: [],
+        directorInputs: [],
+        directorFallback: null,
         recipeSequence: 1,
         channel: "text",
-      } satisfies StageManagerSnapshot);
+        demoShortcutActive: this.mode === "demo",
+        demoOpeningDelivered: false,
+        realtimeNetworkCalls: 0,
+      } satisfies StageManagerSnapshot));
   }
 
   subscribe(listener: Listener) {
@@ -102,12 +124,73 @@ export class StageManager {
     this.listeners.forEach((listener) => listener());
   }
 
+  private recordExecution(record: Omit<ExecutionRecord, "timestamp">) {
+    this.state = {
+      ...this.state,
+      executionHistory: [
+        ...this.state.executionHistory,
+        { ...record, timestamp: this.now() },
+      ].slice(-120),
+    };
+  }
+
+  getMode() {
+    return this.mode;
+  }
+
   getSnapshot(): StageManagerSnapshot {
     return structuredClone(this.state);
   }
 
   setChannel(channel: StageManagerSnapshot["channel"]) {
     this.state = { ...this.state, channel };
+    this.changed();
+  }
+
+  startDemoOpening(): boolean {
+    if (this.mode !== "demo" || this.state.demoOpeningDelivered) return false;
+    const opening =
+      "Hi there! Since this is a hackathon demo and time is limited, let's start straight from the bench and see how the learning rate changes the training trajectory. You can interrupt me at any time; and if you'd rather learn from the beginning, I'll start from the top of the course right away.";
+    const timestamp = this.now();
+    this.state = {
+      ...this.state,
+      demoShortcutActive: true,
+      demoOpeningDelivered: true,
+      conversation: [
+        ...this.state.conversation,
+        { role: "actor", text: opening, timestamp },
+      ],
+    };
+    this.recordExecution({
+      kind: "demo",
+      name: "demo-opening",
+      source: "director",
+      status: "recorded",
+      detail: "Pre-cached first Director round entered Stage Manager validation.",
+    });
+    const boardResult = this.executeTool(
+      "board_add",
+      { elementId: "quadratic-optimizer" },
+      "director",
+    );
+    const presetResult = this.executeTool(
+      "bench_preset",
+      { benchId: "quadratic-optimizer", presetId: "round-bowl" },
+      "director",
+    );
+    this.changed();
+    return boardResult.ok && presetResult.ok;
+  }
+
+  recordRealtimeNetworkCall() {
+    if (this.mode === "test") {
+      this.logError("test isolation rejected a real Realtime network call");
+      return;
+    }
+    this.state = {
+      ...this.state,
+      realtimeNetworkCalls: this.state.realtimeNetworkCalls + 1,
+    };
     this.changed();
   }
 
@@ -130,6 +213,13 @@ export class StageManager {
         { message: `Voice fallback: ${reason}`, timestamp },
       ],
     };
+    this.recordExecution({
+      kind: "fallback",
+      name: "voice-to-text",
+      source: "stage-manager",
+      status: "recorded",
+      detail: reason,
+    });
     this.changed();
   }
 
@@ -195,6 +285,13 @@ export class StageManager {
         },
       ],
     };
+    this.recordExecution({
+      kind: "prediction",
+      name: challengeId,
+      source: "student",
+      status: "recorded",
+      detail: `option ${optionIndex}; misconception=${option.misconceptionId ?? "none"}`,
+    });
     this.changed();
     return true;
   }
@@ -229,7 +326,36 @@ export class StageManager {
       timestamp: this.now(),
       data: { challengeId, result },
     });
+    this.recordExecution({
+      kind: "verdict",
+      name: challengeId,
+      source: "stage-manager",
+      status: "recorded",
+      detail: `${result}; predicate=${challenge.verdict.predicateId}; directorCalls=0`,
+    });
+    this.changed();
     return result;
+  }
+
+  evaluateVisibleChallenges(benchId: string): string[] {
+    const visibleSelected = this.boardStore
+      .getState()
+      .boards.flatMap((board) => board.elements)
+      .filter(
+        (
+          element,
+        ): element is Extract<typeof element, { type: "challenge" }> =>
+          element.type === "challenge" &&
+          element.benchId === benchId &&
+          element.selectedOption !== undefined,
+      );
+    const evaluated: string[] = [];
+    for (const challenge of visibleSelected) {
+      if (this.evaluateChallenge(challenge.elementId)) {
+        evaluated.push(challenge.elementId);
+      }
+    }
+    return evaluated;
   }
 
   async submitText(text: string): Promise<void> {
@@ -275,6 +401,35 @@ export class StageManager {
       ],
     };
     this.changed();
+    if (
+      this.mode === "demo" &&
+      this.state.demoShortcutActive &&
+      /(?:start|begin).*(?:beginning|basics|top)|cover the basics/i.test(trimmed)
+    ) {
+      const timestamp = this.now();
+      this.state = {
+        ...this.state,
+        demoShortcutActive: false,
+        currentBeatId: this.pack.plan[0].id,
+        conversation: [
+          ...this.state.conversation,
+          {
+            role: "actor",
+            text: "Sure, let's start from the beginning.",
+            timestamp,
+          },
+        ],
+      };
+      this.recordExecution({
+        kind: "demo",
+        name: "demo-shortcut-exit",
+        source: "stage-manager",
+        status: "applied",
+        detail: `Returned to ${this.pack.plan[0].id}; hackathon opening is not repeated.`,
+      });
+      this.changed();
+      return;
+    }
     await this.handleTrigger({ type: "student-input", text: trimmed });
   }
 
@@ -294,9 +449,26 @@ export class StageManager {
       await this.runDirectorLoop();
       return true;
     } catch (error) {
-      this.logError(
-        `Director unavailable: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      const detail = error instanceof Error ? error.message : String(error);
+      const timestamp = this.now();
+      const message =
+        "The Director is temporarily unavailable. Your board, bench, and class history are safe; keep experimenting or retry with your next message.";
+      this.state = {
+        ...this.state,
+        directorFallback: { timestamp, message },
+        conversation: [
+          ...this.state.conversation,
+          { role: "system", text: message, timestamp },
+        ],
+      };
+      this.recordExecution({
+        kind: "fallback",
+        name: "director-unavailable",
+        source: "stage-manager",
+        status: "recorded",
+        detail,
+      });
+      this.logError(`Director unavailable: ${detail}`);
       return false;
     } finally {
       this.inFlight = false;
@@ -331,8 +503,32 @@ export class StageManager {
     const priorResponses: DirectorResponse[] = [];
     let toolResults: ToolResult[] = [];
     for (let round = 0; round < 5; round += 1) {
+      const context = this.context();
+      const serializedContext = JSON.stringify(context);
+      const inputRecord = {
+        timestamp: this.now(),
+        currentBeatId: context.currentBeatId,
+        semanticSummary: context.semanticEvents.map((item) => item.message),
+        containsRawPointerEvents:
+          serializedContext.includes("raw-pointer") ||
+          serializedContext.includes("pointermove") ||
+          serializedContext.includes("drag-eta"),
+      };
+      this.state = {
+        ...this.state,
+        directorInputs: [...this.state.directorInputs, inputRecord].slice(-20),
+        directorFallback: null,
+      };
+      this.recordExecution({
+        kind: "director-input",
+        name: `round-${round + 1}`,
+        source: "stage-manager",
+        status: "recorded",
+        detail: `${inputRecord.semanticSummary.length} semantic summaries; rawPointer=${inputRecord.containsRawPointerEvents}`,
+      });
+      this.changed();
       const response = await this.callDirector({
-        context: this.context(),
+        context,
         priorResponses,
         toolResults,
       });
@@ -351,9 +547,9 @@ export class StageManager {
         );
         return;
       }
-      this.state = { ...this.state, currentBeatId: response.beatId };
       priorResponses.push(response);
       toolResults = [];
+      let allToolsApplied = true;
       for (const call of response.toolCalls) {
         const result = this.executeTool(
           call.name,
@@ -366,12 +562,55 @@ export class StageManager {
             ? result.output ?? { status: "applied" }
             : { status: "rejected" },
         });
+        if (!result.ok) allToolsApplied = false;
       }
       if (response.toolCalls.some((call) => call.name === "bench_read")) {
         continue;
       }
 
+      if (!allToolsApplied) {
+        this.logError(
+          `Director beat ${response.beatId} not advanced because one or more tool calls were rejected`,
+        );
+        return;
+      }
+
+      const targetBeat = this.pack.plan.find(
+        (beat) => beat.id === response.beatId,
+      );
+      const entryAction = targetBeat?.actions[0];
+      if (
+        response.beatId !== this.state.currentBeatId &&
+        entryAction?.do === "preset"
+      ) {
+        const benchRef = this.pack.benches.find(
+          (bench) => bench.id === entryAction.benchId,
+        );
+        const preset = benchRef?.presets.find(
+          (item) => item.id === entryAction.presetId,
+        );
+        const declared = this.state.declaredBenches[
+          entryAction.benchId
+        ] as Record<string, unknown> | undefined;
+        const patch = preset?.patch as Record<string, unknown> | undefined;
+        const matchesPreset =
+          Boolean(declared && patch) &&
+          Object.entries(patch ?? {}).every(
+            ([key, value]) =>
+              JSON.stringify(declared?.[key]) === JSON.stringify(value),
+          );
+        if (!matchesPreset) {
+          this.logError(
+            `Director beat ${response.beatId} not advanced: entry preset ${entryAction.presetId} was not applied`,
+          );
+          return;
+        }
+      }
+
+      this.state = { ...this.state, currentBeatId: response.beatId };
+
       if (response.confirmedPrediction) {
+        const timestamp = this.now();
         this.state = {
           ...this.state,
           predictions: [
@@ -379,13 +618,20 @@ export class StageManager {
             {
               source: "assertion",
               text: response.confirmedPrediction,
-              timestamp: this.now(),
+              timestamp,
               ...(response.diagnosis
                 ? { misconceptionId: response.diagnosis }
                 : {}),
             },
           ],
         };
+        this.recordExecution({
+          kind: "prediction",
+          name: "confirmed-assertion",
+          source: "director",
+          status: "recorded",
+          detail: `${response.confirmedPrediction}; misconception=${response.diagnosis ?? "none"}`,
+        });
       }
       for (const conclusion of response.conclusions) {
         this.executionTrace.push(`conclusion:${conclusion}`);
@@ -418,16 +664,42 @@ export class StageManager {
       )
     ) {
       this.logError(`unauthorized Actor tool: ${name}`);
+      this.recordExecution({
+        kind: "tool",
+        name,
+        source: "actor",
+        status: "rejected",
+        detail: "Actor permission boundary",
+      });
+      this.changed();
       return { ok: false };
     }
     const parsed = parseToolArguments(name, input);
     if (!parsed.success) {
       this.logError(`illegal tool call ${name}: ${parsed.error}`);
+      this.recordExecution({
+        kind: "tool",
+        name,
+        source,
+        status: "rejected",
+        detail: parsed.error,
+      });
+      this.changed();
       return { ok: false };
     }
     const args = parsed.data as Record<string, unknown>;
     const board = this.boardStore.getState();
-    const trace = () => this.executionTrace.push(`tool:${name}`);
+    const trace = () => {
+      this.executionTrace.push(`tool:${name}`);
+      this.recordExecution({
+        kind: "tool",
+        name,
+        source,
+        status: "applied",
+        detail: JSON.stringify(args),
+      });
+      this.changed();
+    };
 
     switch (name as DirectorToolName) {
       case "board_add": {
