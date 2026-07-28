@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import styles from "./home.module.css";
 
-export function HomeEntry() {
+export function HomeEntry({ testTransport = false }: { testTransport?: boolean }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -14,7 +14,10 @@ export function HomeEntry() {
     setLoading(true);
     // Keep the loading state visible long enough to be honest and perceivable,
     // while the next route and lesson assets are warmed.
-    window.setTimeout(() => router.push("/classroom"), 650);
+    window.setTimeout(
+      () => router.push(testTransport ? "/classroom?test=e2e" : "/classroom"),
+      650,
+    );
   };
 
   return (

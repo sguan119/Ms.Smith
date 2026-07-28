@@ -90,6 +90,7 @@ describe("M/N fake-Actor walkthrough contracts", () => {
 
   it("provides a zero-network fake transport for the demo route", () => {
     const pageSource = fs.readFileSync("app/page.tsx", "utf8");
+    const homeEntrySource = fs.readFileSync("app/HomeEntry.tsx", "utf8");
     const normalPageSource = fs.readFileSync(
       "app/(classroom)/classroom/page.tsx",
       "utf8",
@@ -100,11 +101,19 @@ describe("M/N fake-Actor walkthrough contracts", () => {
     );
 
     expect(pageSource).toContain('params.test === "e2e"');
+    expect(pageSource).toContain("<HomeEntry testTransport={testTransport} />");
+    expect(homeEntrySource).toContain(
+      'router.push(testTransport ? "/classroom?test=e2e" : "/classroom")',
+    );
     expect(pageSource).toContain("testTransport={testTransport}");
     expect(normalPageSource).toContain('mode="normal"');
     expect(normalPageSource).toContain("testTransport={testTransport}");
+    expect(normalPageSource).toContain('params.director === "live"');
+    expect(normalPageSource).toContain(
+      "liveDirectorTest={liveDirectorTest}",
+    );
     expect(classroomSource).toContain(
-      'mode === "test" || testTransport ? testDirector : liveDirector',
+      "liveDirectorTest\n            ? liveDirector",
     );
     expect(classroomSource).toContain(
       'mode === "test" || testTransport',

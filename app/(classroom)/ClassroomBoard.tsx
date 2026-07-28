@@ -177,9 +177,11 @@ function testDirector(request: Parameters<DirectorClient>[0]) {
 export function ClassroomBoard({
   mode = "normal",
   testTransport = false,
+  liveDirectorTest = false,
 }: {
   mode?: ClassroomMode;
   testTransport?: boolean;
+  liveDirectorTest?: boolean;
 }) {
   const [restored, setRestored] = useState<ClassSnapshot | null | undefined>(
     undefined,
@@ -202,6 +204,7 @@ export function ClassroomBoard({
       mode={mode}
       restored={restored}
       testTransport={testTransport}
+      liveDirectorTest={liveDirectorTest}
     />
   );
 }
@@ -210,10 +213,12 @@ function ClassroomSession({
   restored,
   mode,
   testTransport,
+  liveDirectorTest,
 }: {
   restored: ClassSnapshot | null;
   mode: ClassroomMode;
   testTransport: boolean;
+  liveDirectorTest: boolean;
 }) {
   const catalog = useMemo(() => buildBoardCatalog(pack), []);
   const store = useMemo(
@@ -227,12 +232,17 @@ function ClassroomSession({
         pack,
         catalog,
         boardStore: store,
-        callDirector: mode === "test" || testTransport ? testDirector : liveDirector,
+        callDirector:
+          liveDirectorTest
+            ? liveDirector
+            : mode === "test" || testTransport
+              ? testDirector
+              : liveDirector,
         restored: restored?.stageManager,
         mode,
         injectConclusion: (text) => actorRef.current?.injectConclusion(text),
       }),
-    [catalog, mode, restored, store, testTransport],
+    [catalog, liveDirectorTest, mode, restored, store, testTransport],
   );
   const [, setRevision] = useState(0);
   const [fontCheckCount, setFontCheckCount] = useState<number | null>(null);

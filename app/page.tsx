@@ -8,9 +8,9 @@ export default async function Home({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
+  const testTransport =
+    process.env.NODE_ENV !== "production" && params.test === "e2e";
   if ("demo" in params) {
-    const testTransport =
-      process.env.NODE_ENV !== "production" && params.test === "e2e";
     return (
       <main className={classroomStyles.classroom}>
         <header>
@@ -28,5 +28,5 @@ export default async function Home({
       </main>
     );
   }
-  return <HomeEntry />;
+  return <HomeEntry testTransport={testTransport} />;
 }

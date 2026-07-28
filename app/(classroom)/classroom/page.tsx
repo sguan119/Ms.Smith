@@ -9,6 +9,8 @@ export default async function ClassroomPage({
   const params = await searchParams;
   const testTransport =
     process.env.NODE_ENV !== "production" && params.test === "e2e";
+  const liveDirectorTest =
+    testTransport && params.director === "live";
   return (
     <main className={styles.classroom}>
       <header>
@@ -18,7 +20,11 @@ export default async function ClassroomPage({
         </div>
         <p>板 4 · 永不擦除</p>
       </header>
-      <ClassroomBoard mode="normal" testTransport={testTransport} />
+      <ClassroomBoard
+        liveDirectorTest={liveDirectorTest}
+        mode="normal"
+        testTransport={testTransport}
+      />
     </main>
   );
 }
