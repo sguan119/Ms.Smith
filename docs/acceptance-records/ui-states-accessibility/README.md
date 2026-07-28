@@ -24,11 +24,11 @@ Date: 2026-07-28 (America/Toronto)
 | UL3 | PASS | Primary target contracts are explicit: option rows and bench actions ≥30px, expand/collapse ≥28px square, type-instead/composer/drawer controls ≥32px. |
 | UL4 | PASS | Nine committed images cover the required eight scenes plus 1280×800. SHA-256 and PNG-dimension verification prevents silent re-recording. |
 | UL5 | PASS | `09-default-board-1280x800.jpg` shows no horizontal viewport scrolling, the two-column chalkboard divider intact, and the caption rail below (not over) the board content. Static viewport/layout contracts back the image. |
-| UL6 | ENVIRONMENT BLOCKED (P2 manual) | Firefox and WebKit manual GUI spot checks cannot run because neither runtime is installed. Exact discovery is recorded below. A deterministic compatibility audit rejects fragile browser-specific layout features and requires natural-wrap fallbacks, but it is not mislabeled as a manual cross-browser pass. |
+| UL6 | RECORDED ONLY (P2; manual pass not established) | A signed Firefox 153.0 runtime was obtained from Mozilla and launched against the fake-Actor URL, but the Windows GUI controller could not capture a reliable page state, so the Firefox result is **INCONCLUSIVE**. No WebKit runtime is available, so the WebKit result is **NOT RUN**. The exact attempts and deterministic compatibility audit are recorded below. Per the checklist's priority rule, a P2 failure is recorded only; this closes the recordkeeping requirement without claiming a cross-browser pass. |
 
 ## Browser availability discovery for UL6
 
-Read-only discovery on this Windows host returned:
+Initial read-only discovery on this Windows host returned:
 
 - `C:\Program Files\Mozilla Firefox\firefox.exe`: absent
 - `C:\Program Files (x86)\Mozilla Firefox\firefox.exe`: absent
@@ -40,7 +40,88 @@ Read-only discovery on this Windows host returned:
 - `webkit`, `MiniBrowser`, `safari`, `epiphany`, and `wpewebkit` commands: absent
 - Playwright/WebKit runtime packages in `node_modules`: absent (and Playwright was prohibited for this acceptance round).
 
-Therefore a separate specialist with access to installed Firefox and a WebKit-capable GUI runtime is still required to close UL6's manual P2 browser spot check.
+Additional runtime paths were exhausted as follows:
+
+- `firefox-esr`, `cog`, and `podman` commands: absent.
+- Windows uninstall and App Paths registry queries returned no Firefox, Safari,
+  WebKit, Epiphany, WPE, or GNOME Web installation.
+- `wsl.exe --status` and `wsl.exe --list --verbose` both returned
+  `Wsl/EnumerateDistros/Service/E_ACCESSDENIED`; no WSL WebKitGTK runtime could
+  be established.
+- Docker CLI 29.1.3 is present, but `docker version` returned no server and
+  could not connect to `//./pipe/docker_engine`; no container runtime was
+  available.
+- No official current WebKit GUI runtime was available on this Windows host.
+  Playwright/WebKit was neither installed nor permitted and was not used.
+
+## Firefox acquisition and attempted manual run
+
+To avoid a system installation, the official Mozilla full installer was
+downloaded from:
+
+```text
+https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US
+```
+
+The downloaded file was kept outside the repository at
+`C:\tmp\codex-ul6-firefox-setup.exe`:
+
+```text
+size:       89,707,096 bytes
+SHA-256:    B409FF5AF3419214F11F928E67B1F44C1AD0F8A46F7DB7E697CAEDEFA02A6D2A
+signature:  Valid
+signer:     Mozilla Corporation, Firefox Engineering Operations
+```
+
+Mozilla's documented extraction-only option was used:
+
+```text
+codex-ul6-firefox-setup.exe /ExtractDir=C:\tmp\codex-ul6-firefox
+```
+
+No browser installation, default-browser registration, extension install, or
+system-setting change was performed. The extracted
+`C:\tmp\codex-ul6-firefox\core\firefox.exe` reports Firefox `153.0`, and its
+Authenticode signature is also valid and signed by Mozilla Corporation.
+
+Firefox was launched with an isolated temporary profile and opened only:
+
+```text
+http://127.0.0.1:3000/classroom?test=e2e
+```
+
+The local page returned HTTP 200 before launch, and the Windows application
+inventory returned the resulting Mozilla Firefox window. The page-state
+capture then failed to complete through the Windows GUI controller and was
+aborted after 295.2 seconds. No trustworthy screenshot, accessibility tree,
+expanded-state interaction, or console capture was produced. Therefore:
+
+- Firefox default board: **INCONCLUSIVE — not claimed as PASS**
+- Firefox expanded state: **NOT RUN**
+- WebKit default board and expanded state: **NOT RUN — runtime unavailable**
+- Playwright: **not used**
+- Actor channel selected: `test=e2e` fake Actor
+- Real Realtime API calls initiated by this UL6 attempt: **0**
+
+## Deterministic compatibility audit
+
+`tests/ui/states-accessibility-k-l.test.ts` provides a reproducible source
+contract for the compatibility-sensitive parts of this UI. It rejects
+`:has()`, CSS subgrid, `color-mix()`, view transitions, `text-box`, and
+`-webkit-line-clamp`; it requires natural wrapping via
+`overflow-wrap:anywhere` plus `text-wrap:pretty`, and verifies that the
+expanded-state desaturation has an explicit `filter:saturate(0.25)` contract.
+This audit reduces compatibility risk but is not substituted for a manual
+Firefox/WebKit rendering result.
+
+## UL6 disposition
+
+The checklist explicitly says that P2 failures are recorded only. UL6 is
+therefore closed as **P2 record-only** with the two non-pass outcomes above;
+it is not labeled as a browser spot-check pass and creates no P0/P1 acceptance
+blocker. A future host with controllable Firefox and a real WebKit GUI should
+repeat the default-board and expanded-state inspection and replace this record
+with actual screenshots, browser versions, and console results.
 
 The Chrome acceptance used bounded DOM-CUA snapshots and screenshots. Two CDP
 style/layout reads failed to return through the connector and were abandoned;
@@ -69,11 +150,11 @@ npm test -- tests/ui/states-accessibility-k-l.test.ts
   9/9 passed
 
 npm test
-  19 files passed
-  111/111 tests passed
+  20 files passed
+  119/119 tests passed
 
 npx tsc --noEmit
-  passed
+  passed (run after the production build completed)
 
 npm run build
   passed (optimized production build completed)
