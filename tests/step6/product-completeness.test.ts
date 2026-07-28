@@ -54,7 +54,9 @@ describe("Step 6 product states and fixed-path evidence", () => {
     expect(source).toContain("Enter the learning-rate lab");
     expect(source).toContain("Loading lesson pack…");
     expect(source).toContain('role="status"');
-    expect(source).toContain('router.push("/classroom")');
+    expect(source).toContain(
+      'router.push(testTransport ? "/classroom?test=e2e" : "/classroom")',
+    );
   });
 
   it("records challenge prediction, pure verdict, and append-only placement", () => {

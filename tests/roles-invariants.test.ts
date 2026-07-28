@@ -8,11 +8,22 @@ import type {
   DirectorResponse,
   DirectorRoundRequest,
 } from "@/lib/director/types";
+import { buildDirectorPrompt } from "@/lib/director/prompts";
 import { lessonPackSchema } from "@/lib/lesson/types";
 import { StageManager, type DirectorClient } from "@/lib/sm/stage-manager";
 
 const pack = lessonPackSchema.parse(lessonPackJson);
 const catalog = buildBoardCatalog(pack);
+
+describe("Director prompt contracts", () => {
+  it("requires each directed counterexample to expose its deterministic challenge", () => {
+    const prompt = buildDirectorPrompt(pack);
+    expect(prompt).toContain(
+      "m-small-always-safe using tiny-but-slow must be followed by board_add for ch-canyon-wall",
+    );
+    expect(prompt).toContain("do not apply the same counterexample again");
+  });
+});
 
 function setup(
   responses: DirectorResponse[] = [],

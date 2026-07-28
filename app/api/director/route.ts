@@ -8,6 +8,7 @@ import {
   type DirectorResponse,
 } from "@/lib/director/types";
 import { openAiDirectorTools } from "@/lib/director/tools";
+import { completeDirectedCounterexample } from "@/lib/director/response-contracts";
 import { lessonPackSchema } from "@/lib/lesson/types";
 
 export const runtime = "nodejs";
@@ -162,7 +163,10 @@ export async function POST(request: Request) {
   }
   try {
     return NextResponse.json(
-      normalizeResponse(payload, parsed.data.context.currentBeatId),
+      completeDirectedCounterexample(
+        normalizeResponse(payload, parsed.data.context.currentBeatId),
+        parsed.data.context.board,
+      ),
     );
   } catch (error) {
     return NextResponse.json(
