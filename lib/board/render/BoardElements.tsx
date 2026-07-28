@@ -5,6 +5,7 @@ import {
   type CSSProperties,
   type ReactNode,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -53,6 +54,9 @@ function Card({
         highlighted ? styles.highlighted : ""
       } ${measurement ? styles.measurementCard : ""}`}
     >
+      {highlighted ? (
+        <span className={styles.highlightBadge}>highlighting</span>
+      ) : null}
       {children}
     </article>
   );
@@ -140,6 +144,7 @@ export function FormulaCard({
 }
 
 function ChallengeBody({
+  challengeId,
   prediction,
   task,
   verdict,
@@ -151,6 +156,7 @@ function ChallengeBody({
   Extract<BoardElement, { type: "challenge" }>,
   "prediction" | "task" | "verdict"
 > & {
+  challengeId?: string;
   selection?: number;
   result?: "pass" | "fail";
   onSelect?: (optionIndex: number) => void;
@@ -163,10 +169,33 @@ function ChallengeBody({
         data-challenge-part="prediction"
       >
         <div className={styles.challengeHeading}>
-          <span className={styles.eyebrow}>1 · Predict</span>
-          <span className={styles.challengeStatus}>
-            {selection === undefined ? "awaiting answer" : "answered"}
-          </span>
+          <div>
+            <span className={styles.eyebrow}>1 · Predict</span>
+            {challengeId ? (
+              <span className={styles.challengeId}>{challengeId}</span>
+            ) : null}
+          </div>
+          <div className={styles.challengeMeta}>
+            <span className={styles.challengeStatus}>
+              {selection === undefined ? "awaiting answer" : "answered"}
+            </span>
+            <div
+              aria-label={`${selection === undefined ? 3 : 2} attempts left`}
+              className={styles.attempts}
+            >
+              {[0, 1, 2].map((attempt) => (
+                <i
+                  className={
+                    selection !== undefined && attempt === 0
+                      ? styles.attemptUsed
+                      : ""
+                  }
+                  key={attempt}
+                />
+              ))}
+              <span>{selection === undefined ? 3 : 2} attempts left</span>
+            </div>
+          </div>
         </div>
         <p>{prediction.stem}</p>
         <div className={styles.options}>
@@ -228,6 +257,7 @@ export function ChallengeCard({
       highlighted={highlight?.elementId === element.elementId}
     >
       <ChallengeBody
+        challengeId={element.elementId}
         prediction={element.prediction}
         selection={element.selectedOption}
         task={element.task}
@@ -374,6 +404,15 @@ function ExpandablePortal({
     };
   }, [visible]);
 
+  useEffect(() => {
+    if (!expanded) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCollapse();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [expanded, onCollapse]);
+
   const portalStyle: CSSProperties | undefined =
     !expanded && slotRect
       ? {
@@ -406,7 +445,13 @@ function ExpandablePortal({
 
   return (
     <>
-      <div className={styles.portalSlot} ref={slotRef} />
+      <div
+        aria-label={expanded ? "Reserved original element slot" : undefined}
+        className={`${styles.portalSlot} ${
+          expanded ? styles.portalSlotExpanded : ""
+        }`}
+        ref={slotRef}
+      />
       {typeof document !== "undefined"
         ? createPortal(
             <div
@@ -414,16 +459,37 @@ function ExpandablePortal({
               className={`${styles.portalElement} ${
                 expanded ? styles.portalExpanded : ""
               } ${highlighted ? styles.highlighted : ""}`}
+              data-stage-overlay={expanded}
               style={portalStyle}
             >
-              <button
-                className={styles.expandButton}
-                onClick={expanded ? onCollapse : onExpand}
-                type="button"
+              {highlighted ? (
+                <span className={styles.highlightBadge}>highlighting</span>
+              ) : null}
+              <header
+                className={`${styles.stageHeader} ${
+                  expanded ? styles.stageHeaderExpanded : ""
+                }`}
               >
-                {expanded ? "Collapse" : "Expand"}
-              </button>
-              {content}
+                {expanded ? (
+                  <>
+                    <div>
+                      <span>Bench · {element.elementId}</span>
+                      {element.type === "bench" && element.presetId ? (
+                        <strong>{element.presetId}</strong>
+                      ) : null}
+                    </div>
+                    <small>ESC to collapse</small>
+                  </>
+                ) : null}
+                <button
+                  className={styles.expandButton}
+                  onClick={expanded ? onCollapse : onExpand}
+                  type="button"
+                >
+                  {expanded ? "⤡ collapse" : "⤢"}
+                </button>
+              </header>
+              <div className={styles.stageContent}>{content}</div>
             </div>,
             document.body,
             element.instanceId,

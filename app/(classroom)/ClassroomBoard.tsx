@@ -202,8 +202,10 @@ function ClassroomSession({
   const [recipeOpen, setRecipeOpen] = useState(false);
   const [voiceState, setVoiceState] =
     useState<ActorConnectionState>("idle");
+  const [voiceElapsed, setVoiceElapsed] = useState(0);
   const [liveCaption, setLiveCaption] = useState<CaptionUpdate | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const composerInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(
     () => manager.subscribe(() => setRevision((value) => value + 1)),
@@ -276,6 +278,18 @@ function ClassroomSession({
       actor.close();
     };
   }, [manager, mode]);
+
+  useEffect(() => {
+    if (voiceState !== "connected") {
+      setVoiceElapsed(0);
+      return;
+    }
+    const timer = window.setInterval(
+      () => setVoiceElapsed((value) => value + 1),
+      1_000,
+    );
+    return () => window.clearInterval(timer);
+  }, [voiceState]);
 
   useEffect(() => {
     if (mode === "demo") manager.startDemoOpening();
@@ -373,6 +387,28 @@ function ClassroomSession({
   const latestCaption = [...state.conversation]
     .reverse()
     .find((entry) => entry.role === "director" || entry.role === "actor");
+  const latestStudent = [...state.conversation]
+    .reverse()
+    .find((entry) => entry.role === "student");
+  const beatIndex = Math.max(
+    0,
+    pack.plan.findIndex((beat) => beat.id === state.currentBeatId),
+  );
+  const beatWindowStart = Math.max(
+    0,
+    Math.min(beatIndex - 1, pack.plan.length - 3),
+  );
+  const boardState = store.getState();
+  const boardElements = boardState.boards.flatMap((board) =>
+    board.elements.map((element) => ({ ...element, board: board.index + 1 })),
+  );
+  const challengeElements = boardElements.filter(
+    (element) => element.type === "challenge",
+  );
+  const formatVoiceTime = `${String(Math.floor(voiceElapsed / 60)).padStart(
+    2,
+    "0",
+  )}:${String(voiceElapsed % 60).padStart(2, "0")}`;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -427,6 +463,97 @@ function ClassroomSession({
         />
       ) : null}
 
+      <aside className={styles.verdictRail} aria-label="Verdict rail">
+        <header>
+          <span>Learning evidence</span>
+          <strong>Verdict rail</strong>
+        </header>
+        <div className={styles.beatProgress} aria-label="Beat progress">
+          {pack.plan
+            .slice(beatWindowStart, beatWindowStart + 3)
+            .map((beat, index) => {
+            const absoluteIndex = beatWindowStart + index;
+            const status =
+              absoluteIndex < beatIndex
+                ? "done"
+                : absoluteIndex === beatIndex
+                  ? "in-progress"
+                  : "not-started";
+            return (
+              <div
+                data-beat-state={status}
+                key={beat.id}
+                style={{ flexGrow: index + 1 }}
+              >
+                <span>
+                  {String.fromCharCode(65 + index)}
+                  {status === "done" ? " ✓" : ""}
+                </span>
+                <i />
+                <small>
+                  {status === "in-progress"
+                    ? "in progress"
+                    : status === "done"
+                      ? "done"
+                      : "not started"}
+                </small>
+              </div>
+            );
+          })}
+        </div>
+        <div className={styles.verdictItems}>
+          {state.predictions.map((prediction, index) => {
+            const recipe = state.recipes.find(
+              (item) =>
+                item.misconceptionId === prediction.misconceptionId,
+            );
+            return (
+              <article
+                className={recipe ? styles.provenWrong : styles.priorVerdict}
+                key={`${prediction.timestamp}-${index}`}
+              >
+                <span>{recipe ? "PROVEN WRONG" : "EARLIER CLAIM"}</span>
+                <p>“{prediction.text}”</p>
+                <small>
+                  source {recipe?.presetId ?? "student prediction"} · board{" "}
+                  {prediction.challengeId
+                    ? challengeElements.find(
+                        (item) => item.elementId === prediction.challengeId,
+                      )?.board ?? boardState.activeBoardIndex + 1
+                    : boardState.activeBoardIndex + 1}
+                </small>
+              </article>
+            );
+          })}
+          {challengeElements
+            .filter((challenge) => !challenge.verdictResult)
+            .slice(-1)
+            .map((challenge) => (
+              <article className={styles.pendingVerdict} key={challenge.instanceId}>
+                <span>pending</span>
+                <p>{challenge.elementId}</p>
+                <small>
+                  source {challenge.benchId} · board {challenge.board}
+                </small>
+              </article>
+            ))}
+        </div>
+        <dl className={styles.sidebarStats}>
+          <div>
+            <dt>elements on board</dt>
+            <dd>{boardElements.length}</dd>
+          </div>
+          <div>
+            <dt>student predictions</dt>
+            <dd>{state.predictions.length}</dd>
+          </div>
+          <div>
+            <dt>snapshot</dt>
+            <dd>saved</dd>
+          </div>
+        </dl>
+      </aside>
+
       <aside className={styles.conversation} aria-label="Class conversation">
         <div className={styles.conversationHeader}>
           <div>
@@ -440,7 +567,11 @@ function ClassroomSession({
             <strong>{state.currentBeatId.replace("beat-", "")}</strong>
           </div>
           <div className={styles.headerActions}>
-            {voiceState !== "connected" ? (
+            {state.channel === "fallback" ? (
+              <span className={styles.degradedPill}>
+                text only · same class state
+              </span>
+            ) : voiceState !== "connected" ? (
               <button
                 disabled={voiceState === "connecting"}
                 onClick={connectVoice}
@@ -449,7 +580,10 @@ function ClassroomSession({
                 {voiceState === "connecting" ? "连接中…" : "使用语音"}
               </button>
             ) : (
-              <span className={styles.voiceLive}>● 语音在线</span>
+              <span className={styles.voiceLive}>
+                <i />
+                voice live · {formatVoiceTime}
+              </span>
             )}
             <button onClick={() => setRecipeOpen(true)} type="button">
               实验配方 · {state.recipes.length}
@@ -490,8 +624,54 @@ function ClassroomSession({
             ))
           )}
         </div>
+        <div className={styles.studentTranscript}>
+          <button
+            aria-label={
+              state.channel === "fallback"
+                ? "Voice unavailable; keyboard remains active"
+                : "Connect voice input"
+            }
+            disabled={
+              state.channel === "fallback" || voiceState === "connected"
+            }
+            onClick={connectVoice}
+            type="button"
+          >
+            🎙
+          </button>
+          <div
+            aria-label="Voice waveform"
+            className={styles.waveform}
+            data-speaking={voiceState === "connected"}
+          >
+            {[8, 17, 25, 13, 7].map((height, index) => (
+              <i key={index} style={{ height }} />
+            ))}
+          </div>
+          <div>
+            {voiceState === "connected" ? (
+              <span className={styles.inlineChannelPill}>
+                <i />
+                voice live · {formatVoiceTime}
+              </span>
+            ) : state.channel === "fallback" ? (
+              <span className={styles.inlineDegradedPill}>
+                text only · same class state
+              </span>
+            ) : null}
+            <span>student · transcript</span>
+            <p>{latestStudent?.text ?? "Voice and keyboard share one class."}</p>
+          </div>
+          <button
+            className={styles.typeInstead}
+            onClick={() => composerInputRef.current?.focus()}
+            type="button"
+          >
+            ⌨ type instead
+          </button>
+        </div>
         <div className={styles.caption} aria-live="polite">
-          <span>字幕</span>
+          <span>teacher</span>
           <p>
             {manager.isDirectorInFlight()
               ? liveCaption?.text ??
@@ -524,6 +704,7 @@ function ClassroomSession({
             <input
               disabled={manager.isDirectorInFlight()}
               id="student-message"
+              ref={composerInputRef}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="小学习率一定更安全吗？"
               value={draft}
@@ -564,19 +745,40 @@ function ClassroomSession({
               <ol>
                 {state.recipes.map((record) => (
                   <li key={record.sequence}>
-                    <strong>
-                      {record.sequence}. {record.misconceptionId}
-                    </strong>
-                    <dl>
-                      <dt>Bench</dt>
-                      <dd>{record.benchId}</dd>
-                      <dt>{record.presetId ? "Preset" : "Patch"}</dt>
-                      <dd>
-                        {record.presetId ?? JSON.stringify(record.patch)}
-                      </dd>
-                      <dt>Rationale</dt>
-                      <dd>{record.rationale}</dd>
-                    </dl>
+                    <strong>Recipe {record.sequence}</strong>
+                    <section>
+                      <h3>diagnosed misconception</h3>
+                      <blockquote>
+                        “
+                        {state.predictions
+                          .filter(
+                            (prediction) =>
+                              prediction.misconceptionId ===
+                              record.misconceptionId,
+                          )
+                          .at(-1)?.text ??
+                          pack.misconceptions.find(
+                            (item) => item.id === record.misconceptionId,
+                          )?.claim ??
+                          record.misconceptionId}
+                        ”
+                      </blockquote>
+                      <small>{record.misconceptionId}</small>
+                    </section>
+                    <section>
+                      <h3>counterexample</h3>
+                      <b>{record.presetId ?? "parameter patch"}</b>
+                      <p>
+                        {record.benchId} ·{" "}
+                        {record.presetId
+                          ? "directed preset delta"
+                          : JSON.stringify(record.patch)}
+                      </p>
+                    </section>
+                    <section>
+                      <h3>selection rationale</h3>
+                      <p>{record.rationale}</p>
+                    </section>
                   </li>
                 ))}
               </ol>

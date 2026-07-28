@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
@@ -152,6 +153,8 @@ function renderCanvas(canvas: HTMLCanvasElement, state: RuntimeState) {
   if (!context) return;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, width, height);
+  context.fillStyle = "#faf8f4";
+  context.fillRect(0, 0, width, height);
   const project = (point: Vec2): Vec2 => [
     width / 2 + (point[0] / QUADRATIC_CONSTANTS.plotExtent) * (width * 0.43),
     height / 2 - (point[1] / QUADRATIC_CONSTANTS.plotExtent) * (height * 0.43),
@@ -166,7 +169,7 @@ function renderCanvas(canvas: HTMLCanvasElement, state: RuntimeState) {
     context.translate(width / 2, height / 2);
     context.rotate(angle);
     context.scale(1, ratioAxes);
-    context.strokeStyle = "rgba(70, 103, 90, .45)";
+    context.strokeStyle = "rgba(87, 129, 171, .34)";
     context.lineWidth = 1.5;
     context.beginPath();
     context.ellipse(
@@ -187,7 +190,7 @@ function renderCanvas(canvas: HTMLCanvasElement, state: RuntimeState) {
     const axis: Vec2 = [Math.cos(basisAngle) * 5, Math.sin(basisAngle) * 5];
     const other: Vec2 = [-axis[1], axis[0]];
     context.setLineDash([5, 5]);
-    context.strokeStyle = "rgba(44, 78, 64, .45)";
+    context.strokeStyle = "rgba(47, 93, 138, .42)";
     for (const value of [axis, other]) {
       context.beginPath();
       context.moveTo(...project(scale(value, -1)));
@@ -197,7 +200,7 @@ function renderCanvas(canvas: HTMLCanvasElement, state: RuntimeState) {
     context.setLineDash([]);
   }
 
-  context.strokeStyle = "#c45d43";
+  context.strokeStyle = "#2f5d8a";
   context.lineWidth = 2.5;
   context.beginPath();
   state.trajectory.forEach((point, index) => {
@@ -222,13 +225,46 @@ function renderCanvas(canvas: HTMLCanvasElement, state: RuntimeState) {
   drawArrow(context, state.ball, next.point, "#e79c45", project);
 
   const ball = project(state.ball);
-  context.fillStyle = "#d94f38";
+  context.fillStyle = "#c25a1f";
   context.strokeStyle = "#fff";
   context.lineWidth = 3;
   context.beginPath();
   context.arc(ball[0], ball[1], 7, 0, Math.PI * 2);
   context.fill();
   context.stroke();
+}
+
+function rangeProgress(value: number, min: number, max: number) {
+  return `${Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100))}%`;
+}
+
+function sparklineSegments(values: number[]): CSSProperties[] {
+  const finite = values.map((value) =>
+    Number.isFinite(value) ? Math.log10(Math.max(value, 1e-8)) : 12,
+  );
+  const minimum = Math.min(...finite);
+  const maximum = Math.max(...finite);
+  const span = Math.max(maximum - minimum, 0.0001);
+  const points = finite.map((value, index) => ({
+    x: finite.length === 1 ? 0 : (index / (finite.length - 1)) * 100,
+    y: 86 - ((value - minimum) / span) * 72,
+  }));
+
+  if (points.length === 1) {
+    return [{ left: "0%", top: "50%", width: "4px" }];
+  }
+
+  return points.slice(0, -1).map((point, index) => {
+    const next = points[index + 1];
+    const dx = next.x - point.x;
+    const dy = next.y - point.y;
+    return {
+      left: `${point.x}%`,
+      top: `${point.y}%`,
+      width: `${Math.hypot(dx, dy)}%`,
+      transform: `rotate(${Math.atan2(dy, dx)}rad)`,
+    };
+  });
 }
 
 export function QuadraticOptimizerBench({
@@ -365,6 +401,16 @@ export function QuadraticOptimizerBench({
   const currentLoss = state.lossHistory.at(-1) ?? state.initialLoss;
   const currentMultipliers = multipliers(state.eta, state.lambda);
   const applyControl = (patch: QuadraticPatch) => resetWithPatch(patch);
+  const etaLog = Math.log10(state.eta);
+  const etaMinLog = Math.log10(QUADRATIC_CONSTANTS.etaMin);
+  const etaMaxLog = Math.log10(QUADRATIC_CONSTANTS.etaMax);
+  const etaThresholdLog = Math.log10(criticalEta(state.lambda));
+  const etaDanger = !isGdStable(state.eta, state.lambda);
+  const rangeStyle = (progress: string, color: string) =>
+    ({
+      "--range-progress": progress,
+      "--range-color": color,
+    }) as CSSProperties;
 
   return (
     <div className={styles.bench} data-part="bench-root">
@@ -375,6 +421,10 @@ export function QuadraticOptimizerBench({
           {activePresetId ? (
             <span className={styles.presetPill}>{activePresetId}</span>
           ) : null}
+          <span className={styles.parameterPill}>
+            λ {state.lambda[0].toFixed(1)} / {state.lambda[1].toFixed(1)}
+          </span>
+          <span className={styles.parameterPill}>rot {state.rotation}°</span>
         </div>
         <select
           aria-label="Preset"
@@ -401,23 +451,29 @@ export function QuadraticOptimizerBench({
       </header>
 
       <div className={styles.main}>
-        <canvas
-          aria-label="Quadratic loss surface; drag to move the start point"
-          className={
-            highlightedPart === "ball" ? styles.highlightedCanvas : ""
-          }
-          data-part="loss-surface"
-          onPointerDown={(event) => {
-            event.currentTarget.setPointerCapture(event.pointerId);
-            const start = canvasPoint(event, event.currentTarget);
-            applyControl({ start });
-          }}
-          onPointerMove={(event) => {
-            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-            applyControl({ start: canvasPoint(event, event.currentTarget) });
-          }}
-          ref={canvasRef}
-        />
+        <div className={styles.trajectoryPanel}>
+          <canvas
+            aria-label="Quadratic loss surface; drag to move the start point"
+            className={
+              highlightedPart === "ball" ? styles.highlightedCanvas : ""
+            }
+            data-part="loss-surface"
+            onPointerDown={(event) => {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              const start = canvasPoint(event, event.currentTarget);
+              applyControl({ start });
+            }}
+            onPointerMove={(event) => {
+              if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+              applyControl({ start: canvasPoint(event, event.currentTarget) });
+            }}
+            ref={canvasRef}
+          />
+          <small>
+            λ₁={state.lambda[0].toFixed(1)} · λ₂={state.lambda[1].toFixed(1)} ·
+            rot {state.rotation}°
+          </small>
+        </div>
         <aside className={styles.readout}>
           <section data-part="eigenvalues">
             <span>Terrain</span>
@@ -426,7 +482,14 @@ export function QuadraticOptimizerBench({
           </section>
           <section data-part="multipliers">
             <span>Multipliers</span>
-            <b>{currentMultipliers[0].toFixed(3)} / {currentMultipliers[1].toFixed(3)}</b>
+            <b className={styles.multiplierValues}>
+              <i data-danger={currentMultipliers[0] < 0}>
+                r₁ {currentMultipliers[0].toFixed(3)}
+              </i>
+              <i data-danger={currentMultipliers[1] < 0}>
+                r₂ {currentMultipliers[1].toFixed(3)}
+              </i>
+            </b>
             <small>critical η {criticalEta(state.lambda).toFixed(3)}</small>
           </section>
           <section data-part="metrics">
@@ -440,27 +503,61 @@ export function QuadraticOptimizerBench({
                 : "outside GD stable region"}
             </em>
           </section>
+          <section className={styles.lossSparkline} data-part="loss-sparkline">
+            <span>loss (log)</span>
+            <div
+              aria-label="Loss history sparkline"
+              className={styles.sparklinePlot}
+              role="img"
+            >
+              {sparklineSegments(state.lossHistory).map((style, index) => (
+                <i
+                  className={styles.sparklineSegment}
+                  key={`${state.lossHistory.length}-${index}`}
+                  style={style}
+                />
+              ))}
+            </div>
+          </section>
         </aside>
       </div>
 
       <div className={styles.controls}>
         <label className={styles.etaControl}>
-          <span>η <b>{state.eta.toFixed(3)}</b></span>
-          <input
-            aria-label="Learning rate eta"
-            max={Math.log10(QUADRATIC_CONSTANTS.etaMax)}
-            min={Math.log10(QUADRATIC_CONSTANTS.etaMin)}
-            onChange={(event) => {
-              const eta = 10 ** Number(event.target.value);
-              resetWithPatch(
-                { eta },
-                { type: "drag-eta", eta, timestamp: performance.now() },
-              );
-            }}
-            step="0.005"
-            type="range"
-            value={Math.log10(state.eta)}
-          />
+          <span className={etaDanger ? styles.dangerValue : ""}>
+            η <b>{state.eta.toFixed(3)}</b>
+          </span>
+          <div
+            className={styles.rangeShell}
+            data-control="eta"
+            style={rangeStyle(
+              rangeProgress(etaLog, etaMinLog, etaMaxLog),
+              "#c25a1f",
+            )}
+          >
+            <input
+              aria-label="Learning rate eta"
+              max={etaMaxLog}
+              min={etaMinLog}
+              onChange={(event) => {
+                const eta = 10 ** Number(event.target.value);
+                resetWithPatch(
+                  { eta },
+                  { type: "drag-eta", eta, timestamp: performance.now() },
+                );
+              }}
+              step="0.005"
+              type="range"
+              value={etaLog}
+            />
+            <i
+              aria-label="2 over lambda max stability threshold"
+              className={styles.thresholdTick}
+              style={{
+                left: rangeProgress(etaThresholdLog, etaMinLog, etaMaxLog),
+              }}
+            />
+          </div>
         </label>
         <label>
           <span>Optimizer</span>
@@ -478,20 +575,31 @@ export function QuadraticOptimizerBench({
             <option value="precond">Preconditioned GD</option>
           </select>
         </label>
-        <label>
+        <label className={styles.betaControl}>
           <span>β {state.beta.toFixed(2)}</span>
-          <input
-            aria-label="Momentum beta"
-            disabled={state.optimizer !== "momentum"}
-            max={0.99}
-            min={0}
-            onChange={(event) => applyControl({ beta: Number(event.target.value) })}
-            step={0.01}
-            type="range"
-            value={state.beta}
-          />
+          <div
+            className={styles.rangeShell}
+            data-control="beta"
+            style={rangeStyle(
+              rangeProgress(state.beta, 0, 0.99),
+              "#c25a1f",
+            )}
+          >
+            <input
+              aria-label="Momentum beta"
+              disabled={state.optimizer !== "momentum"}
+              max={0.99}
+              min={0}
+              onChange={(event) =>
+                applyControl({ beta: Number(event.target.value) })
+              }
+              step={0.01}
+              type="range"
+              value={state.beta}
+            />
+          </div>
         </label>
-        <label>
+        <label className={styles.advancedControl}>
           <span>λ₁ {state.lambda[0].toFixed(1)}</span>
           <input
             aria-label="First curvature"
@@ -505,7 +613,7 @@ export function QuadraticOptimizerBench({
             value={state.lambda[0]}
           />
         </label>
-        <label>
+        <label className={styles.advancedControl}>
           <span>λ₂ {state.lambda[1].toFixed(1)}</span>
           <input
             aria-label="Second curvature"
@@ -519,7 +627,7 @@ export function QuadraticOptimizerBench({
             value={state.lambda[1]}
           />
         </label>
-        <label>
+        <label className={styles.advancedControl}>
           <span>Rotation {state.rotation}°</span>
           <input
             aria-label="Eigenbasis rotation"
@@ -531,7 +639,7 @@ export function QuadraticOptimizerBench({
             value={state.rotation}
           />
         </label>
-        <label className={styles.eigenToggle}>
+        <label className={`${styles.eigenToggle} ${styles.advancedControl}`}>
           <span>Eigenbasis</span>
           <input
             aria-label="Show eigenbasis"
@@ -544,24 +652,27 @@ export function QuadraticOptimizerBench({
         </label>
         <div className={styles.actions}>
           <button
+            className={styles.runButton}
             onClick={() => {
               setState((current) => ({ ...current, running: !current.running }));
               emit({ type: "run", timestamp: performance.now() });
             }}
             type="button"
           >
-            {state.running ? "Pause" : "Run"}
+            {state.running ? "Ⅱ pause" : "▶ run"}
           </button>
           <button
+            className={styles.secondaryButton}
             onClick={() => {
               setState((current) => advance({ ...current, running: false }));
               emit({ type: "step", timestamp: performance.now() });
             }}
             type="button"
           >
-            Step
+            step
           </button>
           <button
+            className={styles.secondaryButton}
             onClick={() =>
               resetWithPatch(
                 {},
@@ -570,7 +681,7 @@ export function QuadraticOptimizerBench({
             }
             type="button"
           >
-            Reset
+            reset
           </button>
         </div>
       </div>

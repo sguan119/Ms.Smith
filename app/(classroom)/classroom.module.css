@@ -34,7 +34,7 @@
     var(--paper-deep);
   border-left: 1px solid rgba(27, 25, 23, 0.12);
   color: #6f6a63;
-  content: "只读证据\A实验配方\A\A等待诊断\A定向反例运行后，误概念、参数与选择理由会记录在这里。";
+  content: none;
   font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
   font-size: 11px;
   grid-column: 3;
@@ -136,11 +136,13 @@
   gap: 14px;
   grid-column: 2;
   grid-row: 3;
-  grid-template-columns: minmax(220px, 1fr) minmax(280px, 1.4fr);
+  grid-template-columns: minmax(360px, 1fr) minmax(300px, 1.2fr);
+  grid-template-rows: minmax(64px, 1fr) 40px;
   min-height: 0;
-  overflow: hidden;
-  padding: 18px 28px;
-  z-index: 1;
+  overflow: visible;
+  padding: 14px 28px;
+  position: relative;
+  z-index: 80;
 }
 
 .conversationHeader {
@@ -148,24 +150,18 @@
   display: flex;
   gap: 16px;
   min-width: 0;
+  position: absolute;
+  right: 28px;
+  top: 8px;
+  z-index: 2;
 }
 
 .conversationHeader::before {
-  align-items: center;
-  background: var(--orange);
-  border-radius: 50%;
-  content: "🎙";
-  display: flex;
-  flex: 0 0 44px;
-  font-size: 17px;
-  height: 44px;
-  justify-content: center;
+  content: none;
 }
 
 .conversationHeader > div:first-child {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
+  display: none;
 }
 
 .conversationHeader strong {
@@ -199,18 +195,191 @@
   margin-left: auto;
 }
 
+.voiceLive,
+.degradedPill {
+  align-items: center;
+  background: #fdf1e7;
+  border: 1px solid #c25a1f;
+  border-radius: 999px;
+  color: #a04a1a !important;
+  display: inline-flex !important;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 10px !important;
+  gap: 7px;
+  letter-spacing: 0 !important;
+  padding: 6px 10px;
+  text-transform: none !important;
+}
+
+.voiceLive i {
+  animation: breathe 1.5s ease-in-out infinite;
+  background: #c25a1f;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgb(194 90 31 / 18%);
+  height: 7px;
+  width: 7px;
+}
+
+.degradedPill {
+  background: #f4f1eb;
+  border-color: #8b857c;
+  color: #6f6a63 !important;
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow: 0 0 0 7px rgb(194 90 31 / 6%);
+    opacity: 0.72;
+  }
+}
+
 .transcript {
   display: none;
 }
 
-.caption {
+.studentTranscript {
+  align-items: center;
+  display: grid;
+  gap: 10px;
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-columns: 42px 32px minmax(0, 1fr) auto;
   min-width: 0;
-  padding: 0 8px;
+  padding-top: 22px;
+}
+
+.studentTranscript > button:first-child {
+  align-items: center;
+  background: #c25a1f;
+  border: 1px solid #c25a1f;
+  border-radius: 50%;
+  color: white;
+  display: inline-flex;
+  font-size: 15px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.studentTranscript > button:first-child:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.studentTranscript > div:nth-child(3) {
+  min-width: 0;
+}
+
+.studentTranscript .inlineChannelPill,
+.studentTranscript .inlineDegradedPill {
+  align-items: center;
+  background: #fdf1e7;
+  border: 1px solid #c25a1f;
+  border-radius: 999px;
+  color: #a04a1a;
+  display: inline-flex;
+  font-size: 8px;
+  gap: 5px;
+  letter-spacing: 0;
+  margin-right: 7px;
+  padding: 2px 6px;
+  text-transform: none;
+}
+
+.studentTranscript .inlineChannelPill i {
+  animation: breathe 1.5s ease-in-out infinite;
+  background: #c25a1f;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(194 90 31 / 14%);
+  height: 5px;
+  width: 5px;
+}
+
+.studentTranscript .inlineDegradedPill {
+  background: #f4f1eb;
+  border-color: #8b857c;
+  color: #6f6a63;
+}
+
+.studentTranscript span {
+  color: #c99a6e;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.studentTranscript p {
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  font-size: 17px;
+  line-height: 1.25;
+  margin: 3px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.waveform {
+  align-items: center;
+  display: flex;
+  gap: 3px;
+  height: 28px;
+  justify-content: center;
+}
+
+.waveform i {
+  background: #c25a1f;
+  border-radius: 2px;
+  display: block;
+  transform-origin: center;
+  width: 3px;
+}
+
+.waveform[data-speaking="true"] i {
+  animation: waveform 720ms ease-in-out infinite alternate;
+}
+
+.waveform[data-speaking="true"] i:nth-child(2n) {
+  animation-delay: -320ms;
+}
+
+@keyframes waveform {
+  to {
+    transform: scaleY(.45);
+  }
+}
+
+.typeInstead {
+  background: transparent;
+  border: 1px solid rgb(247 244 239 / 34%);
+  border-radius: 8px;
+  color: rgb(247 244 239 / 78%);
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 10px;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+
+.caption {
+  align-self: end;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  padding: 22px 8px 0;
+}
+
+.caption span {
+  background: #2f5d8a;
+  border-radius: 999px;
+  color: white;
+  display: inline-block;
+  padding: 3px 8px;
 }
 
 .caption p {
   display: -webkit-box;
-  font-size: 18px;
+  font-size: 19px;
   line-height: 1.35;
   margin: 5px 0 0;
   overflow: hidden;
@@ -223,6 +392,7 @@
   align-items: center;
   display: flex;
   grid-column: 1 / -1;
+  grid-row: 2;
   gap: 12px;
   min-width: 0;
 }
@@ -299,14 +469,14 @@
 .directorFallback {
   background: #fdf1e7;
   border-left: 3px solid var(--orange);
-  bottom: 172px;
+  bottom: 100%;
   color: #7d3d19;
   font-size: 12px;
-  left: 124px;
+  left: 0;
   max-width: 520px;
   padding: 10px 13px;
   position: fixed;
-  z-index: 20;
+  z-index: 82;
 }
 
 .directorFallback p {
@@ -321,7 +491,7 @@
   right: 0;
   top: 0;
   width: 284px;
-  z-index: 50;
+  z-index: 100;
 }
 
 .drawerDismiss {
@@ -329,10 +499,10 @@
 }
 
 .recipeDrawer {
-  background: var(--paper-deep);
+  background: #e7e3db;
   border-left: 1px solid rgba(27, 25, 23, 0.12);
   box-shadow: none;
-  color: var(--ink);
+  color: #1b1917;
   height: 100%;
   overflow-y: auto;
   padding: 20px 18px;
@@ -402,23 +572,212 @@
   overflow-wrap: anywhere;
 }
 
-.recipeDrawer dl {
-  display: grid;
-  grid-template-columns: 58px 1fr;
-  margin: 13px 0 0;
+.recipeDrawer li section {
+  border-top: 1px solid rgb(27 25 23 / 10%);
+  margin-top: 11px;
+  padding-top: 10px;
 }
 
-.recipeDrawer dt {
-  color: var(--muted);
+.recipeDrawer h3 {
+  color: #c25a1f;
   font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
-  font-size: 10px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  margin: 0 0 7px;
+  text-transform: uppercase;
 }
 
-.recipeDrawer dd {
+.recipeDrawer blockquote,
+.recipeDrawer li section p {
   font-size: 12px;
   line-height: 1.45;
-  margin: 0 0 9px;
+  margin: 0;
   overflow-wrap: anywhere;
+}
+
+.recipeDrawer blockquote {
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+
+.recipeDrawer li section small {
+  color: #8b857c;
+  display: block;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 9px;
+  margin-top: 5px;
+}
+
+.recipeDrawer li section b {
+  color: #1b1917;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 11px;
+}
+
+.recipeDrawer li section b + p {
+  color: #8b857c;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 9px;
+  margin-top: 5px;
+}
+
+.verdictRail {
+  background: var(--paper-deep);
+  border-left: 1px solid rgb(27 25 23 / 12%);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  grid-column: 3;
+  grid-row: 1 / 4;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 20px 18px;
+  position: relative;
+  z-index: 2;
+}
+
+.verdictRail header {
+  border-bottom: 1px solid rgb(27 25 23 / 10%);
+  padding-bottom: 14px;
+}
+
+.verdictRail header span,
+.verdictItems article > span {
+  color: #8b857c;
+  display: block;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.verdictRail header strong {
+  display: block;
+  font-size: 17px;
+  margin-top: 4px;
+}
+
+.beatProgress {
+  display: flex;
+  gap: 6px;
+}
+
+.beatProgress > div {
+  min-width: 0;
+}
+
+.beatProgress span,
+.beatProgress small {
+  display: block;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.beatProgress i {
+  background: #c9c5bd;
+  display: block;
+  height: 5px;
+  margin: 4px 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.beatProgress [data-beat-state="done"] {
+  color: #1f7a63;
+}
+
+.beatProgress [data-beat-state="done"] i {
+  background: #1f7a63;
+}
+
+.beatProgress [data-beat-state="in-progress"] {
+  color: #c25a1f;
+}
+
+.beatProgress [data-beat-state="in-progress"] i::before {
+  background: #c25a1f;
+  content: "";
+  inset: 0 42% 0 0;
+  position: absolute;
+}
+
+.beatProgress [data-beat-state="not-started"] i {
+  background: transparent;
+  border: 1px dashed #8b857c;
+}
+
+.verdictItems {
+  display: grid;
+  gap: 9px;
+}
+
+.verdictItems article {
+  background: #ffffff;
+  border: 1px solid rgb(27 25 23 / 12%);
+  border-radius: 9px;
+  padding: 11px;
+}
+
+.verdictItems article p {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 6px 0 8px;
+}
+
+.verdictItems article small {
+  color: #8b857c;
+  display: block;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 8.5px;
+}
+
+.verdictItems .provenWrong {
+  background: #17352d;
+  color: #ffffff;
+}
+
+.verdictItems .provenWrong > span {
+  color: #c99a6e;
+}
+
+.verdictItems .pendingVerdict {
+  background: transparent;
+  border: 1px dashed #c25a1f;
+}
+
+.verdictItems .pendingVerdict > span {
+  color: #c25a1f;
+}
+
+.sidebarStats {
+  border-top: 1px solid rgb(27 25 23 / 10%);
+  display: grid;
+  gap: 7px;
+  margin: auto 0 0;
+  padding-top: 12px;
+}
+
+.sidebarStats div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.sidebarStats dt,
+.sidebarStats dd {
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+  font-size: 9.5px;
+  margin: 0;
+}
+
+.sidebarStats dt {
+  color: #8b857c;
+}
+
+.sidebarStats dd {
+  color: #1b1917;
 }
 
 @media (max-width: 1180px) {
@@ -433,6 +792,7 @@
   }
 
   .conversation {
+    grid-template-columns: minmax(320px, 1fr) minmax(260px, 1fr);
     padding-inline: 20px;
   }
 }
@@ -451,6 +811,10 @@
     display: none;
   }
 
+  .verdictRail {
+    display: none;
+  }
+
   .classroom > header {
     min-height: 68px;
     padding-inline: 18px;
@@ -462,12 +826,18 @@
 
   .conversation {
     grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
     min-height: 220px;
     padding: 18px;
   }
 
   .caption {
     display: none;
+  }
+
+  .studentTranscript {
+    grid-column: 1;
+    grid-row: 1;
   }
 
   .composer {

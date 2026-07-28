@@ -51,7 +51,11 @@ export function BoardSurface({
   }, []);
 
   return (
-    <section className={styles.boardShell} aria-label="Class whiteboard">
+    <section
+      aria-label="Class whiteboard"
+      className={styles.boardShell}
+      data-stage-expanded={Boolean(state.expandedElementId)}
+    >
       <TextHeightMeasurer
         entries={catalog.entries}
         onMeasure={state.freezeTextHeight}

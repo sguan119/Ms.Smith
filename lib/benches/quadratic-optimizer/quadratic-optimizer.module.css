@@ -17,6 +17,7 @@
 .header div {
   align-items: baseline;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -45,6 +46,19 @@
   text-transform: none;
 }
 
+.header .parameterPill {
+  background: #ffffff;
+  border: 1px solid #c7c0af;
+  border-radius: 999px;
+  color: #6f6a63;
+  display: none;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0;
+  padding: 3px 7px;
+  text-transform: none;
+}
+
 .header select,
 .controls select {
   background: #fffdf6;
@@ -62,14 +76,28 @@
   min-height: 0;
 }
 
-.main canvas {
-  background: #dce5d8;
-  border: 1px solid #b7c7bc;
+.trajectoryPanel {
+  background: #faf8f4;
+  border: 1px solid #cbd7e2;
   border-radius: 8px;
-  cursor: crosshair;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   height: 100%;
   min-height: 150px;
+  overflow: hidden;
+}
+
+.trajectoryPanel canvas {
+  cursor: crosshair;
+  height: 100%;
+  min-height: 0;
   width: 100%;
+}
+
+.trajectoryPanel > small {
+  color: #8b857c;
+  font-size: 8px;
+  padding: 3px 7px 5px;
 }
 
 .highlightedCanvas {
@@ -78,8 +106,8 @@
 
 .readout {
   display: grid;
-  gap: 6px;
-  grid-template-rows: repeat(3, 1fr);
+  gap: 5px;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
 }
 
 .readout section {
@@ -102,6 +130,21 @@
   font-size: 12px;
 }
 
+.multiplierValues {
+  display: flex !important;
+  gap: 5px;
+}
+
+.multiplierValues i {
+  color: #1b1917;
+  font-style: normal;
+}
+
+.multiplierValues i[data-danger="true"],
+.dangerValue {
+  color: #c25a1f !important;
+}
+
 .readout small {
   color: #65726b;
   font-size: 9px;
@@ -118,11 +161,32 @@
   color: #2d6b4d;
 }
 
+.lossSparkline {
+  gap: 2px;
+}
+
+.sparklinePlot {
+  background: #faf8f4;
+  display: block;
+  height: 28px;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.sparklineSegment {
+  background: #c25a1f;
+  border-radius: 999px;
+  height: 2px;
+  position: absolute;
+  transform-origin: 0 50%;
+}
+
 .controls {
   align-items: end;
   display: grid;
   gap: 8px;
-  grid-template-columns: 1.8fr repeat(5, minmax(72px, 1fr)) auto;
+  grid-template-columns: minmax(118px, 1.45fr) 108px minmax(78px, 1fr) auto;
 }
 
 .controls label {
@@ -131,10 +195,50 @@
   min-width: 0;
 }
 
-.controls input {
-  accent-color: #c45d43;
+.rangeShell {
+  --range-color: #c25a1f;
+  --range-progress: 50%;
+  height: 16px;
+  position: relative;
+}
+
+.rangeShell input[type="range"] {
+  appearance: none;
+  background:
+    linear-gradient(
+      to right,
+      var(--range-color) 0 var(--range-progress),
+      rgb(27 25 23 / 18%) var(--range-progress) 100%
+    );
+  border-radius: 999px;
+  height: 3px;
+  margin: 6px 0 0;
   min-width: 0;
   width: 100%;
+}
+
+.rangeShell input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  background: #ffffff;
+  border: 2px solid var(--range-color);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgb(27 25 23 / 22%);
+  height: 13px;
+  width: 13px;
+}
+
+.rangeShell input[type="range"]:disabled {
+  opacity: 0.42;
+}
+
+.thresholdTick {
+  background: #c25a1f;
+  height: 13px;
+  pointer-events: none;
+  position: absolute;
+  top: 1px;
+  transform: translateX(-1px);
+  width: 2px;
 }
 
 .etaControl {
@@ -151,20 +255,53 @@
   width: 15px;
 }
 
+.advancedControl {
+  display: none !important;
+}
+
 .actions {
   display: flex;
   gap: 4px;
 }
 
 .actions button {
-  background: #17352d;
-  border: 0;
   border-radius: 6px;
-  color: white;
   cursor: pointer;
-  font: inherit;
+  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
   font-size: 10px;
   padding: 7px 8px;
+}
+
+.actions .runButton {
+  background: #17352d;
+  border: 1px solid #17352d;
+  color: white;
+}
+
+.actions .secondaryButton {
+  background: transparent;
+  border: 1px solid #b7b1a7;
+  color: #6f6a63;
+}
+
+:global([data-stage-overlay="true"]) .header .parameterPill {
+  display: inline-flex;
+}
+
+:global([data-stage-overlay="true"]) .controls {
+  background: #f4f1eb;
+  border-top: 1px solid rgb(27 25 23 / 10%);
+  grid-template-columns: 1.6fr 118px 1.2fr repeat(4, minmax(72px, 1fr)) auto;
+  margin: 0 -14px -14px;
+  padding: 10px 14px 12px;
+}
+
+:global([data-stage-overlay="true"]) .advancedControl {
+  display: grid !important;
+}
+
+:global([data-stage-overlay="true"]) .rangeShell[data-control="eta"] {
+  --range-color: #2f5d8a !important;
 }
 
 @media (max-width: 720px) {
