@@ -9,26 +9,48 @@ type QueuedResponse = {
   interrupted: boolean;
 };
 
+export type FakeActorConnectFailure =
+  | "rt-secret"
+  | "microphone-permission";
+
+export type FakeActorSessionOptions = {
+  connectFailure?: FakeActorConnectFailure;
+};
+
 /**
  * Deterministic, local-only Actor transport for browser acceptance tests.
  * It deliberately has no fetch, WebRTC, microphone, or audio dependencies.
  */
 export class FakeActorSession {
   readonly networkCalls = 0;
+  readonly connectFailure: FakeActorConnectFailure | null;
   private readonly callbacks: ActorSessionCallbacks;
   private state: ActorConnectionState = "idle";
   private nextId = 1;
   private active: QueuedResponse | null = null;
   private closed = false;
 
-  constructor(callbacks: ActorSessionCallbacks) {
+  constructor(
+    callbacks: ActorSessionCallbacks,
+    options: FakeActorSessionOptions = {},
+  ) {
     this.callbacks = callbacks;
+    this.connectFailure = options.connectFailure ?? null;
   }
 
   async connect(): Promise<boolean> {
     if (this.closed) return false;
     this.setState("connecting");
     await Promise.resolve();
+    if (this.connectFailure) {
+      const reason =
+        this.connectFailure === "rt-secret"
+          ? "Voice unavailable: simulated /api/rt-secret returned HTTP 503; keyboard remains available"
+          : "Voice unavailable: microphone permission was denied; keyboard remains available";
+      this.callbacks.onFallback?.(reason);
+      this.setState("fallback");
+      return false;
+    }
     this.setState("connected");
     return true;
   }

@@ -488,6 +488,7 @@
   z-index: 82;
 }
 
+.fallbackNotice p,
 .directorFallback p {
   margin: 4px 0 0;
 }

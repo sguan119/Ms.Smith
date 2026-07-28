@@ -15,6 +15,8 @@
 | `01-first-use-simulated-fake-actor.png` | Fresh first-use simulation: home → explicit loading → normal classroom → prediction → experiment → local verdict → deterministic next step. Console errors: 0. This verifies the observable/product half of A3 without pretending to be an unfamiliar human. |
 | `02-live-director-fake-actor-fixed-path.png` | Real Director accepted semantic summaries, confirmed the safe-rate assertion, and selected a legal `tiny-but-slow` counterexample after that prediction. Fake Actor network calls: 0. |
 | `03-final-zero-realtime-state.png` | Final clean state: three predictions, one legal recipe, `Canyon after safe prediction: yes`, raw pointer absent, one active board, and the canyon verdict recorded locally with `directorCalls=0`. Console errors: 0. |
+| `../fallback-g1-g2/g1-rt-secret-zero-network.png` | G1 simulated `/api/rt-secret` 503 with no request, showed the honest text-Director notice, preserved board/bench/conversation, and completed the fixed path. Realtime 0; FakeActor 0; console errors 0. |
+| `../fallback-g1-g2/g2-microphone-denied-keyboard.png` | G2 simulated microphone permission denial with no media request, preserved the same class state, completed the keyboard path through verdict, and accepted a next-step message. Realtime 0; FakeActor 0; console errors 0. |
 
 The live round exposed one P0 orchestration defect: the model sometimes returned the directed `bench_preset` without the required `ch-canyon-wall` tool call. The Director prompt now makes the pairing explicit, and the server-side response contract deterministically completes that legal tool sequence when needed. Unit tests cover insertion and duplicate prevention. Per the cost-control instruction, no extra external model call was made after that repair; the completed browser state used the local deterministic challenge path.
 
@@ -31,8 +33,8 @@ The live round exposed one P0 orchestration defect: the model sometimes returned
 | D1–D5 | PASS | The real Director selected a legal misconception/preset pair; recipe ordering and persistence are covered in Chrome and tests. |
 | E1–E6 | PASS | Existing Chrome board/expand/highlight evidence and automated contracts. |
 | F1–F2 | PASS | Exact refresh restore plus post-refresh continuation already filed. |
-| G1 | DEFERRED TO GROUP O | The fake Director-failure half passes; the `/api/rt-secret` real-voice degradation half remains isolated in O. |
-| G2 | DEFERRED TO GROUP O | No-microphone full-path recording is grouped with the final voice confirmation by the governing UI checklist. |
+| G1 | PASS | Formal Chrome zero-network failure injection models `/api/rt-secret` HTTP 503 before any Actor transport is created. The honest text-Director notice is visible, `Channel continuity: preserved`, and the same class completes B1–B6. |
+| G2 | PASS | Formal Chrome microphone-permission denial keeps the keyboard composer active and the same board/bench/conversation state; the fixed path reaches its local verdict and accepts a next-step message. |
 | G3–G4 | PASS | Shared fake channel state and Director 503 continuation already filed. |
 | H1–H3 | PASS (non-voice) | Verbatim demo opening, shortcut exit, first validated actions, and Actor boundary already filed. |
 | I1 | PASS, NOT REPEATED | Prior retained run returned 200 from both required endpoints; this pass made no additional permission probe. |
@@ -61,8 +63,8 @@ The fake-Actor query was used only to verify runnable UI without transmitting a 
 
 ```text
 npm test
-  22 files passed
-  124/124 tests passed
+  23 files passed
+  127/127 tests passed
 
 npx tsc --noEmit
   PASS
@@ -84,7 +86,8 @@ npm run build
 ## Remaining actions
 
 1. Run and file A3/A4 with a real unfamiliar participant; A4 cannot be waived.
-2. Run group O once, last, with real Realtime voice.
+2. Run group O once, last, with real Realtime voice. G1/G2 are already closed
+   without paid Realtime; O contains only the real-voice experience checks.
 3. Produce and publish the final ≤2:00 video using the filed storyboard and group O voice shot.
 4. Entrant attests eligibility, creates/pushes the judge-accessible repository, completes the registration form, and submits Devpost.
 
