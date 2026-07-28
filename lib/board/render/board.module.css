@@ -517,7 +517,7 @@
   }
 
   .boardFrame {
-    height: auto !important;
+    height: calc(100vw * 600 / 864) !important;
   }
 
   .thumbnailStrip {

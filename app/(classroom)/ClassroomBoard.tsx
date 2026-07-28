@@ -127,6 +127,21 @@ function testDirector(request: Parameters<DirectorClient>[0]) {
       ],
     });
   }
+  if (/yanked .*straight up/i.test(latest)) {
+    return Promise.resolve({
+      beatId: "beat-transfer-incident",
+      toolCalls: [
+        {
+          callId: "test-yank-challenge",
+          name: "board_add",
+          arguments: { elementId: "ch-incident-repro" },
+        },
+      ],
+      conclusions: [
+        "A single upward yank tests catastrophic instability; bisection instead maps the boundary.",
+      ],
+    });
+  }
   return Promise.resolve({
     beatId: request.context.currentBeatId,
     toolCalls: [],
@@ -613,6 +628,22 @@ function AcceptanceHarness({
     }
     await manager.submitText("I narrowed the interval by bisection.");
   };
+  const emitYankStrategy = async () => {
+    const events: BenchEvent[] = [0.05, 1.2].map((eta, index) => ({
+      type: "drag-eta",
+      eta,
+      timestamp: index * 120,
+    }));
+    for (const summary of summarizeOptimizerEvents(events)) {
+      manager.addSemanticEvent({
+        type: summary.type,
+        message: summary.message,
+        timestamp: Date.now(),
+        data: JSON.parse(JSON.stringify(summary)) as never,
+      });
+    }
+    await manager.submitText("I yanked eta straight up.");
+  };
   const exerciseIllegalBoundary = () => {
     manager.executeTool("bench_preset", {
       benchId: "quadratic-optimizer",
@@ -743,6 +774,9 @@ function AcceptanceHarness({
         </button>
         <button onClick={() => run(emitSearchStrategy)} type="button">
           4 · Real summarizer sequence
+        </button>
+        <button onClick={() => run(emitYankStrategy)} type="button">
+          4b · η-yank strategy
         </button>
         <button
           onClick={() =>
@@ -925,6 +959,7 @@ function AcceptanceHarness({
               predictions: snapshot.predictions,
               recipes: snapshot.recipes,
               directorInputs: snapshot.directorInputs,
+              conversation: snapshot.conversation,
               fallback: snapshot.directorFallback,
               errors: snapshot.errors,
               executionHistory: snapshot.executionHistory,

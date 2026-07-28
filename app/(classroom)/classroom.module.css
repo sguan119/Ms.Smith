@@ -446,6 +446,11 @@
     overflow: visible;
   }
 
+  .classroom::before,
+  .classroom::after {
+    display: none;
+  }
+
   .classroom > header {
     min-height: 68px;
     padding-inline: 18px;
