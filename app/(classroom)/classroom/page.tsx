@@ -1,5 +1,6 @@
 import { ClassroomBoard } from "../ClassroomBoard";
 import styles from "../classroom.module.css";
+import type { FakeActorConnectFailure } from "@/lib/actor/fake-session";
 
 export default async function ClassroomPage({
   searchParams,
@@ -11,6 +12,12 @@ export default async function ClassroomPage({
     process.env.NODE_ENV !== "production" && params.test === "e2e";
   const liveDirectorTest =
     testTransport && params.director === "live";
+  const fakeActorConnectFailure: FakeActorConnectFailure | undefined =
+    testTransport && params.fallback === "rt-secret"
+      ? "rt-secret"
+      : testTransport && params.fallback === "microphone-permission"
+        ? "microphone-permission"
+        : undefined;
   return (
     <main className={styles.classroom}>
       <header>
@@ -21,6 +28,7 @@ export default async function ClassroomPage({
         <p>板 4 · 永不擦除</p>
       </header>
       <ClassroomBoard
+        fakeActorConnectFailure={fakeActorConnectFailure}
         liveDirectorTest={liveDirectorTest}
         mode="normal"
         testTransport={testTransport}

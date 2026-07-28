@@ -17,7 +17,10 @@ import {
   type ActorConnectionState,
   type CaptionUpdate,
 } from "@/lib/actor/session";
-import { FakeActorSession } from "@/lib/actor/fake-session";
+import {
+  FakeActorSession,
+  type FakeActorConnectFailure,
+} from "@/lib/actor/fake-session";
 import type { Bench, BenchEvent } from "@/lib/benches/contract";
 import { buildBoardCatalog } from "@/lib/board/catalog";
 import { BoardSurface } from "@/lib/board/render";
@@ -178,10 +181,12 @@ export function ClassroomBoard({
   mode = "normal",
   testTransport = false,
   liveDirectorTest = false,
+  fakeActorConnectFailure,
 }: {
   mode?: ClassroomMode;
   testTransport?: boolean;
   liveDirectorTest?: boolean;
+  fakeActorConnectFailure?: FakeActorConnectFailure;
 }) {
   const [restored, setRestored] = useState<ClassSnapshot | null | undefined>(
     undefined,
@@ -205,6 +210,7 @@ export function ClassroomBoard({
       restored={restored}
       testTransport={testTransport}
       liveDirectorTest={liveDirectorTest}
+      fakeActorConnectFailure={fakeActorConnectFailure}
     />
   );
 }
@@ -214,11 +220,13 @@ function ClassroomSession({
   mode,
   testTransport,
   liveDirectorTest,
+  fakeActorConnectFailure,
 }: {
   restored: ClassSnapshot | null;
   mode: ClassroomMode;
   testTransport: boolean;
   liveDirectorTest: boolean;
+  fakeActorConnectFailure?: FakeActorConnectFailure;
 }) {
   const catalog = useMemo(() => buildBoardCatalog(pack), []);
   const store = useMemo(
@@ -252,6 +260,9 @@ function ClassroomSession({
     useState<ActorConnectionState>("idle");
   const [voiceElapsed, setVoiceElapsed] = useState(0);
   const [liveCaption, setLiveCaption] = useState<CaptionUpdate | null>(null);
+  const [channelContinuity, setChannelContinuity] = useState<
+    "pending" | "preserved" | "changed"
+  >("pending");
   const fakeTransport = mode === "test" || testTransport;
   const audioRef = useRef<HTMLAudioElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
@@ -319,14 +330,16 @@ function ClassroomSession({
       };
     const actor =
       mode === "test" || testTransport
-        ? new FakeActorSession(callbacks)
+        ? new FakeActorSession(callbacks, {
+            connectFailure: fakeActorConnectFailure,
+          })
         : new ActorSession({ brief: pack.brief, callbacks });
     actorRef.current = actor;
     return () => {
       actorRef.current = null;
       actor.close();
     };
-  }, [manager, mode, testTransport]);
+  }, [fakeActorConnectFailure, manager, mode, testTransport]);
 
   useEffect(() => {
     if (voiceState !== "connected") {
@@ -436,6 +449,12 @@ function ClassroomSession({
   );
 
   const state = manager.getSnapshot();
+  const voiceFallbackDetail = [...state.executionHistory]
+    .reverse()
+    .find(
+      (entry) =>
+        entry.kind === "fallback" && entry.name === "voice-to-text",
+    )?.detail;
   const latestCaption = [...state.conversation]
     .reverse()
     .find((entry) => entry.role === "director" || entry.role === "actor");
@@ -471,8 +490,28 @@ function ClassroomSession({
   };
 
   const connectVoice = async () => {
+    const before = manager.getSnapshot();
+    const boardBefore = boardSnapshot(store.getState());
     const connected = await actorRef.current?.connect();
-    if (connected) manager.setChannel("voice");
+    if (connected) {
+      manager.setChannel("voice");
+      setChannelContinuity("pending");
+      return;
+    }
+    const after = manager.getSnapshot();
+    const conversationPrefixPreserved =
+      JSON.stringify(
+        after.conversation.slice(0, before.conversation.length),
+      ) === JSON.stringify(before.conversation);
+    setChannelContinuity(
+      JSON.stringify(boardSnapshot(store.getState())) ===
+        JSON.stringify(boardBefore) &&
+        JSON.stringify(after.declaredBenches) ===
+          JSON.stringify(before.declaredBenches) &&
+        conversationPrefixPreserved
+        ? "preserved"
+        : "changed",
+    );
   };
 
   return (
@@ -500,6 +539,7 @@ function ClassroomSession({
               ? actorRef.current
               : null
           }
+          channelContinuity={channelContinuity}
           manager={manager}
           fontCheckCount={fontCheckCount}
           onRecipeOpenChange={setRecipeOpen}
@@ -734,9 +774,18 @@ function ClassroomSession({
           </p>
         </div>
         {state.channel === "fallback" ? (
-          <div className={styles.fallbackNotice} role="status">
-            Voice was interrupted. Text continues with the same board, bench,
-            and conversation.
+          <div
+            className={styles.fallbackNotice}
+            data-testid="voice-fallback-notice"
+            role="status"
+          >
+            <strong>Voice unavailable — text Director active</strong>
+            <p>{voiceFallbackDetail ?? "The voice channel was interrupted."}</p>
+            <p>
+              Continuing this same class by keyboard through the text Director
+              (gpt-5.6 in live mode); board, bench, and conversation are
+              preserved.
+            </p>
           </div>
         ) : null}
         {state.directorFallback ? (
@@ -848,6 +897,7 @@ function AcceptanceHarness({
   manager,
   store,
   actor,
+  channelContinuity,
   fontCheckCount,
   persistenceKey,
   recipeOpen,
@@ -856,6 +906,7 @@ function AcceptanceHarness({
   manager: StageManager;
   store: StoreApi<BoardStore>;
   actor: FakeActorSession | null;
+  channelContinuity: "pending" | "preserved" | "changed";
   fontCheckCount: number | null;
   persistenceKey: string;
   recipeOpen: boolean;
@@ -1313,6 +1364,12 @@ function AcceptanceHarness({
         </button>
         <button data-testid="fake-actor-network" disabled type="button">
           Fake Actor network calls: {actor?.networkCalls ?? "not attached"}
+        </button>
+        <button data-testid="fallback-test-mode" disabled type="button">
+          Fallback test mode: {actor?.connectFailure ?? "none"}
+        </button>
+        <button data-testid="channel-continuity" disabled type="button">
+          Channel continuity: {channelContinuity}
         </button>
         <button data-testid="demo-opening-verbatim" disabled type="button">
           Demo opening verbatim: {demoOpeningVerbatim ? "yes" : "not applicable"}
