@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "browser": "User Chrome controlled through ChatGPT in Chrome (no Playwright)",
+  "actor": "FakeActorSession",
+  "realtimeNetworkCalls": 0,
+  "designChangeNote": "K-L acceptance fixes make loading perceivable, move degradation cards on-screen, preserve long mixed copy with wrapping/scrolling instead of truncation, darken small orange copy, and add visible keyboard focus plus explicit hit areas. These screenshots intentionally establish the first complete K-L baseline set; they do not silently replace an earlier complete set.",
+  "images": [
+    {
+      "id": "empty",
+      "file": "01-empty-state-1440x900.jpg",
+      "width": 1440,
+      "height": 900,
+      "sha256": "e6e807b0bccf2c893b06a4669acd4c72743bbf344000a4ffa893ac37dd868361"
+    },
+    {
+      "id": "loading",
+      "file": "02-loading-state-1440x900.jpg",
+      "width": 1440,
+      "height": 900,
+      "sha256": "d69a962da2286e8c215c07fae4d84f72823030df43e38afc4e58c97f8d9c6050"
+    },
+    {
+      "id": "default-board",
+      "file": "03-default-board-1440x900.jpg",
+      "width": 1440,
+      "height": 900,
+      "sha256": "c1469f040a839a834f567dcfbf19af9fc583b33495da2bd0f07a44d418f3f4f6"
+    },
+    {
+      "id": "highlight",
+      "file": "04-highlight-state-1440x900.jpg",
+      "width": 1440,
+      "height": 900,
+      "sha256": "a173c7cc141b16028f15dd44e2c83c798830e4ec1d055b65e2222b614e01438d"
+    },
+    {
+      "id": "expanded",
+      "file": "05-expanded-state-1440x900.jpg",
+      "width": 1440,
+      "height": 900,
+      "sha256": "463dce6499b06e36c4f987fdc30c3491359036ef53416c71a7e89f52ca435e05"
+    },
+    {
+      "id": "verdict-rail",
+      "file": "06-verdict-rail-1440x900.jpg",
+      "width": 1440,
+      "height": 900,
+      "sha256": "9afbfb16e3858a16ab94f9177c98d5cd96061a27e9a889f7d6fa1eb479e0715e"
+    },
+    {
+      "id": "drawer-open",
+      "file": "07-recipe-drawer-1440x900.jpg",
+      "width": 1440,
+      "height": 900,
+      "sha256": "d048c6c67521128e7c1ec1f83deb72369dbaeb7893c54b973480c8ed0e3f77f9"
+    },
+    {
+      "id": "degradation",
+      "file": "08-degradation-notice-1440x900.jpg",
+      "width": 1440,
+      "height": 900,
+      "sha256": "b78eb175b9f033bf54a35b7ba230baff8e228fc51c6893f48b9bdd97ae11cfad"
+    },
+    {
+      "id": "default-board-1280",
+      "file": "09-default-board-1280x800.jpg",
+      "width": 1280,
+      "height": 800,
+      "sha256": "0004bb7e97e0a7df7fd7306389867d182d5b27d49c4f8a7355bb25b59ff8a1d7"
+    }
+  ]
+}

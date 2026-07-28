@@ -14,7 +14,7 @@ export function HomeEntry() {
     setLoading(true);
     // Keep the loading state visible long enough to be honest and perceivable,
     // while the next route and lesson assets are warmed.
-    window.setTimeout(() => router.push("/classroom"), 180);
+    window.setTimeout(() => router.push("/classroom"), 650);
   };
 
   return (

@@ -91,6 +91,8 @@
   font-size: 18px;
   line-height: 1.5;
   margin: 8px 0 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .eyebrow {
@@ -142,7 +144,8 @@
   color: inherit;
   font-family: "IBM Plex Serif", Georgia, serif;
   font-size: 24px;
-  overflow: hidden;
+  overflow: auto;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
@@ -250,8 +253,11 @@
   font: inherit;
   font-size: 11px;
   line-height: 1.25;
+  min-height: 30px;
+  overflow-wrap: anywhere;
   padding: 7px 9px;
   text-align: left;
+  text-wrap: pretty;
 }
 
 .options button {
@@ -303,8 +309,10 @@
 }
 
 .challengeVerdict p {
-  max-height: 36px;
-  overflow: hidden;
+  max-height: 52px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .challengeVerdict button {
@@ -449,11 +457,18 @@
   cursor: pointer;
   font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
   font-size: 10px;
+  min-height: 28px;
+  min-width: 28px;
   padding: 6px 8px;
   position: absolute;
   right: 10px;
   top: 10px;
   z-index: 2;
+}
+
+.boardShell :is(button, input, select, [tabindex]):focus-visible {
+  outline: 3px solid #a04a1a;
+  outline-offset: 3px;
 }
 
 .figureVisual,
@@ -486,10 +501,10 @@
 }
 
 .figureCaption p {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 7;
+  max-height: 10.5em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .contourField,
