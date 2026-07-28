@@ -33,6 +33,11 @@ import type {
 } from "./types";
 
 export type ToolSource = "director" | "actor";
+
+export const DEMO_OPENING_LINE =
+  "Hi there! Since this is a hackathon demo and time is limited, let's start straight from the bench and see how the learning rate changes the training trajectory. You can interrupt me at any time; and if you'd rather learn from the beginning, I'll start from the top of the course right away.";
+export const NORMAL_OPENING_LINE =
+  "今天的目标：先在圆碗上找到一个能明显收敛的学习率，再比较同一个 η 到峡谷里为什么会震荡。";
 export type DirectorClient = (
   request: DirectorRoundRequest,
 ) => Promise<DirectorResponse>;
@@ -149,8 +154,7 @@ export class StageManager {
 
   startDemoOpening(): boolean {
     if (this.mode !== "demo" || this.state.demoOpeningDelivered) return false;
-    const opening =
-      "Hi there! Since this is a hackathon demo and time is limited, let's start straight from the bench and see how the learning rate changes the training trajectory. You can interrupt me at any time; and if you'd rather learn from the beginning, I'll start from the top of the course right away.";
+    const opening = DEMO_OPENING_LINE;
     const timestamp = this.now();
     this.state = {
       ...this.state,
@@ -167,6 +171,39 @@ export class StageManager {
       source: "director",
       status: "recorded",
       detail: "Pre-cached first Director round entered Stage Manager validation.",
+    });
+    const boardResult = this.executeTool(
+      "board_add",
+      { elementId: "quadratic-optimizer" },
+      "director",
+    );
+    const presetResult = this.executeTool(
+      "bench_preset",
+      { benchId: "quadratic-optimizer", presetId: "round-bowl" },
+      "director",
+    );
+    this.changed();
+    return boardResult.ok && presetResult.ok;
+  }
+
+  startNormalOpening(): boolean {
+    if (this.mode !== "normal" || this.state.conversation.length > 0) {
+      return false;
+    }
+    const timestamp = this.now();
+    this.state = {
+      ...this.state,
+      conversation: [
+        ...this.state.conversation,
+        { role: "actor", text: NORMAL_OPENING_LINE, timestamp },
+      ],
+    };
+    this.recordExecution({
+      kind: "opening",
+      name: "normal-opening",
+      source: "director",
+      status: "recorded",
+      detail: `Introduced the objectives for ${this.pack.plan[0].id}.`,
     });
     const boardResult = this.executeTool(
       "board_add",
@@ -257,6 +294,28 @@ export class StageManager {
       this.logError(`invalid challenge prediction: ${challengeId}/${optionIndex}`);
       return false;
     }
+    const boardedChallenge = this.boardStore
+      .getState()
+      .boards.flatMap((board) => board.elements)
+      .find(
+        (element) =>
+          element.type === "challenge" && element.elementId === challengeId,
+    );
+    if (
+      boardedChallenge?.type === "challenge" &&
+      (boardedChallenge.verdictResult === "pass" ||
+        (boardedChallenge.attemptsUsed ?? 0) >= 3)
+    ) {
+      this.recordExecution({
+        kind: "prediction",
+        name: challengeId,
+        source: "student",
+        status: "rejected",
+        detail: "challenge submissions are closed",
+      });
+      this.changed();
+      return false;
+    }
     this.boardStore
       .getState()
       .setChallengePrediction(challengeId, optionIndex);
@@ -304,6 +363,28 @@ export class StageManager {
       this.logError(`unknown challenge: ${challengeId}`);
       return null;
     }
+    const boardedChallenge = this.boardStore
+      .getState()
+      .boards.flatMap((board) => board.elements)
+      .find(
+        (element) =>
+          element.type === "challenge" && element.elementId === challengeId,
+    );
+    if (
+      boardedChallenge?.type === "challenge" &&
+      (boardedChallenge.verdictResult === "pass" ||
+        (boardedChallenge.attemptsUsed ?? 0) >= 3)
+    ) {
+      this.recordExecution({
+        kind: "verdict",
+        name: challengeId,
+        source: "stage-manager",
+        status: "rejected",
+        detail: "challenge submissions are closed; directorCalls=0",
+      });
+      this.changed();
+      return null;
+    }
     const bench = this.benches.get(challenge.benchId);
     const benchRef = this.pack.benches.find(
       (item) => item.id === challenge.benchId,
@@ -347,7 +428,8 @@ export class StageManager {
         ): element is Extract<typeof element, { type: "challenge" }> =>
           element.type === "challenge" &&
           element.benchId === benchId &&
-          element.selectedOption !== undefined,
+          element.selectedOption !== undefined &&
+          element.verdictResult === undefined,
       );
     const evaluated: string[] = [];
     for (const challenge of visibleSelected) {
@@ -704,8 +786,25 @@ export class StageManager {
     switch (name as DirectorToolName) {
       case "board_add": {
         const elementId = args.elementId as string;
-        if (!this.catalog.entries.has(elementId)) {
+        const entry = this.catalog.entries.get(elementId);
+        if (!entry) {
           this.logError(`unknown element reference: ${elementId}`);
+          return { ok: false };
+        }
+        if (
+          entry.type === "challenge" &&
+          board.boards.some((item) =>
+            item.elements.some((element) => element.elementId === elementId),
+          )
+        ) {
+          this.recordExecution({
+            kind: "tool",
+            name,
+            source,
+            status: "rejected",
+            detail: `challenge already boarded: ${elementId}`,
+          });
+          this.changed();
           return { ok: false };
         }
         const before = board.appendLog.length;
@@ -714,14 +813,27 @@ export class StageManager {
         trace();
         return { ok: true };
       }
-      case "board_highlight":
+      case "board_highlight": {
         if (!this.catalog.entries.has(args.elementId as string)) {
           this.logError(`unknown highlight reference: ${args.elementId}`);
           return { ok: false };
         }
         board.boardHighlight(args.elementId as string, args.part as string | undefined);
+        const result = this.boardStore.getState().logs.at(-1);
+        if (result?.command === "board_highlight" && result.status === "discarded") {
+          this.recordExecution({
+            kind: "tool",
+            name,
+            source,
+            status: "rejected",
+            detail: result.detail,
+          });
+          this.changed();
+          return { ok: false };
+        }
         trace();
         return { ok: true };
+      }
       case "board_clear_highlight":
         board.boardClearHighlight();
         trace();
@@ -737,10 +849,23 @@ export class StageManager {
         trace();
         return { ok: true };
       }
-      case "expand":
+      case "expand": {
         board.expand(args.elementId as string);
+        const result = this.boardStore.getState().logs.at(-1);
+        if (result?.command === "expand" && result.status === "discarded") {
+          this.recordExecution({
+            kind: "tool",
+            name,
+            source,
+            status: "rejected",
+            detail: result.detail,
+          });
+          this.changed();
+          return { ok: false };
+        }
         trace();
         return { ok: true };
+      }
       case "collapse":
         board.collapse(args.elementId as string | undefined);
         trace();

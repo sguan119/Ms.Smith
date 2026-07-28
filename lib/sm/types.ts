@@ -35,6 +35,7 @@ export const executionRecordSchema = z
       "director-input",
       "fallback",
       "demo",
+      "opening",
     ]),
     name: z.string().min(1),
     source: z.enum(["director", "actor", "student", "stage-manager"]),

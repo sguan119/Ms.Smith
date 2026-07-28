@@ -94,7 +94,8 @@ describe("board semantic store", () => {
       type: "board_highlight",
       elementId: "kp-three-goals",
     });
-    expect(state.highlight).toEqual({ elementId: "kp-three-goals" });
+    expect(state.highlight).toMatchObject({ elementId: "kp-three-goals" });
+    expect(state.highlight?.instanceId).toMatch(/^kp-three-goals@/);
     expect(state.viewedBoardIndex).toBe(0);
   });
 

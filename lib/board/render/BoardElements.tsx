@@ -62,12 +62,21 @@ function Card({
   );
 }
 
+function isElementHighlighted(
+  highlight: ElementProps["highlight"],
+  element: BoardElement,
+) {
+  return highlight?.instanceId
+    ? highlight.instanceId === element.instanceId
+    : highlight?.elementId === element.elementId;
+}
+
 export function NoteCard({
   element,
   highlight,
 }: ElementProps & { element: Extract<BoardElement, { type: "note" }> }) {
   return (
-    <Card kind="note" highlighted={highlight?.elementId === element.elementId}>
+    <Card kind="note" highlighted={isElementHighlighted(highlight, element)}>
       <span className={styles.eyebrow}>Key point · {element.elementId}</span>
       <p>{element.text}</p>
     </Card>
@@ -81,7 +90,7 @@ export function TakeawayCard({
   return (
     <Card
       kind="takeaway"
-      highlighted={highlight?.elementId === element.elementId}
+      highlighted={isElementHighlighted(highlight, element)}
     >
       <span className={styles.eyebrow}>Takeaway · {element.elementId}</span>
       <p>{element.text}</p>
@@ -132,7 +141,7 @@ export function FormulaCard({
   return (
     <Card
       kind="formula"
-      highlighted={highlight?.elementId === element.elementId}
+      highlighted={isElementHighlighted(highlight, element)}
     >
       <FormulaBody
         latex={element.latex}
@@ -150,6 +159,7 @@ function ChallengeBody({
   verdict,
   selection,
   result,
+  attemptsUsed = 0,
   onSelect,
   onCheck,
 }: Pick<
@@ -159,9 +169,13 @@ function ChallengeBody({
   challengeId?: string;
   selection?: number;
   result?: "pass" | "fail";
+  attemptsUsed?: number;
   onSelect?: (optionIndex: number) => void;
   onCheck?: () => void;
 }) {
+  const answerStatus =
+    selection === undefined ? "awaiting answer" : "answered";
+
   return (
     <>
       <section
@@ -176,24 +190,28 @@ function ChallengeBody({
             ) : null}
           </div>
           <div className={styles.challengeMeta}>
-            <span className={styles.challengeStatus}>
-              {selection === undefined ? "awaiting answer" : "answered"}
-            </span>
+             <span className={styles.challengeStatus}>
+               {attemptsUsed >= 3
+                 ? "attempts exhausted"
+                 : result === "pass"
+                   ? "completed"
+                   : answerStatus}
+             </span>
             <div
-              aria-label={`${selection === undefined ? 3 : 2} attempts left`}
+              aria-label={`${Math.max(0, 3 - attemptsUsed)} attempts left`}
               className={styles.attempts}
             >
               {[0, 1, 2].map((attempt) => (
                 <i
                   className={
-                    selection !== undefined && attempt === 0
+                    attempt < attemptsUsed
                       ? styles.attemptUsed
                       : ""
                   }
                   key={attempt}
                 />
               ))}
-              <span>{selection === undefined ? 3 : 2} attempts left</span>
+              <span>{Math.max(0, 3 - attemptsUsed)} attempts left</span>
             </div>
           </div>
         </div>
@@ -203,6 +221,7 @@ function ChallengeBody({
             <button
               aria-pressed={selection === index}
               className={selection === index ? styles.selectedOption : ""}
+              disabled={attemptsUsed >= 3 || result === "pass"}
               key={option.text}
               onClick={() => onSelect?.(index)}
               type="button"
@@ -234,7 +253,9 @@ function ChallengeBody({
           </p>
         </div>
         <button
-          disabled={selection === undefined}
+          disabled={
+            selection === undefined || attemptsUsed >= 3 || result === "pass"
+          }
           onClick={onCheck}
           type="button"
         >
@@ -254,7 +275,7 @@ export function ChallengeCard({
   return (
     <Card
       kind="challenge"
-      highlighted={highlight?.elementId === element.elementId}
+      highlighted={isElementHighlighted(highlight, element)}
     >
       <ChallengeBody
         challengeId={element.elementId}
@@ -263,6 +284,7 @@ export function ChallengeCard({
         task={element.task}
         verdict={element.verdict}
         result={element.verdictResult}
+        attemptsUsed={element.attemptsUsed}
         onCheck={() => onChallengeVerdict?.(element.elementId)}
         onSelect={(index) =>
           onChallengePrediction?.(element.elementId, index)
@@ -517,6 +539,7 @@ export function BoardElementView({
   onCollapse: () => void;
   onExpand: () => void;
 }) {
+  const elementHighlighted = isElementHighlighted(highlight, element);
   switch (element.type) {
     case "note":
       return <NoteCard element={element} highlight={highlight} />;
@@ -539,12 +562,8 @@ export function BoardElementView({
         <ExpandablePortal
           element={element}
           expanded={expanded}
-          highlighted={highlight?.elementId === element.elementId}
-          highlightedPart={
-            highlight?.elementId === element.elementId
-              ? highlight.part
-              : undefined
-          }
+          highlighted={elementHighlighted}
+          highlightedPart={elementHighlighted ? highlight?.part : undefined}
           visible={visible}
           onCollapse={onCollapse}
           onExpand={onExpand}

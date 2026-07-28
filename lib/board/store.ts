@@ -130,6 +130,16 @@ function activeElement(
   );
 }
 
+function viewedElement(
+  state: BoardState,
+  elementId: string,
+): (BoardElement & { placement: { board: number } }) | undefined {
+  return state.boards[state.viewedBoardIndex]?.elements.find(
+    (element) =>
+      element.elementId === elementId || element.instanceId === elementId,
+  );
+}
+
 export function reduceBoard(
   state: BoardState,
   action: BoardAction,
@@ -153,7 +163,11 @@ export function reduceBoard(
           changed = true;
           return {
             ...entry,
-            element: { ...entry.element, selectedOption: action.optionIndex },
+            element: {
+              ...entry.element,
+              selectedOption: action.optionIndex,
+              verdictResult: undefined,
+            },
           };
         }
         if (
@@ -163,7 +177,11 @@ export function reduceBoard(
           changed = true;
           return {
             ...entry,
-            element: { ...entry.element, verdictResult: action.result },
+            element: {
+              ...entry.element,
+              verdictResult: action.result,
+              attemptsUsed: Math.min(3, (entry.element.attemptsUsed ?? 0) + 1),
+            },
           };
         }
         if (
@@ -225,13 +243,26 @@ export function reduceBoard(
         { kind: "element", sequence: state.nextSequence, element },
       ];
       const next = withDerivedBoards(state, appendLog);
+      const highlight =
+        state.highlight &&
+        activeElement(
+          next,
+          state.highlight.instanceId ?? state.highlight.elementId,
+        )
+          ? state.highlight
+          : null;
+      const discardedHighlight =
+        state.highlight && !highlight
+          ? `; discarded historical highlight ${state.highlight.elementId}`
+          : "";
       return {
         ...next,
+        highlight,
         ...appendLogEntry(
           state,
           "board_add",
           "applied",
-          `added ${action.elementId}`,
+          `added ${action.elementId}${discardedHighlight}`,
         ),
       };
     }
@@ -269,7 +300,9 @@ export function reduceBoard(
       return {
         ...next,
         highlight:
-          state.highlight?.elementId === tail.element.elementId
+          state.highlight?.instanceId === tail.element.instanceId ||
+          (!state.highlight?.instanceId &&
+            state.highlight?.elementId === tail.element.elementId)
             ? null
             : state.highlight,
         expandedElementId:
@@ -285,7 +318,8 @@ export function reduceBoard(
       };
     }
     case "board_highlight": {
-      if (!activeElement(state, action.elementId)) {
+      const element = activeElement(state, action.elementId);
+      if (!element) {
         return {
           ...state,
           ...appendLogEntry(
@@ -300,6 +334,7 @@ export function reduceBoard(
         ...state,
         highlight: {
           elementId: action.elementId,
+          instanceId: element.instanceId,
           ...(action.part ? { part: action.part } : {}),
         },
         ...appendLogEntry(
@@ -322,7 +357,7 @@ export function reduceBoard(
         ),
       };
     case "expand": {
-      const element = activeElement(state, action.elementId);
+      const element = viewedElement(state, action.elementId);
       if (!element || !("expandable" in element) || !element.expandable) {
         return {
           ...state,

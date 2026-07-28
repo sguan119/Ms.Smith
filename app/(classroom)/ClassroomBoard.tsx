@@ -34,6 +34,7 @@ import {
   type ClassSnapshot,
 } from "@/lib/sm/persistence";
 import {
+  DEMO_OPENING_LINE,
   StageManager,
   type DirectorClient,
 } from "@/lib/sm/stage-manager";
@@ -83,6 +84,12 @@ const liveDirector: DirectorClient = async (request) => {
 };
 
 type ClassroomMode = "normal" | "demo" | "test";
+
+function classStorageKey(mode: ClassroomMode, testTransport: boolean) {
+  return mode === "normal" && !testTransport
+    ? CLASS_SNAPSHOT_KEY
+    : `${CLASS_SNAPSHOT_KEY}:${mode}${testTransport ? ":test" : ""}`;
+}
 
 function testDirector(request: Parameters<DirectorClient>[0]) {
   const testWindow = window as typeof window & {
@@ -142,6 +149,24 @@ function testDirector(request: Parameters<DirectorClient>[0]) {
       ],
     });
   }
+  if (/why did eta|what happened to eta/i.test(latest)) {
+    return Promise.resolve({
+      beatId: request.context.currentBeatId,
+      toolCalls: [],
+      conclusions: [
+        "You interrupted the η run: it had crossed the stability boundary, so the trajectory was oscillating instead of settling.",
+      ],
+    });
+  }
+  if (/weather|pizza|电影|周末/i.test(latest)) {
+    return Promise.resolve({
+      beatId: request.context.currentBeatId,
+      toolCalls: [],
+      conclusions: [
+        "That is off topic for this class, so let's return to the learning-rate experiment without changing the board.",
+      ],
+    });
+  }
   return Promise.resolve({
     beatId: request.context.currentBeatId,
     toolCalls: [],
@@ -149,17 +174,22 @@ function testDirector(request: Parameters<DirectorClient>[0]) {
   });
 }
 
-export function ClassroomBoard({ mode = "normal" }: { mode?: ClassroomMode }) {
+export function ClassroomBoard({
+  mode = "normal",
+  testTransport = false,
+}: {
+  mode?: ClassroomMode;
+  testTransport?: boolean;
+}) {
   const [restored, setRestored] = useState<ClassSnapshot | null | undefined>(
     undefined,
   );
   useEffect(() => {
-    const storageKey =
-      mode === "normal" ? CLASS_SNAPSHOT_KEY : `${CLASS_SNAPSHOT_KEY}:${mode}`;
+    const storageKey = classStorageKey(mode, testTransport);
     setRestored(
       parseClassSnapshot(window.localStorage.getItem(storageKey)),
     );
-  }, [mode]);
+  }, [mode, testTransport]);
   if (restored === undefined) {
     return (
       <section className={styles.restoreShell} aria-live="polite">
@@ -167,15 +197,23 @@ export function ClassroomBoard({ mode = "normal" }: { mode?: ClassroomMode }) {
       </section>
     );
   }
-  return <ClassroomSession mode={mode} restored={restored} />;
+  return (
+    <ClassroomSession
+      mode={mode}
+      restored={restored}
+      testTransport={testTransport}
+    />
+  );
 }
 
 function ClassroomSession({
   restored,
   mode,
+  testTransport,
 }: {
   restored: ClassSnapshot | null;
   mode: ClassroomMode;
+  testTransport: boolean;
 }) {
   const catalog = useMemo(() => buildBoardCatalog(pack), []);
   const store = useMemo(
@@ -189,12 +227,12 @@ function ClassroomSession({
         pack,
         catalog,
         boardStore: store,
-        callDirector: mode === "test" ? testDirector : liveDirector,
+        callDirector: mode === "test" || testTransport ? testDirector : liveDirector,
         restored: restored?.stageManager,
         mode,
         injectConclusion: (text) => actorRef.current?.injectConclusion(text),
       }),
-    [catalog, mode, restored, store],
+    [catalog, mode, restored, store, testTransport],
   );
   const [, setRevision] = useState(0);
   const [fontCheckCount, setFontCheckCount] = useState<number | null>(null);
@@ -204,6 +242,7 @@ function ClassroomSession({
     useState<ActorConnectionState>("idle");
   const [voiceElapsed, setVoiceElapsed] = useState(0);
   const [liveCaption, setLiveCaption] = useState<CaptionUpdate | null>(null);
+  const fakeTransport = mode === "test" || testTransport;
   const audioRef = useRef<HTMLAudioElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
 
@@ -269,7 +308,7 @@ function ClassroomSession({
         onFallback: (reason) => manager.degradeToText(reason),
       };
     const actor =
-      mode === "test"
+      mode === "test" || testTransport
         ? new FakeActorSession(callbacks)
         : new ActorSession({ brief: pack.brief, callbacks });
     actorRef.current = actor;
@@ -277,7 +316,7 @@ function ClassroomSession({
       actorRef.current = null;
       actor.close();
     };
-  }, [manager, mode]);
+  }, [manager, mode, testTransport]);
 
   useEffect(() => {
     if (voiceState !== "connected") {
@@ -292,12 +331,15 @@ function ClassroomSession({
   }, [voiceState]);
 
   useEffect(() => {
-    if (mode === "demo") manager.startDemoOpening();
-  }, [manager, mode]);
+    if (mode === "demo") {
+      manager.startDemoOpening();
+    } else if (mode === "normal" && testTransport) {
+      manager.startNormalOpening();
+    }
+  }, [manager, mode, testTransport]);
 
   useEffect(() => {
-    const storageKey =
-      mode === "normal" ? CLASS_SNAPSHOT_KEY : `${CLASS_SNAPSHOT_KEY}:${mode}`;
+    const storageKey = classStorageKey(mode, testTransport);
     const persistence = createThrottledPersistence((serialized) =>
       window.localStorage.setItem(storageKey, serialized),
     );
@@ -315,7 +357,7 @@ function ClassroomSession({
       unsubscribeManager();
       persistence.dispose();
     };
-  }, [manager, mode, store]);
+  }, [manager, mode, store, testTransport]);
 
   useEffect(() => {
     (
@@ -435,20 +477,13 @@ function ClassroomSession({
           onChallengePrediction={(challengeId, optionIndex) =>
             manager.recordChallengePrediction(challengeId, optionIndex)
           }
-          onChallengeVerdict={(challengeId) => {
-            const verdict = manager.evaluateChallenge(challengeId);
-            if (verdict) {
-              void manager.handleTrigger({
-                type: "challenge-verdict",
-                challengeId,
-                verdict,
-              });
-            }
-          }}
+          onChallengeVerdict={(challengeId) =>
+            manager.evaluateChallenge(challengeId)
+          }
         />
       </div>
 
-      {mode === "test" ? (
+      {mode === "test" || testTransport ? (
         <AcceptanceHarness
           actor={
             actorRef.current instanceof FakeActorSession
@@ -458,6 +493,7 @@ function ClassroomSession({
           manager={manager}
           fontCheckCount={fontCheckCount}
           onRecipeOpenChange={setRecipeOpen}
+          persistenceKey={classStorageKey(mode, testTransport)}
           recipeOpen={recipeOpen}
           store={store}
         />
@@ -558,7 +594,9 @@ function ClassroomSession({
         <div className={styles.conversationHeader}>
           <div>
             <span>
-              {state.channel === "voice" && voiceState === "connected"
+              {fakeTransport && state.channel !== "voice"
+                ? "FakeActor · 文字频道"
+                : state.channel === "voice" && voiceState === "connected"
                 ? "语音 + 键盘"
                 : state.channel === "fallback"
                   ? "文字模式"
@@ -567,7 +605,11 @@ function ClassroomSession({
             <strong>{state.currentBeatId.replace("beat-", "")}</strong>
           </div>
           <div className={styles.headerActions}>
-            {state.channel === "fallback" ? (
+            {fakeTransport && state.channel !== "voice" ? (
+              <span className={styles.degradedPill}>
+                Fake Actor · text only · Realtime off
+              </span>
+            ) : state.channel === "fallback" ? (
               <span className={styles.degradedPill}>
                 text only · same class state
               </span>
@@ -797,6 +839,7 @@ function AcceptanceHarness({
   store,
   actor,
   fontCheckCount,
+  persistenceKey,
   recipeOpen,
   onRecipeOpenChange,
 }: {
@@ -804,6 +847,7 @@ function AcceptanceHarness({
   store: StoreApi<BoardStore>;
   actor: FakeActorSession | null;
   fontCheckCount: number | null;
+  persistenceKey: string;
   recipeOpen: boolean;
   onRecipeOpenChange: (open: boolean) => void;
 }) {
@@ -836,12 +880,22 @@ function AcceptanceHarness({
     );
   };
   const seedFixedPath = () => {
-    manager.executeTool("board_add", { elementId: "quadratic-optimizer" });
+    const existingIds = new Set(
+      store
+        .getState()
+        .boards.flatMap((item) => item.elements)
+        .map((element) => element.elementId),
+    );
+    if (!existingIds.has("quadratic-optimizer")) {
+      manager.executeTool("board_add", { elementId: "quadratic-optimizer" });
+    }
     manager.executeTool("bench_preset", {
       benchId: "quadratic-optimizer",
       presetId: "knife-edge",
     });
-    manager.executeTool("board_add", { elementId: "ch-find-max-eta" });
+    if (!existingIds.has("ch-find-max-eta")) {
+      manager.executeTool("board_add", { elementId: "ch-find-max-eta" });
+    }
   };
   const emitSearchStrategy = async () => {
     const eta = [0.5, 1.1, 0.7, 0.95, 0.82, 0.9, 0.86, 0.88];
@@ -937,6 +991,36 @@ function AcceptanceHarness({
         JSON.stringify(entry.rects) ===
         JSON.stringify(layoutEvidence.at(-3)?.rects),
     );
+  const demoOpeningVerbatim =
+    snapshot.conversation[0]?.text === DEMO_OPENING_LINE;
+  const latestExecution = snapshot.executionHistory.at(-1);
+  const challengeEvidence = board.boards
+    .flatMap((item) => item.elements)
+    .filter((element) => element.type === "challenge")
+    .map(
+      (element) =>
+        `${element.elementId}:${element.attemptsUsed ?? 0}:${element.verdictResult ?? "pending"}`,
+    )
+    .join(",");
+  const safePrediction = snapshot.predictions.find(
+    (prediction) => prediction.misconceptionId === "m-small-always-safe",
+  );
+  const canyonRecipe = snapshot.recipes.find(
+    (recipe) => recipe.misconceptionId === "m-small-always-safe",
+  );
+  const recipeIds = new Set(
+    pack.benches.flatMap((bench) => bench.presets.map((preset) => preset.id)),
+  );
+  const misconceptionIds = new Set(
+    pack.misconceptions.map((misconception) => misconception.id),
+  );
+  const recipesLegal = snapshot.recipes.every(
+    (recipe) =>
+      typeof recipe.presetId === "string" &&
+      recipeIds.has(recipe.presetId) &&
+      misconceptionIds.has(recipe.misconceptionId),
+  );
+  const highlightedCount = board.highlight ? 1 : 0;
 
   return (
     <aside
@@ -952,7 +1036,7 @@ function AcceptanceHarness({
         padding: 10,
         position: "fixed",
         right: 10,
-        width: "min(680px, calc(100vw - 20px))",
+        width: "min(520px, calc(100vw - 20px))",
         zIndex: 90,
       }}
     >
@@ -975,7 +1059,7 @@ function AcceptanceHarness({
       >
         <button
           onClick={() => {
-            window.localStorage.removeItem(`${CLASS_SNAPSHOT_KEY}:test`);
+            window.localStorage.removeItem(persistenceKey);
             window.location.reload();
           }}
           type="button"
@@ -1000,7 +1084,6 @@ function AcceptanceHarness({
                 benchId: "quadratic-optimizer",
                 patch: { eta: 1.1 },
               });
-              manager.evaluateChallenge("ch-find-max-eta");
             })
           }
           type="button"
@@ -1075,10 +1158,16 @@ function AcceptanceHarness({
         </button>
         <button
           onClick={() =>
-            run(() => actor?.emitTool("bench_preset", {
-              benchId: "quadratic-optimizer",
-              presetId: "round-bowl",
-            }))
+            run(() =>
+              manager.executeTool(
+                "bench_preset",
+                {
+                  benchId: "quadratic-optimizer",
+                  presetId: "round-bowl",
+                },
+                "actor",
+              ),
+            )
           }
           type="button"
         >
@@ -1091,6 +1180,28 @@ function AcceptanceHarness({
           Fake interruption
         </button>
         <button
+          onClick={() =>
+            run(() =>
+              manager.submitText(
+                "Why did eta cross the boundary in the run I interrupted?",
+              ),
+            )
+          }
+          type="button"
+        >
+          On-topic interruption
+        </button>
+        <button
+          onClick={() =>
+            run(() =>
+              manager.submitText("What will the weather be, and should I order pizza?"),
+            )
+          }
+          type="button"
+        >
+          Off-topic interruption
+        </button>
+        <button
           onClick={() => run(() => store.getState().boardBreak())}
           type="button"
         >
@@ -1099,6 +1210,12 @@ function AcceptanceHarness({
         <button
           onClick={() =>
             run(() => {
+              const existingIds = new Set(
+                store
+                  .getState()
+                  .boards.flatMap((item) => item.elements)
+                  .map((element) => element.elementId),
+              );
               for (const id of [
                 "gd-update",
                 "eigen-update",
@@ -1107,7 +1224,10 @@ function AcceptanceHarness({
                 "condition-number",
                 "fig-condition-number",
               ]) {
-                manager.executeTool("board_add", { elementId: id });
+                if (!existingIds.has(id)) {
+                  manager.executeTool("board_add", { elementId: id });
+                  existingIds.add(id);
+                }
               }
             })
           }
@@ -1180,6 +1300,52 @@ function AcceptanceHarness({
         <button data-testid="layout-invariant" disabled type="button">
           Layout byte-identical:{" "}
           {layoutEvidence.length < 3 ? "pending" : layoutPass ? "yes" : "no"}
+        </button>
+        <button data-testid="fake-actor-network" disabled type="button">
+          Fake Actor network calls: {actor?.networkCalls ?? "not attached"}
+        </button>
+        <button data-testid="demo-opening-verbatim" disabled type="button">
+          Demo opening verbatim: {demoOpeningVerbatim ? "yes" : "not applicable"}
+        </button>
+        <button data-testid="walkthrough-state" disabled type="button">
+          Walkthrough state: boards {board.boards.length}; active{" "}
+          {board.activeBoardIndex + 1}; viewed {board.viewedBoardIndex + 1};
+          recipes {snapshot.recipes.length}; predictions{" "}
+          {snapshot.predictions.length}; Director inputs{" "}
+          {snapshot.directorInputs.length}; errors {snapshot.errors.length}
+        </button>
+        <button data-testid="latest-execution" disabled type="button">
+          Last execution:{" "}
+          {latestExecution
+            ? `${latestExecution.kind}/${latestExecution.name}/${latestExecution.status}/${latestExecution.detail}`
+            : "none"}
+        </button>
+        <button data-testid="challenge-evidence" disabled type="button">
+          Challenge attempts: {challengeEvidence || "none"}
+        </button>
+        <button data-testid="conversation-evidence" disabled type="button">
+          Conversation tail:{" "}
+          {snapshot.conversation
+            .slice(-2)
+            .map((message) => `${message.role}:${message.text}`)
+            .join(" | ") || "none"}
+        </button>
+        <button data-testid="causal-order" disabled type="button">
+          Canyon after safe prediction:{" "}
+          {safePrediction && canyonRecipe
+            ? canyonRecipe.timestamp > safePrediction.timestamp
+              ? "yes"
+              : "no"
+            : "pending"}
+        </button>
+        <button data-testid="invariant-summary" disabled type="button">
+          Invariants: recipes {recipesLegal ? "legal" : "illegal"}; raw pointer{" "}
+          {snapshot.directorInputs.some(
+            (input) => input.containsRawPointerEvents,
+          )
+            ? "present"
+            : "absent"}
+          ; highlight count {highlightedCount}; active boards 1
         </button>
       </div>
       <details open>

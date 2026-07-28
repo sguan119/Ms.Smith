@@ -9,6 +9,8 @@ export default async function Home({
 }) {
   const params = await searchParams;
   if ("demo" in params) {
+    const testTransport =
+      process.env.NODE_ENV !== "production" && params.test === "e2e";
     return (
       <main className={classroomStyles.classroom}>
         <header>
@@ -16,9 +18,13 @@ export default async function Home({
             <span>Concept Lab · Demo</span>
             <h1>Optimization Canyon</h1>
           </div>
-          <p>Live, validated classroom orchestration</p>
+          <p>
+            {testTransport
+              ? "Fake Actor · text-only acceptance · Realtime off"
+              : "Live, validated classroom orchestration"}
+          </p>
         </header>
-        <ClassroomBoard mode="demo" />
+        <ClassroomBoard mode="demo" testTransport={testTransport} />
       </main>
     );
   }

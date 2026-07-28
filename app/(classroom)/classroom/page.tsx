@@ -7,7 +7,7 @@ export default async function ClassroomPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
-  const testMode =
+  const testTransport =
     process.env.NODE_ENV !== "production" && params.test === "e2e";
   return (
     <main className={styles.classroom}>
@@ -18,7 +18,7 @@ export default async function ClassroomPage({
         </div>
         <p>板 4 · 永不擦除</p>
       </header>
-      <ClassroomBoard mode={testMode ? "test" : "normal"} />
+      <ClassroomBoard mode="normal" testTransport={testTransport} />
     </main>
   );
 }

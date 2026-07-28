@@ -52,6 +52,7 @@ export type ChallengeElement = ElementBase & {
   };
   selectedOption?: number;
   verdictResult?: "pass" | "fail";
+  attemptsUsed?: number;
 };
 
 export type FigureElement = ElementBase & {
@@ -99,7 +100,11 @@ export type Placement = {
   height: number;
 };
 
-export type Highlight = { elementId: string; part?: string } | null;
+export type Highlight = {
+  elementId: string;
+  instanceId?: string;
+  part?: string;
+} | null;
 
 export type AppendEntry =
   | {
@@ -152,7 +157,11 @@ export type BoardCatalogEntry =
   | Omit<FormulaElement, "instanceId" | "height">
   | Omit<
       ChallengeElement,
-      "instanceId" | "height" | "selectedOption" | "verdictResult"
+      | "instanceId"
+      | "height"
+      | "selectedOption"
+      | "verdictResult"
+      | "attemptsUsed"
     >
   | Omit<FigureElement, "instanceId" | "height">
   | Omit<BenchElement, "instanceId" | "height">;
