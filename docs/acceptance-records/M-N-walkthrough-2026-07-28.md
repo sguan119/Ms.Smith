@@ -27,7 +27,7 @@
 | M12 | PASS | “Start from the beginning” leaves the demo shortcut and returns to the lesson opening: `m12-start-from-beginning.png`. |
 | M13 | PASS (fake failure half) | Director 503 fallback kept the board/bench usable: `m13-director-fallback.png`. Realtime degradation half deferred. |
 | M14 | PASS | Before/after refresh state matched (3 boards, 1 recipe, 1 prediction, 3 Director inputs), and post-refresh append continued: `m14-before-refresh.png`, `m14-after-refresh-restored.png`, `m14-after-refresh-continue.png`. |
-| M15 | PASS for application behavior; filing gap noted | Fresh final Chrome tab had 0 console errors and the saved-state row was present: `m15-wrap-zero-errors.png`. Per-step screenshots are filed. A continuous screen recording could not be produced because the available Chrome control surface exposes screenshots but no recorder; this is the only non-Realtime filing gap. |
+| M15 | PASS (FakeActor recording filed) | Fresh final Chrome tab had 0 console errors and the saved-state row was present: `m15-wrap-zero-errors.png`. Per-step screenshots plus the continuous 39.034-second H.264 rough cut are filed under `recordings/`; the real-voice scope remains deferred to group O. |
 
 ## N — three independent normal-flow walks
 
@@ -79,5 +79,5 @@ This permutation created two board breaks first, revisited history before the bi
 
 - 54 PNG screenshots are filed under `docs/acceptance-records/ui-walkthroughs/`.
 - The walkthrough has exact UTC timing, refresh points, silence windows, transport counts, console-error counts, and final invariants above.
-- Missing item: continuous screen recording, because the available Chrome automation surface did not expose recording. No recording was fabricated.
+- The non-Realtime continuous rough cut, contact sheet, readable zero-network close-up, action ledger, metadata, and SHA-256 hashes are filed under `docs/acceptance-records/recordings/`.
 - Deferred item: group O real-voice/Realtime validation only.

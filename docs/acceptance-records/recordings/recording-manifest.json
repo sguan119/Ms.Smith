@@ -1,0 +1,35 @@
+{
+  "recordedAt": "2026-07-28T07:33:58.486Z",
+  "browser": "Google Chrome",
+  "browserControl": "ChatGPT in Chrome DOM-CUA",
+  "playwrightUsed": false,
+  "transport": "FakeActorSession",
+  "realtimeNetworkCalls": 0,
+  "fakeActorNetworkCalls": 0,
+  "video": {
+    "path": "fake-actor-m-causal-rough-cut-2026-07-28.mp4",
+    "container": "mp4",
+    "codec": "h264",
+    "pixelFormat": "yuv420p",
+    "width": 2560,
+    "height": 1272,
+    "frameRate": "30/1",
+    "frames": 1171,
+    "durationSeconds": 39.034,
+    "sizeBytes": 1303139,
+    "sha256": "040D306F14282325CB505FDD9C5320911DC9A7822D802DE01422F482BF1B2FBA",
+    "fullDecodePassed": true
+  },
+  "evidence": [
+    {
+      "path": "fake-actor-m-causal-contact-sheet-2026-07-28.jpg",
+      "sizeBytes": 173785,
+      "sha256": "F52BFB69802A6964A6A4B4B807E8E81BE216D3229B8EA6E90921690035B0005B"
+    },
+    {
+      "path": "fake-actor-zero-network-closeup-2026-07-28.png",
+      "sizeBytes": 844507,
+      "sha256": "6E4A8F4B9ADC83A0F51C08922E64216D6004C145D5CE8ED94A96D7E22267038B"
+    }
+  ]
+}
