@@ -203,7 +203,7 @@ describe("UI checklist D — board card types", () => {
     expect(elementSource).toContain('data-challenge-part="task"');
     expect(elementSource).toContain('data-challenge-part="verdict"');
     expect(boardCss).toContain(
-      "grid-template-rows: minmax(0, 1fr) auto 76px",
+      "grid-template-rows: auto auto 76px",
     );
     expect(boardCss).toMatch(
       /\.challengeVerdict\s*\{[^}]*min-height:\s*76px/,
