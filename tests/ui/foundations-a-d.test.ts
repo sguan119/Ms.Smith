@@ -187,14 +187,14 @@ describe("UI checklist D — board card types", () => {
     );
   });
 
-  it("UD6 renders a blue BENCH label and real presetId pill", () => {
+  it("UD6 renders a blue BENCH label and real preset selector", () => {
     expect(benchSource).toContain("Bench · quadratic-optimizer");
     expect(benchSource).toContain("{activePresetId}");
     expect(benchCss).toMatch(
-      /\.header span:first-child\s*\{[^}]*color:\s*#2f5d8a/,
+      /\.header span\s*\{[^}]*color:\s*#2f5d8a/,
     );
     expect(benchCss).toMatch(
-      /\.header \.presetPill\s*\{[^}]*background:\s*#fdf1e7;[^}]*color:\s*#a04a1a/,
+      /\.header select\s*\{[^}]*background:\s*#fdf1e7;[^}]*color:\s*#a04a1a/,
     );
   });
 

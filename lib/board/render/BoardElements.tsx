@@ -405,6 +405,20 @@ function ExpandablePortal({
 }) {
   const slotRef = useRef<HTMLDivElement>(null);
   const [slotRect, setSlotRect] = useState<DOMRect | null>(null);
+  const declaredPresetId =
+    element.type === "bench" ? element.presetId : undefined;
+  const [runtimePresetId, setRuntimePresetId] = useState(declaredPresetId);
+
+  useEffect(() => {
+    setRuntimePresetId(declaredPresetId);
+  }, [declaredPresetId]);
+  const handleBenchEvent = useCallback(
+    (benchId: string, event: BenchEvent) => {
+      if (event.type === "preset") setRuntimePresetId(event.presetId);
+      onBenchEvent?.(benchId, event);
+    },
+    [onBenchEvent],
+  );
 
   useLayoutEffect(() => {
     const update = () => {
@@ -459,7 +473,7 @@ function ExpandablePortal({
         highlightedPart={highlightedPart}
         initialState={element.declaredState}
         presetId={element.presetId}
-        onEvent={onBenchEvent}
+        onEvent={handleBenchEvent}
         onReady={onBenchReady}
         onSemanticEvent={onBenchSemanticEvent}
       />
@@ -481,6 +495,7 @@ function ExpandablePortal({
               className={`${styles.portalElement} ${
                 expanded ? styles.portalExpanded : ""
               } ${highlighted ? styles.highlighted : ""}`}
+              data-element-type={element.type}
               data-stage-overlay={expanded}
               style={portalStyle}
             >
@@ -496,8 +511,8 @@ function ExpandablePortal({
                   <>
                     <div>
                       <span>Bench · {element.elementId}</span>
-                      {element.type === "bench" && element.presetId ? (
-                        <strong>{element.presetId}</strong>
+                      {element.type === "bench" && runtimePresetId ? (
+                        <strong>preset · {runtimePresetId}</strong>
                       ) : null}
                     </div>
                     <small>ESC to collapse</small>

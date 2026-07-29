@@ -1,89 +1,77 @@
 .bench {
-  background: #f3efe2;
+  background: #ffffff;
+  border: 1px solid rgb(27 25 23 / 12%);
+  border-radius: 10px;
+  box-shadow: 0 10px 22px rgb(0 0 0 / 42%);
+  box-sizing: border-box;
   color: #17231f;
   display: grid;
   font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
-  gap: 10px;
+  gap: 12px;
+  grid-template-rows: 17px 170.71875px 26px;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
+  padding: 14px;
+  position: relative;
 }
 
 .header {
   align-items: center;
   display: flex;
+  gap: 8px;
   justify-content: space-between;
+  min-width: 0;
 }
 
 .header div {
-  align-items: baseline;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  min-width: 0;
 }
 
-.header span,
-.readout span,
-.controls span {
-  color: #65726b;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-.header span:first-child {
+.header span {
   color: #2f5d8a;
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.header .presetPill {
+.header select {
+  appearance: none;
   background: #fdf1e7;
+  border: 0;
   border-radius: 999px;
   color: #a04a1a;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0;
-  padding: 3px 8px;
-  text-transform: none;
-}
-
-.header .parameterPill {
-  background: #ffffff;
-  border: 1px solid #c7c0af;
-  border-radius: 999px;
-  color: #6f6a63;
-  display: none;
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 0;
-  padding: 3px 7px;
-  text-transform: none;
-}
-
-.header select,
-.controls select {
-  background: #fffdf6;
-  border: 1px solid #c7c0af;
-  border-radius: 6px;
-  color: inherit;
-  font: inherit;
-  padding: 5px 8px;
+  flex: 0 1 auto;
+  font: 500 10px/13px "IBM Plex Mono", "Cascadia Mono", monospace;
+  height: 17px;
+  max-width: 54%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .main {
   display: grid;
-  gap: 10px;
-  grid-template-columns: minmax(0, 1fr) 154px;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 118px;
   min-height: 0;
 }
 
 .trajectoryPanel {
   background: #faf8f4;
-  border: 1px solid #cbd7e2;
-  border-radius: 8px;
+  border: 1px solid rgb(27 25 23 / 10%);
+  border-radius: 7px;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   height: 100%;
-  min-height: 150px;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -105,100 +93,126 @@
 }
 
 .readout {
-  display: grid;
-  gap: 5px;
-  grid-template-rows: repeat(4, minmax(0, 1fr));
+  color: #6f6a63;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  font: 400 11px/1.3 "IBM Plex Mono", "Cascadia Mono", monospace;
+  gap: 8px;
+  min-height: 0;
+  width: 118px;
+}
+
+.readoutTitle,
+.eigenvalueRow,
+.overshootRow,
+.metricRow,
+.sparklinePlot,
+.expandedActions {
+  display: none;
 }
 
 .readout section {
-  background: #fffdf6;
-  border: 1px solid #d8d0be;
-  border-radius: 7px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 6px 8px;
+  min-width: 0;
 }
 
-.readout b,
-.readout small {
-  display: block;
-  font-variant-numeric: tabular-nums;
+.readoutRow {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-height: 30px;
+}
+
+.overshootRow {
+  display: none;
+}
+
+.readout span {
+  color: #8b857c;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .readout b {
-  font-size: 12px;
-}
-
-.multiplierValues {
-  display: flex !important;
-  gap: 5px;
-}
-
-.multiplierValues i {
   color: #1b1917;
-  font-style: normal;
+  display: block;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 
-.multiplierValues i[data-danger="true"],
+.readout b[data-danger="true"],
 .dangerValue {
   color: #c25a1f !important;
 }
 
-.readout small {
-  color: #65726b;
-  font-size: 9px;
+.metrics {
+  border-top: 1px solid rgb(27 25 23 / 10%);
+  padding-top: 8px;
 }
 
-.readout em {
+.compactMetric {
+  display: flex;
+  flex-direction: column;
+}
+
+.stabilityRow {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.stabilityRow em {
   color: #8d3728;
-  font-size: 8px;
+  font-size: 9px;
   font-style: normal;
-  margin-top: 2px;
 }
 
-.readout em[data-stable="true"] {
+.stabilityRow em[data-stable="true"] {
   color: #2d6b4d;
 }
 
-.lossSparkline {
-  gap: 2px;
-}
-
-.sparklinePlot {
-  background: #faf8f4;
-  display: block;
-  height: 28px;
-  overflow: hidden;
-  position: relative;
-  width: 100%;
-}
-
-.sparklineSegment {
-  background: #c25a1f;
-  border-radius: 999px;
-  height: 2px;
-  position: absolute;
-  transform-origin: 0 50%;
-}
-
 .controls {
-  align-items: end;
-  display: grid;
-  gap: 8px;
-  grid-template-columns: minmax(118px, 1.45fr) 108px minmax(78px, 1fr) auto;
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-width: 0;
 }
 
 .controls label {
-  display: grid;
-  gap: 3px;
   min-width: 0;
+}
+
+.controls span {
+  color: #6f6a63;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.controls output {
+  color: #1b1917;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  width: 42px;
+}
+
+.etaControl,
+.betaControl {
+  align-items: center;
+  display: flex;
+  flex: 1 1 0;
+  gap: 10px;
 }
 
 .rangeShell {
   --range-color: #c25a1f;
   --range-progress: 50%;
+  flex: 1 1 auto;
   height: 16px;
+  min-width: 24px;
   position: relative;
 }
 
@@ -208,7 +222,7 @@
     linear-gradient(
       to right,
       var(--range-color) 0 var(--range-progress),
-      rgb(27 25 23 / 18%) var(--range-progress) 100%
+      rgb(27 25 23 / 16%) var(--range-progress) 100%
     );
   border-radius: 999px;
   height: 3px;
@@ -228,7 +242,7 @@
 }
 
 .rangeShell input[type="range"]:disabled {
-  opacity: 0.42;
+  opacity: .42;
 }
 
 .thresholdTick {
@@ -241,27 +255,20 @@
   width: 2px;
 }
 
-.etaControl {
-  min-width: 120px !important;
-}
-
-.eigenToggle {
-  align-items: center;
-  justify-items: center;
-}
-
-.eigenToggle input {
-  height: 15px;
-  width: 15px;
-}
-
-.advancedControl {
-  display: none !important;
+.optimizerControl,
+.betaControl,
+.advancedControl,
+.footerParameters {
+  display: none;
 }
 
 .actions {
+  gap: 6px;
+}
+
+.footerActions {
   display: flex;
-  gap: 4px;
+  flex: 0 0 auto;
 }
 
 .actions button {
@@ -269,8 +276,21 @@
   cursor: pointer;
   font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
   font-size: 10px;
-  min-height: 30px;
-  padding: 7px 8px;
+  line-height: 14px;
+  min-height: 24px;
+  padding: 4px 8px;
+}
+
+.actions .runButton {
+  background: #1f7a63;
+  border: 1px solid #1f7a63;
+  color: #ffffff;
+}
+
+.actions .secondaryButton {
+  background: transparent;
+  border: 1px solid rgb(27 25 23 / 20%);
+  color: #6f6a63;
 }
 
 .bench :is(button, input, select):focus-visible {
@@ -278,49 +298,164 @@
   outline-offset: 3px;
 }
 
-.actions .runButton {
-  background: #17352d;
-  border: 1px solid #17352d;
-  color: white;
+:global([data-stage-overlay="true"]) .bench {
+  background: #ffffff;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  gap: 0;
+  grid-template-rows: minmax(0, 1fr) 55px;
+  padding: 0;
 }
 
-.actions .secondaryButton {
-  background: transparent;
-  border: 1px solid #b7b1a7;
-  color: #6f6a63;
+:global([data-stage-overlay="true"]) .header {
+  display: none;
 }
 
-:global([data-stage-overlay="true"]) .header .parameterPill {
-  display: inline-flex;
+:global([data-stage-overlay="true"]) .main {
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr) 307px;
+}
+
+:global([data-stage-overlay="true"]) .trajectoryPanel {
+  border: 0;
+  border-radius: 0;
+  padding: 20px;
+}
+
+:global([data-stage-overlay="true"]) .trajectoryPanel canvas {
+  background: #faf8f4;
+  border: 1px solid rgb(27 25 23 / 10%);
+  border-radius: 7px;
+}
+
+:global([data-stage-overlay="true"]) .trajectoryPanel > small {
+  padding: 6px 0 0;
+}
+
+:global([data-stage-overlay="true"]) .readout {
+  border-left: 1px solid rgb(27 25 23 / 10%);
+  display: flex;
+  font-size: 12px;
+  gap: 14px;
+  padding: 20px;
+  width: auto;
+}
+
+:global([data-stage-overlay="true"]) .readoutTitle {
+  color: #8b857c;
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+
+:global([data-stage-overlay="true"]) .eigenvalueRow,
+:global([data-stage-overlay="true"]) .readoutRow,
+:global([data-stage-overlay="true"]) .metricRow {
+  align-items: baseline;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  justify-content: space-between;
+  min-height: 19px;
+}
+
+:global([data-stage-overlay="true"]) .readout span {
+  font-size: 12px;
+}
+
+:global([data-stage-overlay="true"]) .readout b {
+  font-size: 15px;
+}
+
+:global([data-stage-overlay="true"]) .overshootRow {
+  display: flex;
+}
+
+:global([data-stage-overlay="true"]) .compactMetric,
+:global([data-stage-overlay="true"]) .stabilityRow {
+  display: none;
+}
+
+:global([data-stage-overlay="true"]) .metrics {
+  border-top: 1px solid rgb(27 25 23 / 10%);
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+}
+
+:global([data-stage-overlay="true"]) .sparklinePlot {
+  background: #faf8f4;
+  border: 1px solid rgb(27 25 23 / 10%);
+  border-radius: 6px;
+  display: block;
+  height: 82px;
+  margin-top: 4px;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.sparklineSegment {
+  background: #c25a1f;
+  border-radius: 999px;
+  height: 2px;
+  position: absolute;
+  transform-origin: 0 50%;
+}
+
+:global([data-stage-overlay="true"]) .expandedActions {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: 1fr 1fr;
+  margin-top: auto;
+}
+
+:global([data-stage-overlay="true"]) .expandedActions .runButton {
+  grid-column: 1 / -1;
+  min-height: 34px;
+}
+
+:global([data-stage-overlay="true"]) .expandedActions .secondaryButton {
+  min-height: 33px;
 }
 
 :global([data-stage-overlay="true"]) .controls {
-  background: #f4f1eb;
+  background: #f6f3ee;
   border-top: 1px solid rgb(27 25 23 / 10%);
-  grid-template-columns: 1.6fr 118px 1.2fr repeat(4, minmax(72px, 1fr)) auto;
-  margin: 0 -14px -14px;
-  padding: 10px 14px 12px;
+  gap: 22px;
+  padding: 15px 22px;
 }
 
+:global([data-stage-overlay="true"]) .etaControl,
+:global([data-stage-overlay="true"]) .betaControl {
+  display: flex;
+}
+
+:global([data-stage-overlay="true"]) .footerParameters {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+:global([data-stage-overlay="true"]) .footerParameters span {
+  background: #ffffff;
+  border: 1px solid rgb(27 25 23 / 14%);
+  border-radius: 999px;
+  font-size: 10.5px;
+  padding: 4px 9px;
+}
+
+:global([data-stage-overlay="true"]) .footerActions,
+:global([data-stage-overlay="true"]) .optimizerControl,
 :global([data-stage-overlay="true"]) .advancedControl {
-  display: grid !important;
+  display: none;
 }
 
 :global([data-stage-overlay="true"]) .rangeShell[data-control="eta"] {
   --range-color: #2f5d8a !important;
-}
-
-@media (max-width: 720px) {
-  .main {
-    grid-template-columns: 1fr;
-  }
-
-  .readout {
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: auto;
-  }
-
-  .controls {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
