@@ -778,3 +778,86 @@
     top: 82px !important;
   }
 }
+
+@media (min-width: 821px) {
+  .boardShell {
+    grid-template-columns: 112px minmax(0, 1fr);
+    grid-template-rows: 74px minmax(0, 1fr) 68px;
+  }
+
+  .boardFrame {
+    grid-row: 2;
+    height: auto !important;
+    margin: 10px 22px 12px;
+    width: auto;
+  }
+
+  .boardCanvas {
+    height: 615px;
+  }
+
+  .thumbnailStrip {
+    gap: 12px;
+    grid-row: 1 / 4;
+    padding: 52px 18px 16px;
+  }
+
+  .thumbnailStrip::before {
+    font-weight: 500;
+    letter-spacing: 0.09em;
+    top: 22px;
+  }
+
+  .thumbnailStrip button {
+    border-radius: 4px;
+    display: block;
+    height: 52px;
+    padding: 5px;
+    width: 76px;
+  }
+
+  .thumbnailPreview {
+    background: #ffffff;
+    inset: 5px;
+  }
+
+  .thumbnailTitle,
+  .thumbnailStrip small,
+  .thumbnailStrip b {
+    display: none;
+  }
+
+  .thumbnailStrip .activeThumbnail .thumbnailTitle {
+    bottom: -16px;
+    display: block;
+    font-size: 9px;
+    font-weight: 600;
+    left: -2px;
+    position: absolute;
+    right: -2px;
+  }
+
+  .thumbnailStrip .activeThumbnail {
+    margin-bottom: 14px;
+  }
+
+  .newBoardPlaceholder {
+    border-radius: 4px;
+    font-size: 17px;
+    height: 52px;
+    width: 76px;
+  }
+
+  .stageShade {
+    bottom: 68px;
+    right: 248px;
+    top: 74px;
+  }
+
+  .portalExpanded {
+    bottom: 92px !important;
+    left: 148px !important;
+    right: 284px !important;
+    top: 98px !important;
+  }
+}

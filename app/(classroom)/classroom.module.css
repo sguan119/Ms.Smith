@@ -892,3 +892,224 @@
     width: 100%;
   }
 }
+
+@media (min-width: 821px) {
+  .classroom {
+    grid-template-columns: 112px minmax(0, 1fr) 248px;
+    grid-template-rows: 74px minmax(0, 1fr) 68px;
+  }
+
+  .classroom > header {
+    background: var(--paper);
+    padding: 18px 28px 14px;
+    z-index: 2;
+  }
+
+  .classroom > header span {
+    font-size: 11px;
+    font-weight: 400;
+    margin-top: 4px;
+  }
+
+  .classroom > header p {
+    font-size: 10px;
+  }
+
+  .boardColumn {
+    grid-row: 1 / 4;
+  }
+
+  .conversation {
+    background: #ffffff;
+    border-top: 1px solid rgba(27, 25, 23, 0.1);
+    color: var(--ink);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr;
+    overflow: hidden;
+    padding: 14px 28px;
+  }
+
+  .conversationHeader,
+  .caption {
+    display: none;
+  }
+
+  .studentTranscript {
+    gap: 14px;
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: 38px minmax(0, 1fr) 30px auto;
+    padding: 0;
+  }
+
+  .studentTranscript > button:first-child {
+    grid-column: 1;
+    height: 38px;
+    width: 38px;
+  }
+
+  .studentTranscript > div:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .studentTranscript .inlineChannelPill,
+  .studentTranscript .inlineDegradedPill {
+    display: none !important;
+  }
+
+  .studentTranscript span {
+    color: #8b857c;
+    font-size: 10px;
+    font-weight: 500;
+  }
+
+  .studentTranscript p {
+    font-size: 17px;
+    line-height: 1.4;
+    margin-top: 2px;
+    max-height: 2.8em;
+  }
+
+  .waveform {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .typeInstead {
+    border-color: rgba(27, 25, 23, 0.18);
+    color: #6f6a63;
+    grid-column: 4;
+    grid-row: 1;
+    font-size: 12px;
+    padding: 7px 13px;
+  }
+
+  .composer {
+    background: #ffffff;
+    bottom: 5px;
+    grid-column: auto;
+    grid-row: auto;
+    left: 78px;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    right: 28px;
+    top: 5px;
+    transition: opacity 120ms ease;
+    z-index: 4;
+  }
+
+  .composer:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .composer label {
+    display: none;
+  }
+
+  .composer > div {
+    height: 100%;
+  }
+
+  .composer input {
+    background: #faf8f4;
+    border-color: rgba(27, 25, 23, 0.18);
+    color: var(--ink);
+  }
+
+  .composer input::placeholder {
+    color: #8b857c;
+  }
+
+  .composer input:focus-visible {
+    border-color: #c25a1f;
+  }
+
+  .fallbackNotice,
+  .errorNotice,
+  .directorFallback {
+    bottom: 68px;
+  }
+
+  .verdictRail {
+    padding: 20px 18px;
+  }
+
+  .verdictRail header {
+    align-items: flex-start;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .verdictRail header button {
+    background: transparent;
+    border: 1px solid rgba(27, 25, 23, 0.18);
+    border-radius: 7px;
+    color: #6f6a63;
+    cursor: pointer;
+    font: 500 9px "IBM Plex Mono", "Cascadia Mono", monospace;
+    padding: 6px 8px;
+  }
+
+  .drawerBackdrop,
+  .recipeDrawer {
+    width: 248px;
+  }
+
+  .recipeDrawer {
+    padding: 20px 18px;
+  }
+
+  .recipeDrawer header {
+    border-bottom: 0;
+    margin: 0;
+    padding-bottom: 0;
+  }
+
+  .recipeDrawer header span {
+    display: none;
+  }
+
+  .recipeDrawer h2 {
+    color: #6f6a63;
+    font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    margin: 0;
+    text-transform: uppercase;
+  }
+
+  .recipeDrawer header button {
+    background: transparent;
+    border: 0;
+    color: #8b857c;
+    font-size: 10px;
+    min-height: 24px;
+    padding: 2px 0 2px 8px;
+  }
+
+  .recipeDrawer > p {
+    margin-top: 18px;
+  }
+
+  .recipeDrawer ol {
+    gap: 14px;
+    margin: 18px 0 0;
+  }
+
+  .recipeDrawer li {
+    padding: 14px;
+  }
+
+  .recipeDrawer li > strong {
+    display: none;
+  }
+
+  .recipeDrawer li section:first-of-type {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+  }
+}
