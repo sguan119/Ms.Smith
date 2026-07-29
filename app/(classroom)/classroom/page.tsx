@@ -22,10 +22,10 @@ export default async function ClassroomPage({
     <main className={styles.classroom}>
       <header>
         <div>
-          <span>ARC C · 条件数</span>
-          <h1>训练为什么在峡谷里打转</h1>
+          <h1>Condition Number Is Not an Abstract Score</h1>
+          <span>ARC C · WHY TRAINING CIRCLES AROUND IN A CANYON</span>
         </div>
-        <p>板 4 · 永不擦除</p>
+        <p>VOICE READY · TEXT AVAILABLE</p>
       </header>
       <ClassroomBoard
         fakeActorConnectFailure={fakeActorConnectFailure}

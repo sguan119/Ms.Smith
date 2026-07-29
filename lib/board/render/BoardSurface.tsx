@@ -138,8 +138,8 @@ export function BoardSurface({
                 })}
                 {board.elements.length === 0 ? (
                   <div className={styles.emptyBoard}>
-                    <span>等待板书</span>
-                    <p>语义指令会把课堂内容追加到这里</p>
+                    <span>Waiting for content</span>
+                    <p>Semantic commands will add lesson content here</p>
                   </div>
                 ) : null}
               </div>
@@ -173,10 +173,13 @@ export function BoardSurface({
                 ))}
               </span>
               <span className={styles.thumbnailTitle}>
-                板 {board.index + 1}
+                Board {board.index + 1}
               </span>
-              <small>{board.elements.length} 个元素</small>
-              {active ? <b>活动板</b> : null}
+              <small>
+                {board.elements.length}{" "}
+                {board.elements.length === 1 ? "element" : "elements"}
+              </small>
+              {active ? <b>Active board</b> : null}
             </button>
           );
         })}
@@ -184,7 +187,7 @@ export function BoardSurface({
           aria-label="New board placeholder"
           className={styles.newBoardPlaceholder}
         >
-          +
+          ↓
         </span>
       </nav>
     </section>

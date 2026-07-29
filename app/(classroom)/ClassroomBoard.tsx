@@ -161,7 +161,7 @@ function testDirector(request: Parameters<DirectorClient>[0]) {
       ],
     });
   }
-  if (/weather|pizza|电影|周末/i.test(latest)) {
+  if (/weather|pizza|movie|weekend/i.test(latest)) {
     return Promise.resolve({
       beatId: request.context.currentBeatId,
       toolCalls: [],
@@ -255,7 +255,7 @@ function ClassroomSession({
   const [, setRevision] = useState(0);
   const [fontCheckCount, setFontCheckCount] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
-  const [recipeOpen, setRecipeOpen] = useState(false);
+  const [recipeOpen, setRecipeOpen] = useState(true);
   const [voiceState, setVoiceState] =
     useState<ActorConnectionState>("idle");
   const [voiceElapsed, setVoiceElapsed] = useState(0);
@@ -549,10 +549,19 @@ function ClassroomSession({
         />
       ) : null}
 
-      <aside className={styles.verdictRail} aria-label="Verdict rail">
+      <aside
+        aria-hidden={recipeOpen}
+        className={styles.verdictRail}
+        aria-label="Verdict rail"
+      >
         <header>
-          <span>Learning evidence</span>
-          <strong>Verdict rail</strong>
+          <div>
+            <span>Learning evidence</span>
+            <strong>Verdict rail</strong>
+          </div>
+          <button onClick={() => setRecipeOpen(true)} type="button">
+            Recipes
+          </button>
         </header>
         <div className={styles.beatProgress} aria-label="Beat progress">
           {pack.plan
@@ -645,12 +654,12 @@ function ClassroomSession({
           <div>
             <span>
               {fakeTransport && state.channel !== "voice"
-                ? "FakeActor · 文字频道"
+                ? "FakeActor · text channel"
                 : state.channel === "voice" && voiceState === "connected"
-                ? "语音 + 键盘"
+                ? "Voice + keyboard"
                 : state.channel === "fallback"
-                  ? "文字模式"
-                  : "文字频道"}
+                  ? "Text mode"
+                  : "Text channel"}
             </span>
             <strong>{state.currentBeatId.replace("beat-", "")}</strong>
           </div>
@@ -669,7 +678,7 @@ function ClassroomSession({
                 onClick={connectVoice}
                 type="button"
               >
-                {voiceState === "connecting" ? "连接中…" : "使用语音"}
+                {voiceState === "connecting" ? "Connecting…" : "Use voice"}
               </button>
             ) : (
               <span className={styles.voiceLive}>
@@ -678,16 +687,17 @@ function ClassroomSession({
               </span>
             )}
             <button onClick={() => setRecipeOpen(true)} type="button">
-              实验配方 · {state.recipes.length}
+              Experiment recipes · {state.recipes.length}
             </button>
           </div>
         </div>
         <div className={styles.transcript} role="log">
           {state.conversation.length === 0 ? (
             <div className={styles.channelHint}>
-              <strong>先做出一个预测。</strong>
+              <strong>Make a prediction first.</strong>
               <p>
-                说说改变学习率后会发生什么，再用实验台验证。
+                Say what you expect when the learning rate changes, then test it
+                on the bench.
               </p>
             </div>
           ) : (
@@ -767,10 +777,10 @@ function ClassroomSession({
           <p>
             {manager.isDirectorInFlight()
               ? liveCaption?.text ??
-                "导演正在检查实验结果，教师会继续引导。"
+                "The Director is checking the experiment; your teacher will continue shortly."
               : liveCaption?.text ??
                 latestCaption?.text ??
-                "字幕始终开启。"}
+                "Captions are always on."}
           </p>
         </div>
         {state.channel === "fallback" ? (
@@ -800,21 +810,21 @@ function ClassroomSession({
           </div>
         ) : null}
         <form className={styles.composer} onSubmit={submit}>
-          <label htmlFor="student-message">你的观察或预测</label>
+          <label htmlFor="student-message">Your observation or prediction</label>
           <div>
             <input
               disabled={manager.isDirectorInFlight()}
               id="student-message"
               ref={composerInputRef}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="小学习率一定更安全吗？"
+              placeholder="Is a smaller learning rate always safer?"
               value={draft}
             />
             <button
               disabled={manager.isDirectorInFlight() || !draft.trim()}
               type="submit"
             >
-              发送
+              Send
             </button>
           </div>
         </form>
@@ -833,15 +843,18 @@ function ClassroomSession({
           <aside className={styles.recipeDrawer} aria-label="Experiment recipe">
             <header>
               <div>
-                <span>只读证据</span>
-                <h2>实验配方</h2>
+                <span>Read-only evidence</span>
+                <h2>Experiment recipes</h2>
               </div>
               <button onClick={() => setRecipeOpen(false)} type="button">
-                收起 ›
+                Close ›
               </button>
             </header>
             {state.recipes.length === 0 ? (
-              <p>定向反例运行后，误概念、参数与选择理由会记录在这里。</p>
+              <p>
+                After a directed counterexample runs, its misconception,
+                parameters, and rationale are recorded here.
+              </p>
             ) : (
               <ol>
                 {state.recipes.map((record) => (
