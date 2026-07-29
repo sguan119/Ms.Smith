@@ -920,6 +920,13 @@
     width: 78px;
   }
 
+  .portalElement[data-classroom-layout="recipe"][data-element-type="bench"]:not(
+      .portalExpanded
+    ) {
+    height: 267.71875px !important;
+    width: 461px !important;
+  }
+
   :global([data-classroom-layout="recording"]) .boardShell {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

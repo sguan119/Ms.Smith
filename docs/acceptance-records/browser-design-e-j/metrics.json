@@ -1,0 +1,72 @@
+{
+  "browser": "Chrome",
+  "playwright": false,
+  "actor": "Fake Actor",
+  "realtime": false,
+  "consoleWarningsOrErrors": 0,
+  "resourceEntries": 16,
+  "realtimeResourceMatches": 0,
+  "fakeActorNetworkCalls": 0,
+  "collapsedRecipeBench": {
+    "width": 461,
+    "height": 267.71875,
+    "overflow": false,
+    "presetExpandGap": 9
+  },
+  "expandedBench": {
+    "width": 1288,
+    "height": 716,
+    "stepObserved": true,
+    "runObserved": true,
+    "resetObserved": true,
+    "sparklineVisible": true
+  },
+  "highlight": {
+    "rect": [35.318077087402344, 111.38211059570312, 563.3546752929688, 467.8049011230469],
+    "outline": "rgb(194, 90, 31) solid 2px",
+    "outlineOffset": "2px",
+    "boxShadow": "rgba(194, 90, 31, 0.42) 0px 0px 6px 4px, rgba(0, 0, 0, 0.46) 0px 12px 26px 0px",
+    "restoredAfterRefresh": true
+  },
+  "fakeVoice": {
+    "layout": "recording",
+    "captionRect": [30, 833, 1380, 48.390625],
+    "captionClientSize": [1380, 48],
+    "captionScrollSize": [1380, 48],
+    "clipped": false
+  },
+  "deterministicWalkthrough": {
+    "boards": 2,
+    "recipes": 1,
+    "attempts": [
+      "ch-find-max-eta:1:fail",
+      "ch-canyon-wall:1:fail"
+    ]
+  },
+  "viewports": [
+    {
+      "viewport": [1280, 800],
+      "stage": [0, 0, 1280, 800],
+      "scale": 0.888889,
+      "pageOverflow": false
+    },
+    {
+      "viewport": [1440, 900],
+      "stage": [0, 0, 1440, 900],
+      "scale": 1,
+      "pageOverflow": false
+    },
+    {
+      "viewport": [1920, 1080],
+      "stage": [240, 90, 1440, 900],
+      "scale": 1,
+      "pageOverflow": false
+    },
+    {
+      "viewport": [2560, 1440],
+      "stage": [560, 270, 1440, 900],
+      "scale": 1,
+      "pageOverflow": false
+    }
+  ]
+}
