@@ -15,6 +15,7 @@ import type { BoardStore } from "../store";
 import type { StoreApi } from "zustand/vanilla";
 import { BoardElementView, TextHeightMeasurer } from "./BoardElements";
 import styles from "./board.module.css";
+import { fitBoardViewport } from "./viewport";
 
 export function BoardSurface({
   store,
@@ -38,12 +39,13 @@ export function BoardSurface({
 }) {
   const state = useStore(store);
   const frameRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const [viewport, setViewport] = useState({ scale: 1, offsetX: 0 });
 
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
-    const update = () => setScale(frame.clientWidth / BOARD_WIDTH);
+    const update = () =>
+      setViewport(fitBoardViewport(frame.clientWidth, frame.clientHeight));
     update();
     const observer = new ResizeObserver(update);
     observer.observe(frame);
@@ -71,13 +73,14 @@ export function BoardSurface({
       <div
         className={styles.boardFrame}
         ref={frameRef}
-        style={{ height: BOARD_HEIGHT * scale }}
+        style={{ height: BOARD_HEIGHT * viewport.scale }}
       >
         <div
           className={styles.boardDeck}
           style={{
             height: BOARD_HEIGHT,
-            transform: `scale(${scale})`,
+            left: viewport.offsetX,
+            transform: `scale(${viewport.scale})`,
             width: BOARD_WIDTH,
           }}
         >
