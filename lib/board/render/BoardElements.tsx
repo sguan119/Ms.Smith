@@ -405,6 +405,7 @@ function ExpandablePortal({
 }) {
   const slotRef = useRef<HTMLDivElement>(null);
   const [slotRect, setSlotRect] = useState<DOMRect | null>(null);
+  const [classroomLayout, setClassroomLayout] = useState<string>();
   const declaredPresetId =
     element.type === "bench" ? element.presetId : undefined;
   const [runtimePresetId, setRuntimePresetId] = useState(declaredPresetId);
@@ -423,6 +424,12 @@ function ExpandablePortal({
   useLayoutEffect(() => {
     const update = () => {
       if (!slotRef.current) return;
+      const nextClassroomLayout = slotRef.current.closest<HTMLElement>(
+        "[data-classroom-layout]",
+      )?.dataset.classroomLayout;
+      setClassroomLayout((current) =>
+        current === nextClassroomLayout ? current : nextClassroomLayout,
+      );
       const next = slotRef.current.getBoundingClientRect();
       setSlotRect((current) =>
         current &&
@@ -540,6 +547,7 @@ function ExpandablePortal({
               className={`${styles.portalElement} ${
                 expanded ? styles.portalExpanded : ""
               } ${highlighted ? styles.highlighted : ""}`}
+              data-classroom-layout={classroomLayout}
               data-element-type={element.type}
               data-stage-overlay={expanded}
               style={portalStyle}
