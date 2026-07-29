@@ -1189,3 +1189,134 @@
     padding-top: 0;
   }
 }
+
+@media (min-width: 821px) {
+  .classroom[data-classroom-layout="recipe"] {
+    grid-template-columns: 113px minmax(0, 1fr) 285px;
+    grid-template-rows: 68px minmax(0, 1fr) 68px;
+  }
+
+  .classroom[data-classroom-layout="recipe"] > header {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 18px 28px 14px;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .boardColumn {
+    grid-column: 1 / 3;
+    grid-row: 1 / 4;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .conversation {
+    background: #ffffff;
+    color: #1b1917;
+    grid-column: 2;
+    grid-row: 3;
+    padding: 12px 28px;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .caption {
+    background: #ffffff;
+    padding-left: 48px;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .caption span {
+    background: #2f5d8a;
+    border-radius: 999px;
+    color: #ffffff;
+    display: inline-block;
+    padding: 3px 9px;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .caption p {
+    color: #1b1917;
+    font-size: 18px;
+    max-height: 1.4em;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .studentTranscript > button:first-child {
+    left: 18px;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .typeInstead {
+    border-color: rgba(27, 25, 23, 0.18);
+    color: #6f6a63;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .waveform {
+    right: 164px;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .verdictRail {
+    visibility: hidden;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .conversationHeader {
+    right: 303px;
+  }
+
+  .classroom[data-classroom-layout="recipe"] .beatProgress {
+    left: 141px;
+    right: 313px;
+    top: 58px;
+  }
+
+  .drawerBackdrop,
+  .recipeDrawer {
+    width: 285px;
+  }
+
+  .classroom[data-classroom-layout="recording"] {
+    grid-template-columns: minmax(0, 1fr) 232px;
+    grid-template-rows: 90px minmax(0, 1fr) 88px;
+  }
+
+  .classroom[data-classroom-layout="recording"]::before {
+    display: none;
+  }
+
+  .classroom[data-classroom-layout="recording"] > header {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    padding: 16px 30px 31px;
+  }
+
+  .classroom[data-classroom-layout="recording"] .boardColumn {
+    grid-column: 1;
+    grid-row: 2;
+    overflow: hidden;
+  }
+
+  .classroom[data-classroom-layout="recording"] .verdictRail {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 20px 17px;
+  }
+
+  .classroom[data-classroom-layout="recording"] .conversation {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    padding: 20px 30px;
+  }
+
+  .classroom[data-classroom-layout="recording"] .conversationHeader {
+    right: 30px;
+  }
+
+  .classroom[data-classroom-layout="recording"] .beatProgress {
+    left: 30px;
+    right: 30px;
+  }
+
+  .classroom[data-classroom-layout="recording"] .caption {
+    padding-left: 60px;
+  }
+
+  .classroom[data-classroom-layout="recording"] .studentTranscript > button:first-child {
+    left: 30px;
+  }
+
+  .classroom[data-classroom-layout="recording"] .typeInstead {
+    right: 30px;
+  }
+}
