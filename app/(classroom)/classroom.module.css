@@ -1,4 +1,9 @@
 .classroom {
+  --classroom-scale: min(
+    1,
+    calc(100vw / 1440px),
+    calc(100vh / 900px)
+  );
   --paper: #efece6;
   --paper-deep: #e7e3db;
   --ink: #1b1917;
@@ -11,11 +16,16 @@
   font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   grid-template-columns: 112px minmax(0, 1fr) 284px;
   grid-template-rows: 68px minmax(0, 1fr) 166px;
-  height: 100vh;
-  min-height: 720px;
-  min-width: 1100px;
+  height: 900px;
+  left: 50%;
+  min-height: 900px;
+  min-width: 1440px;
   overflow: hidden;
-  position: relative;
+  position: fixed;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--classroom-scale));
+  transform-origin: center;
+  width: 1440px;
 }
 
 .classroom::before {
