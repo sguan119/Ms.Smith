@@ -516,6 +516,39 @@ function ClassroomSession({
 
   return (
     <section className={styles.classShell}>
+      <div className={styles.beatProgress} aria-label="Beat progress">
+        {pack.plan
+          .slice(beatWindowStart, beatWindowStart + 3)
+          .map((beat, index) => {
+            const absoluteIndex = beatWindowStart + index;
+            const status =
+              absoluteIndex < beatIndex
+                ? "done"
+                : absoluteIndex === beatIndex
+                  ? "in-progress"
+                  : "not-started";
+            return (
+              <div
+                data-beat-state={status}
+                key={beat.id}
+                style={{ flexGrow: index + 1 }}
+              >
+                <span>
+                  {String.fromCharCode(65 + index)}
+                  {status === "done" ? " ✓" : ""}
+                </span>
+                <i />
+                <small>
+                  {status === "in-progress"
+                    ? "in progress"
+                    : status === "done"
+                      ? "done"
+                      : "not started"}
+                </small>
+              </div>
+            );
+          })}
+      </div>
       <div className={styles.boardColumn}>
         <BoardSurface
           catalog={catalog}
@@ -563,39 +596,6 @@ function ClassroomSession({
             Recipes
           </button>
         </header>
-        <div className={styles.beatProgress} aria-label="Beat progress">
-          {pack.plan
-            .slice(beatWindowStart, beatWindowStart + 3)
-            .map((beat, index) => {
-            const absoluteIndex = beatWindowStart + index;
-            const status =
-              absoluteIndex < beatIndex
-                ? "done"
-                : absoluteIndex === beatIndex
-                  ? "in-progress"
-                  : "not-started";
-            return (
-              <div
-                data-beat-state={status}
-                key={beat.id}
-                style={{ flexGrow: index + 1 }}
-              >
-                <span>
-                  {String.fromCharCode(65 + index)}
-                  {status === "done" ? " ✓" : ""}
-                </span>
-                <i />
-                <small>
-                  {status === "in-progress"
-                    ? "in progress"
-                    : status === "done"
-                      ? "done"
-                      : "not started"}
-                </small>
-              </div>
-            );
-          })}
-        </div>
         <div className={styles.verdictItems}>
           {state.predictions.map((prediction, index) => {
             const recipe = state.recipes.find(

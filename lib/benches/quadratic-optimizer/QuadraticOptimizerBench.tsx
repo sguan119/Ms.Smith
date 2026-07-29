@@ -548,6 +548,7 @@ export function QuadraticOptimizerBench({
               data-part="loss-sparkline"
               role="img"
             >
+              <span className={styles.sparklineLabel}>loss (log)</span>
               {sparklineSegments(state.lossHistory).map((style, index) => (
                 <i
                   className={styles.sparklineSegment}

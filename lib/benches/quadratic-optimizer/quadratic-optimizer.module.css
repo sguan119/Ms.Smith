@@ -18,10 +18,12 @@
 
 .header {
   align-items: center;
+  box-sizing: border-box;
   display: flex;
   gap: 8px;
   justify-content: space-between;
   min-width: 0;
+  padding-right: 32px;
 }
 
 .header div {
@@ -330,6 +332,7 @@
 }
 
 :global([data-stage-overlay="true"]) .trajectoryPanel > small {
+  font-size: 11px;
   padding: 6px 0 0;
 }
 
@@ -398,6 +401,17 @@
   overflow: hidden;
   position: relative;
   width: 100%;
+}
+
+.sparklineLabel {
+  background: #faf8f4;
+  color: #8b857c;
+  font: 400 10px/1.2 "IBM Plex Mono", "Cascadia Mono", monospace;
+  left: 8px;
+  padding: 1px 3px;
+  position: absolute;
+  top: 6px;
+  z-index: 2;
 }
 
 .sparklineSegment {
