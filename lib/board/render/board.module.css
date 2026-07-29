@@ -309,8 +309,9 @@
 }
 
 .challengeVerdict p {
-  max-height: 54px;
-  overflow: auto;
+  font-size: 11px;
+  line-height: 1.25;
+  margin-top: 2px;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -389,9 +390,7 @@
   background: transparent;
   border: 0;
   box-shadow: none;
-  height: 267.71875px !important;
   padding: 0;
-  width: 461px !important;
 }
 
 .portalExpanded {
@@ -877,5 +876,73 @@
     left: 76px !important;
     right: 76px !important;
     top: 56px !important;
+  }
+}
+
+@media (min-width: 821px) {
+  :global([data-classroom-layout="recipe"]) .boardShell {
+    grid-template-columns: 113px minmax(0, 1fr);
+    grid-template-rows: 68px minmax(0, 1fr) 68px;
+  }
+
+  :global([data-classroom-layout="recipe"]) .boardFrame {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 10px 22px 12px;
+  }
+
+  :global([data-classroom-layout="recipe"]) .boardCanvas {
+    height: 650px;
+    width: 874px;
+  }
+
+  :global([data-classroom-layout="recipe"]) .thumbnailStrip {
+    grid-row: 1 / 4;
+    padding: 20px 13px 16px;
+  }
+
+  :global([data-classroom-layout="recipe"]) .thumbnailStrip::before {
+    top: 20px;
+  }
+
+  :global([data-classroom-layout="recipe"]) .thumbnailStrip button {
+    height: 66px;
+    padding: 6px 5px;
+    width: 88px;
+  }
+
+  :global([data-classroom-layout="recipe"]) .thumbnailPreview {
+    inset: 6px 5px;
+  }
+
+  :global([data-classroom-layout="recipe"]) .newBoardPlaceholder {
+    height: 54px;
+    width: 78px;
+  }
+
+  :global([data-classroom-layout="recording"]) .boardShell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  :global([data-classroom-layout="recording"]) .thumbnailStrip {
+    display: none;
+  }
+
+  :global([data-classroom-layout="recording"]) .boardFrame {
+    grid-column: 1;
+    grid-row: 1;
+    height: calc(100% - 22px) !important;
+    margin: 10px 22px 12px;
+    width: calc(100% - 44px);
+  }
+
+  :global([data-classroom-layout="recording"]) .boardCanvas {
+    width: 874px;
+  }
+
+  :global([data-classroom-layout="recording"]) .stageShade {
+    inset: 0;
   }
 }

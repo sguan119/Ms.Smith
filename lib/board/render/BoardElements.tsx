@@ -448,6 +448,10 @@ function ExpandablePortal({
     };
     followForLayoutTransition();
     const board = slotRef.current?.closest("[data-board]");
+    const boardFrame = slotRef.current?.closest(`.${styles.boardFrame}`);
+    const classroomLayout = slotRef.current?.closest(
+      "[data-classroom-layout]",
+    );
     const onTransitionEnd = (event: Event) => {
       if (
         !(event instanceof TransitionEvent) ||
@@ -463,11 +467,19 @@ function ExpandablePortal({
     window.addEventListener("scroll", update, true);
     const observer = new ResizeObserver(update);
     if (slotRef.current) observer.observe(slotRef.current);
+    if (boardFrame) observer.observe(boardFrame);
+    const layoutObserver = new MutationObserver(followForLayoutTransition);
+    if (classroomLayout) {
+      layoutObserver.observe(classroomLayout, {
+        attributeFilter: ["data-classroom-layout"],
+      });
+    }
     return () => {
       cancelAnimationFrame(frame);
       board?.removeEventListener("transitionend", onTransitionEnd);
       board?.removeEventListener("transitioncancel", onTransitionEnd);
       observer.disconnect();
+      layoutObserver.disconnect();
       window.removeEventListener("resize", followForLayoutTransition);
       window.removeEventListener("scroll", update, true);
     };

@@ -117,7 +117,10 @@ describe("UI checklist K — global states and copy", () => {
       /\.card p\s*\{[^}]*overflow-wrap:\s*anywhere;[^}]*text-wrap:\s*pretty/,
     );
     expect(boardCss).toMatch(
-      /\.challengeVerdict p\s*\{[^}]*overflow:\s*auto;[^}]*overflow-wrap:\s*anywhere/,
+      /\.challengeVerdict p\s*\{[^}]*overflow-wrap:\s*anywhere/,
+    );
+    expect(boardCss).not.toMatch(
+      /\.challengeVerdict p\s*\{[^}]*overflow:\s*auto/,
     );
   });
 

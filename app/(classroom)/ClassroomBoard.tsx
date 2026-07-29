@@ -4,6 +4,7 @@ import {
   type FormEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -255,7 +256,9 @@ function ClassroomSession({
   const [, setRevision] = useState(0);
   const [fontCheckCount, setFontCheckCount] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
-  const [recipeOpen, setRecipeOpen] = useState(true);
+  const [recipeOpen, setRecipeOpen] = useState(
+    () => !restored?.board.expandedElementId,
+  );
   const [voiceState, setVoiceState] =
     useState<ActorConnectionState>("idle");
   const [voiceElapsed, setVoiceElapsed] = useState(0);
@@ -267,12 +270,32 @@ function ClassroomSession({
   const audioRef = useRef<HTMLAudioElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
 
+  useLayoutEffect(() => {
+    const classroom = document.querySelector<HTMLElement>(
+      `main.${styles.classroom}`,
+    );
+    if (!classroom) return;
+    classroom.dataset.classroomLayout = recipeOpen ? "recipe" : "recording";
+    return () => {
+      delete classroom.dataset.classroomLayout;
+    };
+  }, [recipeOpen]);
+
   useEffect(
     () => manager.subscribe(() => setRevision((value) => value + 1)),
     [manager],
   );
   useEffect(
-    () => store.subscribe(() => setRevision((value) => value + 1)),
+    () =>
+      store.subscribe((next, previous) => {
+        setRevision((value) => value + 1);
+        if (
+          next.expandedElementId &&
+          next.expandedElementId !== previous.expandedElementId
+        ) {
+          setRecipeOpen(false);
+        }
+      }),
     [store],
   );
   useEffect(() => {
@@ -515,7 +538,10 @@ function ClassroomSession({
   };
 
   return (
-    <section className={styles.classShell}>
+    <section
+      className={styles.classShell}
+      data-classroom-layout={recipeOpen ? "recipe" : "recording"}
+    >
       <div className={styles.beatProgress} aria-label="Beat progress">
         {pack.plan
           .slice(beatWindowStart, beatWindowStart + 3)
@@ -926,6 +952,7 @@ function AcceptanceHarness({
   onRecipeOpenChange: (open: boolean) => void;
 }) {
   const [, setRevision] = useState(0);
+  const [harnessVisible, setHarnessVisible] = useState(true);
   const [layoutEvidence, setLayoutEvidence] = useState<
     Array<{
       label: string;
@@ -1108,6 +1135,7 @@ function AcceptanceHarness({
         maxHeight: "52vh",
         overflow: "auto",
         padding: 10,
+        display: harnessVisible ? "block" : "none",
         position: "fixed",
         right: 10,
         width: "min(520px, calc(100vw - 20px))",
@@ -1122,6 +1150,9 @@ function AcceptanceHarness({
         <span data-testid="font-trio-check">
           Font trio: {fontCheckCount === null ? "pending" : `${fontCheckCount}/9`}
         </span>
+        <button onClick={() => setHarnessVisible(false)} type="button">
+          Hide harness
+        </button>
       </header>
       <div
         style={{

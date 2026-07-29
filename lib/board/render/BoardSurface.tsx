@@ -15,7 +15,11 @@ import type { BoardStore } from "../store";
 import type { StoreApi } from "zustand/vanilla";
 import { BoardElementView, TextHeightMeasurer } from "./BoardElements";
 import styles from "./board.module.css";
-import { fitBoardViewport } from "./viewport";
+import {
+  DESKTOP_BOARD_HEIGHT,
+  DESKTOP_BOARD_HORIZONTAL_EXTENT,
+  fitBoardViewport,
+} from "./viewport";
 
 export function BoardSurface({
   store,
@@ -39,13 +43,33 @@ export function BoardSurface({
 }) {
   const state = useStore(store);
   const frameRef = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState({ scale: 1, offsetX: 0 });
+  const [viewport, setViewport] = useState({
+    scaleX: 1,
+    scaleY: 1,
+    offsetX: 0,
+  });
 
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
-    const update = () =>
-      setViewport(fitBoardViewport(frame.clientWidth, frame.clientHeight));
+    const update = () => {
+      const layout = frame.closest<HTMLElement>("[data-classroom-layout]")
+        ?.dataset.classroomLayout;
+      if (layout === "recording") {
+        setViewport({
+          scaleX: frame.clientWidth / DESKTOP_BOARD_HORIZONTAL_EXTENT,
+          scaleY: frame.clientHeight / DESKTOP_BOARD_HEIGHT,
+          offsetX: 0,
+        });
+        return;
+      }
+      const fitted = fitBoardViewport(frame.clientWidth, frame.clientHeight);
+      setViewport({
+        scaleX: fitted.scale,
+        scaleY: fitted.scale,
+        offsetX: fitted.offsetX,
+      });
+    };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(frame);
@@ -73,14 +97,14 @@ export function BoardSurface({
       <div
         className={styles.boardFrame}
         ref={frameRef}
-        style={{ height: BOARD_HEIGHT * viewport.scale }}
+        style={{ height: BOARD_HEIGHT * viewport.scaleY }}
       >
         <div
           className={styles.boardDeck}
           style={{
             height: BOARD_HEIGHT,
             left: viewport.offsetX,
-            transform: `scale(${viewport.scale})`,
+            transform: `scale(${viewport.scaleX}, ${viewport.scaleY})`,
             width: BOARD_WIDTH,
           }}
         >
