@@ -6,9 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "test": "vitest run",
-    "check-key": "node scripts/check-key.mjs"
+    "check-key": "node scripts/check-key.mjs",
+    "narration": "node scripts/generate-narration.mjs",
+    "video": "remotion studio",
+    "video:render": "remotion render ConceptLabIntro out/concept-lab-intro.mp4"
   },
   "dependencies": {
+    "@remotion/fonts": "4.0.500",
+    "@remotion/media": "4.0.500",
     "katex": "^0.16.22",
     "next": "^15.4.4",
     "react": "^19.1.0",
@@ -17,10 +22,13 @@
     "zustand": "^5.0.7"
   },
   "devDependencies": {
+    "@remotion/cli": "^4.0.500",
+    "@remotion/media-utils": "^4.0.500",
     "@types/katex": "^0.16.7",
     "@types/node": "^22.16.5",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
+    "remotion": "^4.0.500",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
   }
