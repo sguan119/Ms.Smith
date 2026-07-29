@@ -55,7 +55,7 @@ describe("UI checklist F — bench controls and readouts", () => {
     expect(benchSource).toContain('aria-label="Loss history sparkline"');
     expect(benchSource).toContain('data-control="eta"');
     expect(benchSource).toContain('data-control="beta"');
-    expect(benchCss).toContain(".header .parameterPill");
+    expect(benchCss).toContain(".header select");
     expect(benchCss).toContain("--range-color: #2f5d8a !important");
   });
 });

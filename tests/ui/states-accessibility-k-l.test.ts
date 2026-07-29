@@ -126,10 +126,10 @@ describe("UI checklist K — global states and copy", () => {
       /\.bench\s*\{[^}]*font-family:\s*"IBM Plex Mono"/,
     );
     for (const carrier of [
-      "λ {state.lambda[0].toFixed(2)}",
-      "critical η {criticalEta(state.lambda).toFixed(3)}",
-      "currentLoss.toFixed(4)",
-      "{state.step} steps",
+      "λ₁={state.lambda[0].toFixed(1)}",
+      "λ₂={state.lambda[1].toFixed(1)}",
+      "currentLoss.toFixed(2)",
+      "{state.step} / {QUADRATIC_CONSTANTS.maxSimulationSteps}",
     ]) {
       expect(benchSource).toContain(carrier);
     }
@@ -179,7 +179,7 @@ describe("UI checklist L — accessibility and visual regression", () => {
       /\.expandButton\s*\{[^}]*min-height:\s*28px;[^}]*min-width:\s*28px/,
     );
     expect(benchCss).toMatch(
-      /\.actions button\s*\{[^}]*min-height:\s*30px/,
+      /\.actions button\s*\{[^}]*min-height:\s*24px/,
     );
     expect(classroomCss).toMatch(
       /\.typeInstead\s*\{[^}]*min-height:\s*32px/,

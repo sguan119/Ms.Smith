@@ -411,23 +411,54 @@ export function QuadraticOptimizerBench({
       "--range-progress": progress,
       "--range-color": color,
     }) as CSSProperties;
+  const toggleRun = () => {
+    setState((current) => ({ ...current, running: !current.running }));
+    emit({ type: "run", timestamp: performance.now() });
+  };
+  const takeStep = () => {
+    setState((current) => advance({ ...current, running: false }));
+    emit({ type: "step", timestamp: performance.now() });
+  };
+  const resetRun = () =>
+    resetWithPatch(
+      {},
+      { type: "reset", timestamp: performance.now() },
+    );
+  const renderActions = (className: string) => (
+    <div className={`${styles.actions} ${className}`} data-part="bench-actions">
+      <button
+        className={styles.runButton}
+        onClick={toggleRun}
+        type="button"
+      >
+        {state.running ? "Ⅱ pause" : "▶ run"}
+      </button>
+      <button
+        className={styles.secondaryButton}
+        onClick={takeStep}
+        type="button"
+      >
+        step
+      </button>
+      <button
+        className={styles.secondaryButton}
+        onClick={resetRun}
+        type="button"
+      >
+        reset
+      </button>
+    </div>
+  );
 
   return (
     <div className={styles.bench} data-part="bench-root">
-      <header className={styles.header}>
+      <header className={styles.header} data-part="bench-header">
         <div>
           <span>Bench · quadratic-optimizer</span>
-          <strong>{state.optimizer.toUpperCase()}</strong>
-          {activePresetId ? (
-            <span className={styles.presetPill}>{activePresetId}</span>
-          ) : null}
-          <span className={styles.parameterPill}>
-            λ {state.lambda[0].toFixed(1)} / {state.lambda[1].toFixed(1)}
-          </span>
-          <span className={styles.parameterPill}>rot {state.rotation}°</span>
         </div>
         <select
           aria-label="Preset"
+          data-part="preset-control"
           onChange={(event) => {
             const preset = presets.find(({ id }) => id === event.target.value);
             if (preset) {
@@ -439,19 +470,19 @@ export function QuadraticOptimizerBench({
               });
             }
           }}
-          value=""
+          value={activePresetId}
         >
-          <option disabled value="">Switch preset…</option>
+          <option disabled value="">preset · choose</option>
           {presets.map((preset) => (
             <option key={preset.id} value={preset.id}>
-              {preset.label}
+              preset · {preset.id}
             </option>
           ))}
         </select>
       </header>
 
-      <div className={styles.main}>
-        <div className={styles.trajectoryPanel}>
+      <div className={styles.main} data-part="bench-main">
+        <div className={styles.trajectoryPanel} data-part="trajectory-panel">
           <canvas
             aria-label="Quadratic loss surface; drag to move the start point"
             className={
@@ -474,40 +505,47 @@ export function QuadraticOptimizerBench({
             rot {state.rotation}°
           </small>
         </div>
-        <aside className={styles.readout}>
-          <section data-part="eigenvalues">
-            <span>Terrain</span>
-            <b>λ {state.lambda[0].toFixed(2)} / {state.lambda[1].toFixed(2)}</b>
-            <small>κ {conditionNumber(state.lambda).toFixed(1)} · {state.rotation}°</small>
+        <aside className={styles.readout} data-part="bench-readout">
+          <span className={styles.readoutTitle}>Readouts</span>
+          <section className={styles.eigenvalueRow} data-part="eigenvalues">
+            <span>λ₁ / λ₂</span>
+            <b>{state.lambda[0].toFixed(1)} / {state.lambda[1].toFixed(1)}</b>
           </section>
-          <section data-part="multipliers">
-            <span>Multipliers</span>
-            <b className={styles.multiplierValues}>
-              <i data-danger={currentMultipliers[0] < 0}>
-                r₁ {currentMultipliers[0].toFixed(3)}
-              </i>
-              <i data-danger={currentMultipliers[1] < 0}>
-                r₂ {currentMultipliers[1].toFixed(3)}
-              </i>
+          <section className={styles.readoutRow} data-part="multiplier-r1">
+            <span>multiplier r₁</span>
+            <b data-danger={currentMultipliers[0] < 0}>
+              {currentMultipliers[0].toFixed(3)}
             </b>
-            <small>critical η {criticalEta(state.lambda).toFixed(3)}</small>
           </section>
-          <section data-part="metrics">
-            <span>Run</span>
-            <b>{Number.isFinite(currentLoss) ? currentLoss.toFixed(4) : "∞"} loss</b>
-            <small>{state.step} steps · path {state.pathLength.toFixed(2)}</small>
-            <small>max overshoot {state.maxOvershoot.toFixed(2)}</small>
-            <em data-stable={isGdStable(state.eta, state.lambda)}>
-              {isGdStable(state.eta, state.lambda)
-                ? "inside GD stable region"
-                : "outside GD stable region"}
-            </em>
+          <section className={styles.readoutRow} data-part="multiplier-r2">
+            <span>multiplier r₂</span>
+            <b data-danger={currentMultipliers[1] < 0}>
+              {currentMultipliers[1].toFixed(3)}
+            </b>
           </section>
-          <section className={styles.lossSparkline} data-part="loss-sparkline">
-            <span>loss (log)</span>
+          <section className={`${styles.readoutRow} ${styles.overshootRow}`}>
+            <span>peak overshoot</span>
+            <b>{state.maxOvershoot.toFixed(2)}×</b>
+          </section>
+          <section className={styles.metrics} data-part="metrics">
+            <div className={styles.compactMetric}>
+              <span>loss / step</span>
+              <b>
+                {Number.isFinite(currentLoss) ? currentLoss.toFixed(2) : "∞"} · {state.step}
+              </b>
+            </div>
+            <div className={styles.metricRow}>
+              <span>loss</span>
+              <b>{Number.isFinite(currentLoss) ? currentLoss.toFixed(2) : "∞"}</b>
+            </div>
+            <div className={styles.metricRow}>
+              <span>step</span>
+              <b>{state.step} / {QUADRATIC_CONSTANTS.maxSimulationSteps}</b>
+            </div>
             <div
               aria-label="Loss history sparkline"
               className={styles.sparklinePlot}
+              data-part="loss-sparkline"
               role="img"
             >
               {sparklineSegments(state.lossHistory).map((style, index) => (
@@ -519,14 +557,23 @@ export function QuadraticOptimizerBench({
               ))}
             </div>
           </section>
+          <section className={styles.stabilityRow}>
+            <span>stable?</span>
+            <em data-stable={isGdStable(state.eta, state.lambda)}>
+              {isGdStable(state.eta, state.lambda)
+                ? state.step >= QUADRATIC_CONSTANTS.maxSimulationSteps
+                  ? "yes · not converged"
+                  : "yes"
+                : "no · diverging"}
+            </em>
+          </section>
+          {renderActions(styles.expandedActions)}
         </aside>
       </div>
 
-      <div className={styles.controls}>
-        <label className={styles.etaControl}>
-          <span className={etaDanger ? styles.dangerValue : ""}>
-            η <b>{state.eta.toFixed(3)}</b>
-          </span>
+      <div className={styles.controls} data-part="bench-controls">
+        <label className={styles.etaControl} data-part="eta-control">
+          <span>η</span>
           <div
             className={styles.rangeShell}
             data-control="eta"
@@ -558,8 +605,11 @@ export function QuadraticOptimizerBench({
               }}
             />
           </div>
+          <output className={etaDanger ? styles.dangerValue : ""}>
+            {state.eta.toFixed(3)}
+          </output>
         </label>
-        <label>
+        <label className={styles.optimizerControl} data-part="optimizer-control">
           <span>Optimizer</span>
           <select
             aria-label="Optimizer"
@@ -575,8 +625,8 @@ export function QuadraticOptimizerBench({
             <option value="precond">Preconditioned GD</option>
           </select>
         </label>
-        <label className={styles.betaControl}>
-          <span>β {state.beta.toFixed(2)}</span>
+        <label className={styles.betaControl} data-part="beta-control">
+          <span>β</span>
           <div
             className={styles.rangeShell}
             data-control="beta"
@@ -598,6 +648,7 @@ export function QuadraticOptimizerBench({
               value={state.beta}
             />
           </div>
+          <output>{state.beta.toFixed(3)}</output>
         </label>
         <label className={styles.advancedControl}>
           <span>λ₁ {state.lambda[0].toFixed(1)}</span>
@@ -650,40 +701,11 @@ export function QuadraticOptimizerBench({
             type="checkbox"
           />
         </label>
-        <div className={styles.actions}>
-          <button
-            className={styles.runButton}
-            onClick={() => {
-              setState((current) => ({ ...current, running: !current.running }));
-              emit({ type: "run", timestamp: performance.now() });
-            }}
-            type="button"
-          >
-            {state.running ? "Ⅱ pause" : "▶ run"}
-          </button>
-          <button
-            className={styles.secondaryButton}
-            onClick={() => {
-              setState((current) => advance({ ...current, running: false }));
-              emit({ type: "step", timestamp: performance.now() });
-            }}
-            type="button"
-          >
-            step
-          </button>
-          <button
-            className={styles.secondaryButton}
-            onClick={() =>
-              resetWithPatch(
-                {},
-                { type: "reset", timestamp: performance.now() },
-              )
-            }
-            type="button"
-          >
-            reset
-          </button>
+        <div className={styles.footerParameters}>
+          <span>λ {state.lambda[0].toFixed(1)} / {state.lambda[1].toFixed(1)}</span>
+          <span>rot {state.rotation}°</span>
         </div>
+        {renderActions(styles.footerActions)}
       </div>
     </div>
   );
