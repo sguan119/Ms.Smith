@@ -422,20 +422,53 @@ function ExpandablePortal({
 
   useLayoutEffect(() => {
     const update = () => {
-      if (slotRef.current) setSlotRect(slotRef.current.getBoundingClientRect());
+      if (!slotRef.current) return;
+      const next = slotRef.current.getBoundingClientRect();
+      setSlotRect((current) =>
+        current &&
+        Math.abs(current.left - next.left) < 0.5 &&
+        Math.abs(current.top - next.top) < 0.5 &&
+        Math.abs(current.width - next.width) < 0.5 &&
+        Math.abs(current.height - next.height) < 0.5
+          ? current
+          : next,
+      );
     };
     update();
-    const frame = requestAnimationFrame(update);
-    const transitionTimer = window.setTimeout(update, 460);
-    window.addEventListener("resize", update);
+    let frame = 0;
+    const followForLayoutTransition = () => {
+      cancelAnimationFrame(frame);
+      const startedAt = performance.now();
+      frame = requestAnimationFrame(function followBoardTransition(now) {
+        update();
+        if (now - startedAt < 3200) {
+          frame = requestAnimationFrame(followBoardTransition);
+        }
+      });
+    };
+    followForLayoutTransition();
+    const board = slotRef.current?.closest("[data-board]");
+    const onTransitionEnd = (event: Event) => {
+      if (
+        !(event instanceof TransitionEvent) ||
+        event.propertyName === "transform" ||
+        event.propertyName === "opacity"
+      ) {
+        update();
+      }
+    };
+    board?.addEventListener("transitionend", onTransitionEnd);
+    board?.addEventListener("transitioncancel", onTransitionEnd);
+    window.addEventListener("resize", followForLayoutTransition);
     window.addEventListener("scroll", update, true);
     const observer = new ResizeObserver(update);
     if (slotRef.current) observer.observe(slotRef.current);
     return () => {
       cancelAnimationFrame(frame);
-      window.clearTimeout(transitionTimer);
+      board?.removeEventListener("transitionend", onTransitionEnd);
+      board?.removeEventListener("transitioncancel", onTransitionEnd);
       observer.disconnect();
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", followForLayoutTransition);
       window.removeEventListener("scroll", update, true);
     };
   }, [visible]);
