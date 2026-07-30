@@ -18,7 +18,12 @@ node_modules/
 dist/
 .next/
 .wrangler/
+out/
 *.tsbuildinfo
+
+# Local previews and development logs
+public/__tmp-design/
+.tmp-*.log
 
 # OS / editor cruft
 .DS_Store
