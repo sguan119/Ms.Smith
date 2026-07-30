@@ -48,6 +48,7 @@
   border: 0;
   border-radius: 999px;
   color: #a04a1a;
+  cursor: pointer;
   flex: 0 1 auto;
   font: 500 10px/13px "IBM Plex Mono", "Cascadia Mono", monospace;
   height: 17px;
@@ -56,7 +57,12 @@
   overflow: hidden;
   padding: 2px 8px;
   text-overflow: ellipsis;
+  transition: background-color 140ms ease;
   white-space: nowrap;
+}
+
+.header select:hover {
+  background: #fbe6d5;
 }
 
 .main {
@@ -87,7 +93,15 @@
 .trajectoryPanel > small {
   color: #8b857c;
   font-size: 8px;
+  letter-spacing: .01em;
+  line-height: 1.35;
+  overflow: hidden;
   padding: 3px 7px 5px;
+  white-space: nowrap;
+}
+
+.legendExtra {
+  display: none;
 }
 
 .highlightedCanvas {
@@ -110,6 +124,7 @@
 .overshootRow,
 .metricRow,
 .sparklinePlot,
+.multiplierNote,
 .expandedActions {
   display: none;
 }
@@ -161,10 +176,12 @@
 }
 
 .stabilityRow {
+  border-top: 1px solid rgb(27 25 23 / 10%);
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+  padding-top: 8px;
 }
 
 .stabilityRow em {
@@ -224,10 +241,11 @@
     linear-gradient(
       to right,
       var(--range-color) 0 var(--range-progress),
-      rgb(27 25 23 / 16%) var(--range-progress) 100%
+      rgb(27 25 23 / 14%) var(--range-progress) 100%
     );
   border-radius: 999px;
-  height: 3px;
+  cursor: pointer;
+  height: 4px;
   margin: 6px 0 0;
   min-width: 0;
   width: 100%;
@@ -240,16 +258,33 @@
   border-radius: 50%;
   box-shadow: 0 1px 4px rgb(27 25 23 / 22%);
   height: 13px;
+  transition: transform 120ms ease;
+  width: 13px;
+}
+
+.rangeShell input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.rangeShell input[type="range"]::-moz-range-thumb {
+  background: #ffffff;
+  border: 2px solid var(--range-color);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgb(27 25 23 / 22%);
+  height: 13px;
   width: 13px;
 }
 
 .rangeShell input[type="range"]:disabled {
+  cursor: default;
   opacity: .42;
 }
 
 .thresholdTick {
   background: #c25a1f;
+  border-radius: 1px;
   height: 13px;
+  opacity: .55;
   pointer-events: none;
   position: absolute;
   top: 1px;
@@ -278,26 +313,49 @@
   cursor: pointer;
   font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
   font-size: 10px;
+  letter-spacing: .02em;
   line-height: 14px;
   min-height: 24px;
   padding: 4px 8px;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .actions .runButton {
   background: #1f7a63;
   border: 1px solid #1f7a63;
   color: #ffffff;
+  font-weight: 500;
+}
+
+.actions .runButton:hover {
+  background: #1a6a56;
+  border-color: #1a6a56;
 }
 
 .actions .secondaryButton {
-  background: transparent;
+  background: #ffffff;
   border: 1px solid rgb(27 25 23 / 20%);
-  color: #6f6a63;
+  color: #4d4943;
+}
+
+.actions .secondaryButton:hover {
+  background: #f6f3ee;
+  border-color: rgb(27 25 23 / 34%);
 }
 
 .bench :is(button, input, select):focus-visible {
   outline: 3px solid #c25a1f;
   outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bench :is(button, input, select) {
+    transition: none;
+  }
+
+  .rangeShell input[type="range"]:hover::-webkit-slider-thumb {
+    transform: none;
+  }
 }
 
 :global([data-stage-overlay="true"]) .bench {
@@ -333,14 +391,19 @@
 
 :global([data-stage-overlay="true"]) .trajectoryPanel > small {
   font-size: 11px;
-  padding: 6px 0 0;
+  padding: 8px 2px 0;
+  white-space: normal;
+}
+
+:global([data-stage-overlay="true"]) .legendExtra {
+  display: inline;
 }
 
 :global([data-stage-overlay="true"]) .readout {
   border-left: 1px solid rgb(27 25 23 / 10%);
   display: flex;
   font-size: 12px;
-  gap: 14px;
+  gap: 13px;
   padding: 20px;
   width: auto;
 }
@@ -361,6 +424,7 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: row;
+  gap: 10px;
   justify-content: space-between;
   min-height: 19px;
 }
@@ -371,6 +435,16 @@
 
 :global([data-stage-overlay="true"]) .readout b {
   font-size: 15px;
+  text-align: right;
+}
+
+:global([data-stage-overlay="true"]) .multiplierNote {
+  color: #c25a1f;
+  display: inline;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  padding-left: 6px;
 }
 
 :global([data-stage-overlay="true"]) .overshootRow {
@@ -403,23 +477,21 @@
   width: 100%;
 }
 
-.sparklineLabel {
-  background: #faf8f4;
+/* Outranks the generic readout label sizing above. */
+.sparklinePlot span.sparklineLabel {
   color: #8b857c;
   font: 400 10px/1.2 "IBM Plex Mono", "Cascadia Mono", monospace;
-  left: 8px;
-  padding: 1px 3px;
+  left: 9px;
+  letter-spacing: .04em;
   position: absolute;
-  top: 6px;
+  top: 7px;
   z-index: 2;
 }
 
-.sparklineSegment {
-  background: #c25a1f;
-  border-radius: 999px;
-  height: 2px;
-  position: absolute;
-  transform-origin: 0 50%;
+.sparklineCanvas {
+  display: block;
+  height: 100%;
+  width: 100%;
 }
 
 :global([data-stage-overlay="true"]) .expandedActions {
@@ -430,11 +502,13 @@
 }
 
 :global([data-stage-overlay="true"]) .expandedActions .runButton {
+  font-size: 11px;
   grid-column: 1 / -1;
   min-height: 34px;
 }
 
 :global([data-stage-overlay="true"]) .expandedActions .secondaryButton {
+  font-size: 11px;
   min-height: 33px;
 }
 
@@ -448,6 +522,16 @@
 :global([data-stage-overlay="true"]) .etaControl,
 :global([data-stage-overlay="true"]) .betaControl {
   display: flex;
+}
+
+:global([data-stage-overlay="true"]) .controls span {
+  font-size: 12px;
+}
+
+:global([data-stage-overlay="true"]) .controls output {
+  font-size: 12px;
+  text-align: right;
+  width: 48px;
 }
 
 :global([data-stage-overlay="true"]) .footerParameters {

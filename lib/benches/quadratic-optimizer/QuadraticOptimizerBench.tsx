@@ -110,126 +110,343 @@ function canvasPoint(
   ];
 }
 
+type ArrowOptions = {
+  color: string;
+  dash?: number[];
+  head: number;
+  truncated?: boolean;
+  width: number;
+};
+
 function drawArrow(
   context: CanvasRenderingContext2D,
   from: Vec2,
   to: Vec2,
-  color: string,
   project: (point: Vec2) => Vec2,
+  options: ArrowOptions,
 ) {
   const start = project(from);
   const end = project(to);
-  context.strokeStyle = color;
-  context.fillStyle = color;
-  context.lineWidth = 2;
+  if (Math.hypot(end[0] - start[0], end[1] - start[1]) < 2) return;
+  const { head } = options;
+  const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
+  context.save();
+  context.strokeStyle = options.color;
+  context.fillStyle = options.color;
+  context.lineCap = "round";
+  context.lineWidth = options.width;
+  if (options.dash) context.setLineDash(options.dash);
   context.beginPath();
   context.moveTo(...start);
-  context.lineTo(...end);
+  context.lineTo(
+    end[0] - Math.cos(angle) * head * 0.7,
+    end[1] - Math.sin(angle) * head * 0.7,
+  );
   context.stroke();
-  const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
-  context.beginPath();
-  context.moveTo(...end);
-  context.lineTo(
-    end[0] - 8 * Math.cos(angle - Math.PI / 6),
-    end[1] - 8 * Math.sin(angle - Math.PI / 6),
-  );
-  context.lineTo(
-    end[0] - 8 * Math.cos(angle + Math.PI / 6),
-    end[1] - 8 * Math.sin(angle + Math.PI / 6),
-  );
-  context.closePath();
-  context.fill();
+  context.setLineDash([]);
+  const chevron = (tip: Vec2, alpha: number) => {
+    context.globalAlpha = alpha;
+    context.beginPath();
+    context.moveTo(...tip);
+    context.lineTo(
+      tip[0] - head * Math.cos(angle - Math.PI / 7),
+      tip[1] - head * Math.sin(angle - Math.PI / 7),
+    );
+    context.lineTo(
+      tip[0] - head * 0.62 * Math.cos(angle),
+      tip[1] - head * 0.62 * Math.sin(angle),
+    );
+    context.lineTo(
+      tip[0] - head * Math.cos(angle + Math.PI / 7),
+      tip[1] - head * Math.sin(angle + Math.PI / 7),
+    );
+    context.closePath();
+    context.fill();
+    context.globalAlpha = 1;
+  };
+  chevron(end, 1);
+  if (options.truncated) {
+    // A second, fainter head reads as "the real step runs further than this".
+    chevron(
+      [
+        end[0] - Math.cos(angle) * head * 0.85,
+        end[1] - Math.sin(angle) * head * 0.85,
+      ],
+      0.45,
+    );
+  }
+  context.restore();
 }
 
-function renderCanvas(canvas: HTMLCanvasElement, state: RuntimeState) {
+function renderCanvas(
+  canvas: HTMLCanvasElement,
+  state: RuntimeState,
+  highlightedPart?: string,
+) {
   const ratio = window.devicePixelRatio || 1;
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
-  if (canvas.width !== width * ratio || canvas.height !== height * ratio) {
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
+  if (
+    canvas.width !== Math.round(width * ratio) ||
+    canvas.height !== Math.round(height * ratio)
+  ) {
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
   }
   const context = canvas.getContext("2d");
-  if (!context) return;
+  if (!context || width === 0 || height === 0) return;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, width, height);
   context.fillStyle = "#faf8f4";
   context.fillRect(0, 0, width, height);
-  const project = (point: Vec2): Vec2 => [
-    width / 2 + (point[0] / QUADRATIC_CONSTANTS.plotExtent) * (width * 0.43),
-    height / 2 - (point[1] / QUADRATIC_CONSTANTS.plotExtent) * (height * 0.43),
-  ];
 
-  const angle = (-state.rotation * Math.PI) / 180;
-  const ratioAxes = Math.sqrt(
-    Math.min(...state.lambda) / Math.max(...state.lambda),
+  const roomy = height >= 260;
+  const shortest = Math.min(width, height);
+  const unit = (shortest * 0.84) / (2 * QUADRATIC_CONSTANTS.plotExtent);
+  const centre: Vec2 = [width / 2, height / 2];
+  const project = (point: Vec2): Vec2 => [
+    centre[0] + point[0] * unit,
+    centre[1] - point[1] * unit,
+  ];
+  const angle = (state.rotation * Math.PI) / 180;
+  const basis: Vec2 = [Math.cos(angle), Math.sin(angle)];
+  const orthogonal: Vec2 = [-basis[1], basis[0]];
+
+  context.strokeStyle = "rgba(27, 25, 23, .07)";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(0, Math.round(centre[1]) + 0.5);
+  context.lineTo(width, Math.round(centre[1]) + 0.5);
+  context.moveTo(Math.round(centre[0]) + 0.5, 0);
+  context.lineTo(Math.round(centre[0]) + 0.5, height);
+  context.stroke();
+
+  // Iso-loss ellipses. A semi-axis is sqrt(2L / lambda), so the long axis
+  // always follows the flattest eigendirection. The family is scaled to the
+  // panel, so the picture stays readable at any aspect ratio or rotation.
+  const shapeAlongBasis = 1 / Math.sqrt(state.lambda[0]);
+  const shapeAlongOrthogonal = 1 / Math.sqrt(state.lambda[1]);
+  const spanX = Math.hypot(
+    shapeAlongBasis * basis[0],
+    shapeAlongOrthogonal * orthogonal[0],
   );
-  for (const factor of [0.28, 0.46, 0.66, 0.88]) {
+  const spanY = Math.hypot(
+    shapeAlongBasis * basis[1],
+    shapeAlongOrthogonal * orthogonal[1],
+  );
+  const outer =
+    1.9 * Math.min(width / 2 / unit / spanX, height / 2 / unit / spanY);
+  const levels = roomy ? 9 : 6;
+  context.lineWidth = 1;
+  // Outer ring first, so the translucent fills stack up into a basin.
+  for (let level = levels; level >= 1; level -= 1) {
+    const fraction = level / levels;
+    context.fillStyle = "rgba(47, 93, 138, .022)";
+    context.strokeStyle = `rgba(47, 93, 138, ${(
+      0.2 +
+      (levels - level) * 0.026
+    ).toFixed(3)})`;
     context.save();
-    context.translate(width / 2, height / 2);
-    context.rotate(angle);
-    context.scale(1, ratioAxes);
-    context.strokeStyle = "rgba(87, 129, 171, .34)";
-    context.lineWidth = 1.5;
+    context.translate(centre[0], centre[1]);
+    context.rotate(-angle);
     context.beginPath();
     context.ellipse(
       0,
       0,
-      width * factor * 0.44,
-      height * factor * 0.44,
+      shapeAlongBasis * outer * fraction * unit,
+      shapeAlongOrthogonal * outer * fraction * unit,
       0,
       0,
       Math.PI * 2,
     );
+    context.fill();
     context.stroke();
     context.restore();
   }
 
   if (state.showEigenbasis) {
-    const basisAngle = (state.rotation * Math.PI) / 180;
-    const axis: Vec2 = [Math.cos(basisAngle) * 5, Math.sin(basisAngle) * 5];
-    const other: Vec2 = [-axis[1], axis[0]];
-    context.setLineDash([5, 5]);
-    context.strokeStyle = "rgba(47, 93, 138, .42)";
-    for (const value of [axis, other]) {
+    const reach = Math.hypot(width, height) / unit;
+    context.save();
+    context.setLineDash([5, 4]);
+    context.lineWidth = 1;
+    context.strokeStyle = "rgba(47, 93, 138, .52)";
+    for (const direction of [basis, orthogonal]) {
+      const far = scale(direction, reach);
       context.beginPath();
-      context.moveTo(...project(scale(value, -1)));
-      context.lineTo(...project(value));
+      context.moveTo(...project(scale(far, -1)));
+      context.lineTo(...project(far));
       context.stroke();
     }
-    context.setLineDash([]);
+    context.restore();
+    if (roomy) {
+      context.save();
+      context.font = '11px "IBM Plex Mono", "Cascadia Mono", monospace';
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      const labelRadius = shortest * 0.46;
+      const labels = [
+        { direction: basis, text: `v₁ (λ=${state.lambda[0].toFixed(1)})` },
+        { direction: orthogonal, text: `v₂ (λ=${state.lambda[1].toFixed(1)})` },
+      ];
+      for (const { direction, text } of labels) {
+        const anchor: Vec2 = [
+          centre[0] + direction[0] * labelRadius - direction[1] * 13,
+          centre[1] - direction[1] * labelRadius - direction[0] * 13,
+        ];
+        const half = context.measureText(text).width / 2 + 4;
+        context.fillStyle = "#faf8f4";
+        context.fillRect(anchor[0] - half, anchor[1] - 8, half * 2, 16);
+        context.fillStyle = "rgba(47, 93, 138, .62)";
+        context.fillText(text, anchor[0], anchor[1]);
+      }
+      context.restore();
+    }
   }
 
-  context.strokeStyle = "#2f5d8a";
-  context.lineWidth = 2.5;
-  context.beginPath();
-  state.trajectory.forEach((point, index) => {
-    if (index === 0) context.moveTo(...project(point));
-    else context.lineTo(...project(point));
-  });
-  context.stroke();
+  if (state.trajectory.length > 1) {
+    context.save();
+    context.strokeStyle = "#2f5d8a";
+    context.lineWidth = roomy ? 2.2 : 1.6;
+    context.lineJoin = "round";
+    context.lineCap = "round";
+    context.beginPath();
+    state.trajectory.forEach((point, index) => {
+      if (index === 0) context.moveTo(...project(point));
+      else context.lineTo(...project(point));
+    });
+    context.stroke();
+    context.restore();
+  }
 
-  const currentGradient = gradient(state.ball, state);
-  const normalizedGradient =
-    norm(currentGradient) > 0
-      ? scale(currentGradient, Math.min(1.2, 1.8 / norm(currentGradient)))
-      : currentGradient;
-  drawArrow(
-    context,
-    state.ball,
-    subtract(state.ball, normalizedGradient),
-    "#376b8c",
-    project,
-  );
-  const next = optimizerStep(state.ball, state.velocity, state);
-  drawArrow(context, state.ball, next.point, "#e79c45", project);
+  const dotRadius = roomy ? 3.2 : 2.1;
+  const every = Math.max(1, Math.ceil(state.trajectory.length / 26));
+  const lastIndex = state.trajectory.length - 1;
+  context.fillStyle = "#2f5d8a";
+  state.trajectory.forEach((point, index) => {
+    if (index % every !== 0 && index !== lastIndex) return;
+    const projected = project(point);
+    context.globalAlpha = 0.45 + 0.55 * (index / Math.max(1, lastIndex));
+    context.beginPath();
+    context.arc(projected[0], projected[1], dotRadius, 0, Math.PI * 2);
+    context.fill();
+  });
+  context.globalAlpha = 1;
+
+  const origin = project([0, 0]);
+  context.fillStyle = "#1b1917";
+  context.beginPath();
+  context.arc(origin[0], origin[1], roomy ? 3.4 : 2.4, 0, Math.PI * 2);
+  context.fill();
 
   const ball = project(state.ball);
-  context.fillStyle = "#c25a1f";
-  context.strokeStyle = "#fff";
-  context.lineWidth = 3;
+  const margin = roomy ? 16 : 10;
+  const offPlot =
+    ball[0] < margin ||
+    ball[0] > width - margin ||
+    ball[1] < margin ||
+    ball[1] > height - margin;
+  const ballRadius = roomy ? 6.5 : 4.6;
+
+  if (!offPlot) {
+    const currentGradient = gradient(state.ball, state);
+    const gradientLength = norm(currentGradient);
+    if (gradientLength > 1e-6) {
+      const visible = Math.max(0.55, Math.min(2.2, gradientLength * 0.32));
+      drawArrow(
+        context,
+        state.ball,
+        subtract(state.ball, scale(currentGradient, visible / gradientLength)),
+        project,
+        {
+          color: "rgba(55, 107, 140, .58)",
+          dash: [3, 3],
+          head: roomy ? 7 : 5,
+          width: roomy ? 1.6 : 1.2,
+        },
+      );
+    }
+    const next = optimizerStep(state.ball, state.velocity, state);
+    const stepVector = subtract(next.point, state.ball);
+    const stepLength = norm(stepVector);
+    const reachLimit = QUADRATIC_CONSTANTS.plotExtent * 0.6;
+    const truncated = stepLength > reachLimit;
+    drawArrow(
+      context,
+      state.ball,
+      truncated
+        ? add(state.ball, scale(stepVector, reachLimit / stepLength))
+        : next.point,
+      project,
+      {
+        color: "#c25a1f",
+        head: roomy ? 9 : 6,
+        truncated,
+        width: roomy ? 2.4 : 1.8,
+      },
+    );
+  }
+
+  const marker: Vec2 = offPlot
+    ? [
+        Math.min(Math.max(ball[0], margin), width - margin),
+        Math.min(Math.max(ball[1], margin), height - margin),
+      ]
+    : ball;
+
+  if (highlightedPart === "ball") {
+    context.strokeStyle = "#ffd85c";
+    context.lineWidth = 4;
+    context.beginPath();
+    context.arc(marker[0], marker[1], ballRadius + 6, 0, Math.PI * 2);
+    context.stroke();
+  }
+
+  context.fillStyle = "rgba(194, 90, 31, .14)";
   context.beginPath();
-  context.arc(ball[0], ball[1], 7, 0, Math.PI * 2);
+  context.arc(marker[0], marker[1], ballRadius * 2.1, 0, Math.PI * 2);
+  context.fill();
+
+  if (offPlot) {
+    // The run has left the frame; mark the edge it exited instead of pinning a
+    // solid dot to a position that is not on the plot.
+    const outward = Math.atan2(marker[1] - centre[1], marker[0] - centre[0]);
+    context.save();
+    context.strokeStyle = "#c25a1f";
+    context.fillStyle = "#c25a1f";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(marker[0], marker[1], ballRadius, 0, Math.PI * 2);
+    context.stroke();
+    context.beginPath();
+    for (const turn of [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3]) {
+      const point: Vec2 = [
+        marker[0] + Math.cos(outward + turn) * ballRadius * 0.62,
+        marker[1] + Math.sin(outward + turn) * ballRadius * 0.62,
+      ];
+      if (turn === 0) context.moveTo(...point);
+      else context.lineTo(...point);
+    }
+    context.closePath();
+    context.fill();
+    if (roomy) {
+      context.font = '11px "IBM Plex Mono", "Cascadia Mono", monospace';
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(
+        "off plot",
+        marker[0] - Math.cos(outward) * 34,
+        marker[1] - Math.sin(outward) * 22,
+      );
+    }
+    context.restore();
+    return;
+  }
+
+  context.strokeStyle = "#ffffff";
+  context.lineWidth = 2;
+  context.fillStyle = "#c25a1f";
+  context.beginPath();
+  context.arc(marker[0], marker[1], ballRadius, 0, Math.PI * 2);
   context.fill();
   context.stroke();
 }
@@ -238,33 +455,71 @@ function rangeProgress(value: number, min: number, max: number) {
   return `${Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100))}%`;
 }
 
-function sparklineSegments(values: number[]): CSSProperties[] {
+function renderSparkline(canvas: HTMLCanvasElement, values: number[]) {
+  const ratio = window.devicePixelRatio || 1;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width === 0 || height === 0) return;
+  if (
+    canvas.width !== Math.round(width * ratio) ||
+    canvas.height !== Math.round(height * ratio)
+  ) {
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+  }
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+
   const finite = values.map((value) =>
     Number.isFinite(value) ? Math.log10(Math.max(value, 1e-8)) : 12,
   );
   const minimum = Math.min(...finite);
-  const maximum = Math.max(...finite);
-  const span = Math.max(maximum - minimum, 0.0001);
-  const points = finite.map((value, index) => ({
-    x: finite.length === 1 ? 0 : (index / (finite.length - 1)) * 100,
-    y: 86 - ((value - minimum) / span) * 72,
-  }));
+  const span = Math.max(Math.max(...finite) - minimum, 0.0001);
+  const left = 9;
+  const right = width - 9;
+  const top = 24;
+  const bottom = height - 11;
+  const points: Vec2[] =
+    finite.length === 1
+      ? [
+          [left, (top + bottom) / 2],
+          [right, (top + bottom) / 2],
+        ]
+      : finite.map((value, index) => [
+          left + (index / (finite.length - 1)) * (right - left),
+          bottom - ((value - minimum) / span) * (bottom - top),
+        ]);
 
-  if (points.length === 1) {
-    return [{ left: "0%", top: "50%", width: "4px" }];
-  }
+  context.save();
+  context.setLineDash([3, 3]);
+  context.strokeStyle = "rgba(27, 25, 23, .1)";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(left, Math.round(bottom) + 0.5);
+  context.lineTo(right, Math.round(bottom) + 0.5);
+  context.stroke();
+  context.restore();
 
-  return points.slice(0, -1).map((point, index) => {
-    const next = points[index + 1];
-    const dx = next.x - point.x;
-    const dy = next.y - point.y;
-    return {
-      left: `${point.x}%`,
-      top: `${point.y}%`,
-      width: `${Math.hypot(dx, dy)}%`,
-      transform: `rotate(${Math.atan2(dy, dx)}rad)`,
-    };
+  context.fillStyle = "rgba(194, 90, 31, .09)";
+  context.beginPath();
+  context.moveTo(points[0][0], bottom);
+  for (const point of points) context.lineTo(...point);
+  context.lineTo(points[points.length - 1][0], bottom);
+  context.closePath();
+  context.fill();
+
+  context.strokeStyle = "#c25a1f";
+  context.lineWidth = 1.6;
+  context.lineJoin = "round";
+  context.lineCap = "round";
+  context.beginPath();
+  points.forEach((point, index) => {
+    if (index === 0) context.moveTo(...point);
+    else context.lineTo(...point);
   });
+  context.stroke();
 }
 
 export function QuadraticOptimizerBench({
@@ -284,6 +539,7 @@ export function QuadraticOptimizerBench({
   const stateRef = useRef(state);
   const listeners = useRef(new Set<(event: BenchEvent) => void>());
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sparklineRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<number | null>(null);
   const lastStepAt = useRef(0);
   const eventBuffer = useRef<BenchEvent[]>([]);
@@ -359,8 +615,26 @@ export function QuadraticOptimizerBench({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (canvas) renderCanvas(canvas, state);
+    if (canvas) renderCanvas(canvas, state, highlightedPart);
+    const sparkline = sparklineRef.current;
+    if (sparkline) renderSparkline(sparkline, state.lossHistory);
   }, [state, highlightedPart]);
+
+  // Collapsing, expanding and window resizes change the panel size without
+  // changing bench state, so repaint from the size instead.
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const repaint = () => {
+      const canvas = canvasRef.current;
+      if (canvas) renderCanvas(canvas, stateRef.current, highlightedPart);
+      const sparkline = sparklineRef.current;
+      if (sparkline) renderSparkline(sparkline, stateRef.current.lossHistory);
+    };
+    const observer = new ResizeObserver(repaint);
+    if (canvasRef.current) observer.observe(canvasRef.current);
+    if (sparklineRef.current) observer.observe(sparklineRef.current);
+    return () => observer.disconnect();
+  }, [highlightedPart]);
 
   useEffect(() => {
     onEvent?.({
@@ -501,8 +775,14 @@ export function QuadraticOptimizerBench({
             ref={canvasRef}
           />
           <small>
-            λ₁={state.lambda[0].toFixed(1)} · λ₂={state.lambda[1].toFixed(1)} ·
-            rot {state.rotation}°
+            <span>
+              λ₁={state.lambda[0].toFixed(1)} · λ₂={state.lambda[1].toFixed(1)}{" "}
+              · rot {state.rotation}°
+            </span>
+            <span className={styles.legendExtra}>
+              {" "}· dashed = eigendirections · orange arrow = next step ·
+              orange dot = current position
+            </span>
           </small>
         </div>
         <aside className={styles.readout} data-part="bench-readout">
@@ -515,12 +795,18 @@ export function QuadraticOptimizerBench({
             <span>multiplier r₁</span>
             <b data-danger={currentMultipliers[0] < 0}>
               {currentMultipliers[0].toFixed(3)}
+              {Math.abs(currentMultipliers[0]) >= 1 ? (
+                <em className={styles.multiplierNote}>diverging</em>
+              ) : null}
             </b>
           </section>
           <section className={styles.readoutRow} data-part="multiplier-r2">
             <span>multiplier r₂</span>
             <b data-danger={currentMultipliers[1] < 0}>
               {currentMultipliers[1].toFixed(3)}
+              {Math.abs(currentMultipliers[1]) >= 1 ? (
+                <em className={styles.multiplierNote}>diverging</em>
+              ) : null}
             </b>
           </section>
           <section className={`${styles.readoutRow} ${styles.overshootRow}`}>
@@ -549,13 +835,7 @@ export function QuadraticOptimizerBench({
               role="img"
             >
               <span className={styles.sparklineLabel}>loss (log)</span>
-              {sparklineSegments(state.lossHistory).map((style, index) => (
-                <i
-                  className={styles.sparklineSegment}
-                  key={`${state.lossHistory.length}-${index}`}
-                  style={style}
-                />
-              ))}
+              <canvas className={styles.sparklineCanvas} ref={sparklineRef} />
             </div>
           </section>
           <section className={styles.stabilityRow}>

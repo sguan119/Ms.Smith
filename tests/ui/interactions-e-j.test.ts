@@ -97,16 +97,18 @@ describe("UI checklist H — fake voice and captions", () => {
 });
 
 describe("UI checklist I — drawer and verdict rail", () => {
-  it("keeps the recipe-mode portal bench at the standalone 2a geometry", () => {
+  it("keeps portal benches aligned with their measured board slots", () => {
     expect(boardSource).toMatch(
       /slotRef\.current\.closest<HTMLElement>\(\s*"\[data-classroom-layout\]",?\s*\)/,
     );
     expect(boardSource).toContain(
       "data-classroom-layout={classroomLayout}",
     );
-    expect(boardCss).toMatch(
-      /\.portalElement\[data-classroom-layout="recipe"\]\[data-element-type="bench"\]:not\([\s\S]*?\.portalExpanded[\s\S]*?\)\s*\{[\s\S]*?height:\s*267\.71875px !important;[\s\S]*?width:\s*461px !important;/,
+    expect(boardSource).toMatch(
+      /width:\s*slotRect\.width,[\s\S]*?height:\s*slotRect\.height,/,
     );
+    expect(boardCss).not.toContain("267.71875px !important");
+    expect(boardCss).not.toContain("461px !important");
   });
 
   it("UI1/UI2 renders the recipe sections and challenge attempt contract", () => {
