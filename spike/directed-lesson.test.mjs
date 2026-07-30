@@ -47,17 +47,17 @@ assert.equal(summarizeLearningRateEvent(smallCase.event).explicitSmallAlwaysSafe
 assert.equal(summarizeLearningRateEvent(DIRECTED_TEST_CASES.find((item) => item.id === "out_of_pack").event).boundarySearchCandidate, false);
 
 for (const phrase of [
-  "Actor 不负责诊断",
+  "The Actor does not diagnose",
   "boundary_search",
   "small_lr_misconception",
   "route=GENERATE",
-  "只能依据可观察事件诊断",
+  "Diagnose only from observable events",
 ]) assert.ok(DIRECTOR_INSTRUCTIONS.includes(phrase), `director brief missing ${phrase}`);
 for (const phrase of [
-  "只负责低延迟说话和执行 Director command",
-  "不能增加、替换或省略",
-  "你无权自行决定何时调用 canyon",
-  "不得自己生成课程内容",
+  "only provide low-latency speech and execute Director commands",
+  "without adding, replacing, or omitting",
+  "may not decide independently when to apply canyon",
+  "do not generate course content yourself",
 ]) assert.ok(ACTOR_INSTRUCTIONS.includes(phrase), `actor brief missing ${phrase}`);
 
 assert.deepEqual(DIRECTOR_DECISION_SCHEMA.required, [
@@ -105,7 +105,7 @@ for (const hook of [
   "board_show_note",
   "bench_apply_preset",
   "board_show_generated_content",
-  "Director 3×可靠性",
+  "Director reliability 3×",
 ]) assert.ok(html.includes(hook), `directed lesson page missing ${hook}`);
 
 const server = await readFile(new URL("./server.mjs", import.meta.url), "utf8");
@@ -113,15 +113,15 @@ for (const route of ["/directed-lesson-eval", "/ml-directed-lesson.js", "/api/le
   assert.ok(server.includes(route), `server missing ${route}`);
 }
 
-const pack = await readFile(new URL("../design/ml-learning-rate.directed.lesson-pack.zh.md", import.meta.url), "utf8");
+const pack = await readFile(new URL("../lesson pack testing/ml-learning-rate.directed.lesson-pack.md", import.meta.url), "utf8");
 for (const heading of [
-  "## 2. 运行时责任边界",
-  "## 3. Director brief",
-  "## 4. Actor brief",
-  "## 8. 实验台与 presets",
-  "## 9. 策略检测",
-  "## 12. Pack 外内容生成协议",
-  "## 13. 三个端到端验收场景",
+  "## 2. Runtime Responsibility Boundaries",
+  "## 3. Director Brief",
+  "## 4. Actor Brief",
+  "## 8. Bench and Presets",
+  "## 9. Strategy Detection",
+  "## 12. Protocol for Generating Content Outside the Pack",
+  "## 13. Three End-to-End Acceptance Scenarios",
 ]) assert.ok(pack.includes(heading), `complete pack missing ${heading}`);
 
 console.log("directed learning-rate lesson contract: ok");

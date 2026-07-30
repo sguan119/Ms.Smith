@@ -4,10 +4,12 @@ import lessonPackJson from "@/content/lessons/ml-optimization.lesson-pack.json";
 import {
   ActorSession,
   REALTIME_CALLS_URL,
+  SESSION_UPDATE_TIMEOUT_MS,
   buildRealtimeSessionUpdate,
   normalizeTranscript,
   transcriptsEquivalent,
   type CaptionUpdate,
+  type RealtimeTraceEntry,
 } from "@/lib/actor/session";
 import { openAiActorTools } from "@/lib/actor/tools";
 import { lessonPackSchema } from "@/lib/lesson/types";
@@ -21,13 +23,26 @@ class FakeDataChannel {
   onmessage: ((this: RTCDataChannel, ev: MessageEvent) => unknown) | null = null;
   onerror: ((this: RTCDataChannel, ev: Event) => unknown) | null = null;
   onclose: ((this: RTCDataChannel, ev: Event) => unknown) | null = null;
+  autoSessionUpdated = true;
 
   send(value: string) {
-    this.sent.push(JSON.parse(value) as Record<string, unknown>);
+    const event = JSON.parse(value) as Record<string, unknown>;
+    this.sent.push(event);
+    if (event.type === "session.update" && this.autoSessionUpdated) {
+      this.emit({ type: "session.updated", session: { type: "realtime" } });
+    }
   }
 
   close() {
     this.readyState = "closed";
+  }
+
+  emitClose() {
+    this.readyState = "closed";
+    this.onclose?.call(
+      this as unknown as RTCDataChannel,
+      new Event("close"),
+    );
   }
 
   emit(event: Record<string, unknown>) {
@@ -110,8 +125,11 @@ function connectedHarness(options?: {
     error?: string;
   };
   onFallback?: (reason: string) => void;
+  traces?: RealtimeTraceEntry[];
+  autoSessionUpdated?: boolean;
 }) {
   const peer = new FakePeer();
+  peer.channel.autoSessionUpdated = options?.autoSessionUpdated ?? true;
   const media = stream();
   const fetchImpl =
     options?.fetchImpl ??
@@ -127,19 +145,106 @@ function connectedHarness(options?: {
       onCaption: (caption) => options?.captions?.push(caption),
       onActorTool: options?.onActorTool,
       onFallback: options?.onFallback,
+      onTrace: (entry) => options?.traces?.push(entry),
     },
     dependencies: {
       fetch: fetchImpl,
       createPeerConnection: () =>
         peer as unknown as RTCPeerConnection,
       getUserMedia: async () => media.stream,
-      wait: async () => undefined,
+      wait: async (milliseconds) =>
+        milliseconds === SESSION_UPDATE_TIMEOUT_MS
+          ? new Promise(() => undefined)
+          : undefined,
     },
   });
   return { actor, peer, channel: peer.channel, media, fetchImpl };
 }
 
 describe("Actor Realtime GA session", () => {
+  it("does not become ready or allow the opening until session.updated arrives", async () => {
+    const { actor, channel } = connectedHarness({
+      autoSessionUpdated: false,
+    });
+    const connecting = actor.connect();
+    await vi.waitFor(() =>
+      expect(
+        channel.sent.some((event) => event.type === "session.update"),
+      ).toBe(true),
+    );
+
+    expect(actor.getState()).toBe("connecting");
+    expect(actor.injectConclusion("opening")).toBe(false);
+
+    channel.emit({ type: "session.updated", session: { type: "realtime" } });
+    await expect(connecting).resolves.toBe(true);
+    expect(actor.getState()).toBe("connected");
+    expect(actor.injectConclusion("opening")).toBe(true);
+  });
+
+  it("records content-free dev trace events and exposes terminal response status", async () => {
+    const traces: RealtimeTraceEntry[] = [];
+    const { actor, channel } = connectedHarness({ traces });
+    await actor.connect();
+    channel.emit({
+      type: "response.output_audio_transcript.delta",
+      item_id: "item-1",
+      delta: "secret spoken content",
+    });
+    channel.emit({
+      type: "response.done",
+      response: {
+        id: "response-1",
+        status: "cancelled",
+        status_details: { type: "cancelled", reason: "turn_detected" },
+      },
+    });
+
+    expect(traces.map((entry) => entry.event)).toEqual(
+      expect.arrayContaining([
+        "data_channel.open",
+        "session.update",
+        "session.updated",
+        "response.output_audio_transcript.delta",
+        "response.done",
+      ]),
+    );
+    expect(JSON.stringify(traces)).not.toContain("secret spoken content");
+    expect(traces.at(-1)).toMatchObject({
+      event: "response.done",
+      status: "cancelled",
+      detail: '{"type":"cancelled","reason":"turn_detected"}',
+    });
+    expect(actor.getState()).toBe("connected");
+  });
+
+  it.each(["failed", "incomplete"])(
+    "falls back visibly and clears queued responses when a response ends %s",
+    async (status) => {
+      const fallback = vi.fn();
+      const { actor, channel } = connectedHarness({ onFallback: fallback });
+      await actor.connect();
+      channel.sent.length = 0;
+      actor.injectConclusion("first");
+      actor.injectConclusion("must never be sent");
+      channel.emit({
+        type: "response.done",
+        response: { id: "response-1", status },
+      });
+
+      expect(actor.getState()).toBe("fallback");
+      expect(fallback).toHaveBeenCalledWith(`Realtime response ${status}`);
+      expect(
+        channel.sent.filter(
+          (event) => event.type === "conversation.item.create",
+        ),
+      ).toHaveLength(1);
+      expect(
+        channel.sent.filter((event) => event.type === "response.create"),
+      ).toHaveLength(1);
+    },
+  );
+
   it("ports the fresh one-time-token SDP retry fix", async () => {
     const authorizations: string[] = [];
     let token = 0;
@@ -215,29 +320,31 @@ describe("Actor Realtime GA session", () => {
     const { actor, channel } = connectedHarness({ captions });
     await actor.connect();
 
-    expect(normalizeTranscript("负 2 点 22")).toBe("负222");
-    expect(transcriptsEquivalent("负 2.22！", "负2点22")).toBe(true);
+    expect(normalizeTranscript("negative 2 point 22")).toBe("negative222");
+    expect(
+      transcriptsEquivalent("negative 2.22!", "negative 2 point 22"),
+    ).toBe(true);
     channel.emit({
       type: "response.output_audio_transcript.delta",
       item_id: "item-1",
       content_index: 0,
-      delta: "负 2.22",
+      delta: "negative 2.22",
     });
     channel.emit({
       type: "response.output_audio_transcript.done",
       item_id: "item-1",
       content_index: 0,
-      transcript: "负 2.22！",
+      transcript: "negative 2.22!",
     });
     channel.emit({
       type: "response.output_audio_transcript.done",
       item_id: "item-1",
       content_index: 0,
-      transcript: "负2点22",
+      transcript: "negative 2 point 22",
     });
 
     expect(captions.filter((caption) => caption.final)).toEqual([
-      { speaker: "actor", text: "负 2.22！", final: true },
+      { speaker: "actor", text: "negative 2.22!", final: true },
     ]);
   });
 
@@ -299,13 +406,31 @@ describe("Actor Realtime GA session", () => {
       ),
     ).toBe(true);
 
-    const items = channel.sent.filter(
+    let items = channel.sent.filter(
       (event) => event.type === "conversation.item.create",
     );
-    expect(items).toHaveLength(2);
+    expect(items).toHaveLength(1);
     expect(JSON.stringify(items[0])).toContain(
       "small learning rates are always safe",
     );
+    expect(
+      channel.sent.filter((event) => event.type === "response.create"),
+    ).toHaveLength(1);
+
+    channel.emit({
+      type: "response.created",
+      response: { id: "keyboard-response" },
+    });
+    channel.emit({
+      type: "response.done",
+      response: { id: "keyboard-response", status: "completed" },
+    });
+    await Promise.resolve();
+
+    items = channel.sent.filter(
+      (event) => event.type === "conversation.item.create",
+    );
+    expect(items).toHaveLength(2);
     expect(JSON.stringify(items[1])).toContain(
       "DIRECTOR_CONCLUSION_VERBATIM",
     );
@@ -316,6 +441,122 @@ describe("Actor Realtime GA session", () => {
       vi.mocked(fetchImpl).mock.calls.filter(
         ([input]) => String(input) === "/api/rt-secret",
       ),
+    ).toHaveLength(1);
+  });
+
+  it("serializes four Director conclusions and advances only after completed", async () => {
+    const { actor, channel } = connectedHarness();
+    await actor.connect();
+    channel.sent.length = 0;
+
+    for (const conclusion of ["one", "two", "three", "four"]) {
+      expect(actor.injectConclusion(conclusion)).toBe(true);
+    }
+
+    const sentOfType = (type: string) =>
+      channel.sent.filter((event) => event.type === type);
+    expect(sentOfType("conversation.item.create")).toHaveLength(1);
+    expect(sentOfType("response.create")).toHaveLength(1);
+
+    for (let index = 0; index < 3; index += 1) {
+      const id = `response-${index + 1}`;
+      channel.emit({ type: "response.created", response: { id } });
+      channel.emit({
+        type: "response.done",
+        response: { id, status: "completed" },
+      });
+      await Promise.resolve();
+      expect(sentOfType("conversation.item.create")).toHaveLength(index + 2);
+      expect(sentOfType("response.create")).toHaveLength(index + 2);
+    }
+
+    expect(
+      sentOfType("conversation.item.create").map((event) =>
+        JSON.stringify(event),
+      ),
+    ).toEqual([
+      expect.stringContaining("DIRECTOR_CONCLUSION_VERBATIM\\none"),
+      expect.stringContaining("DIRECTOR_CONCLUSION_VERBATIM\\ntwo"),
+      expect.stringContaining("DIRECTOR_CONCLUSION_VERBATIM\\nthree"),
+      expect.stringContaining("DIRECTOR_CONCLUSION_VERBATIM\\nfour"),
+    ]);
+    expect(
+      sentOfType("response.create").map((event) => JSON.stringify(event)),
+    ).toEqual([
+      expect.stringContaining("Speak exactly this conclusion and nothing else:\\none"),
+      expect.stringContaining("Speak exactly this conclusion and nothing else:\\ntwo"),
+      expect.stringContaining("Speak exactly this conclusion and nothing else:\\nthree"),
+      expect.stringContaining("Speak exactly this conclusion and nothing else:\\nfour"),
+    ]);
+  });
+
+  it("pauses the queue on cancellation until the server-VAD recovery completes", async () => {
+    const { actor, channel } = connectedHarness();
+    await actor.connect();
+    channel.sent.length = 0;
+    actor.injectConclusion("first");
+    actor.injectConclusion("after interruption");
+
+    channel.emit({
+      type: "response.created",
+      response: { id: "cancelled-response" },
+    });
+    channel.emit({
+      type: "response.done",
+      response: {
+        id: "cancelled-response",
+        status: "cancelled",
+        status_details: { type: "cancelled", reason: "turn_detected" },
+      },
+    });
+    await Promise.resolve();
+    expect(
+      channel.sent.filter((event) => event.type === "response.create"),
+    ).toHaveLength(1);
+    expect(actor.getState()).toBe("connected");
+
+    channel.emit({
+      type: "response.created",
+      response: { id: "server-vad-recovery" },
+    });
+    channel.emit({
+      type: "response.done",
+      response: { id: "server-vad-recovery", status: "completed" },
+    });
+    await Promise.resolve();
+
+    expect(
+      channel.sent.filter((event) => event.type === "response.create"),
+    ).toHaveLength(2);
+    expect(
+      JSON.stringify(
+        channel.sent.filter(
+          (event) => event.type === "conversation.item.create",
+        )[1],
+      ),
+    ).toContain("after interruption");
+  });
+
+  it("clears queued responses when the data channel closes", async () => {
+    const fallback = vi.fn();
+    const { actor, channel } = connectedHarness({ onFallback: fallback });
+    await actor.connect();
+    channel.sent.length = 0;
+    actor.injectConclusion("first");
+    actor.injectConclusion("must be discarded");
+
+    channel.emitClose();
+    await Promise.resolve();
+
+    expect(actor.getState()).toBe("fallback");
+    expect(fallback).toHaveBeenCalledWith("Realtime data channel closed");
+    expect(
+      channel.sent.filter(
+        (event) => event.type === "conversation.item.create",
+      ),
+    ).toHaveLength(1);
+    expect(
+      channel.sent.filter((event) => event.type === "response.create"),
     ).toHaveLength(1);
   });
 
@@ -382,6 +623,26 @@ describe("Actor Realtime GA session", () => {
     expect(actor.getState()).toBe("fallback");
     expect(fallback).toHaveBeenCalledWith(
       expect.stringContaining("keyboard remains available"),
+    );
+  });
+
+  it("preserves the safe client-secret failure detail for voice recovery", async () => {
+    const fallback = vi.fn();
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+      expect(String(input)).toBe("/api/rt-secret");
+      return jsonResponse(
+        {
+          error: "Realtime client-secret request failed",
+          detail: "fetch failed",
+        },
+        502,
+      );
+    }) as unknown as typeof fetch;
+    const { actor } = connectedHarness({ fetchImpl, onFallback: fallback });
+
+    await expect(actor.connect()).resolves.toBe(false);
+    expect(fallback).toHaveBeenCalledWith(
+      "Voice unavailable: Realtime client-secret request failed: fetch failed",
     );
   });
 });

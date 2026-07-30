@@ -27,7 +27,7 @@ const key = process.env.OPENAI_API_KEY;
 if (!key) throw new Error("OPENAI_API_KEY missing");
 
 const fixtures = new Map();
-fixtures.set("math_prelude", "请先解释一下这里的更新倍率。");
+fixtures.set("math_prelude", "Please explain the update multiplier here first.");
 for (const testCase of Object.values(EVAL_CASES)) {
   if (testCase.audioFixture && testCase.transcript) fixtures.set(testCase.audioFixture, testCase.transcript);
 }
@@ -48,7 +48,7 @@ for (const [id, text] of fixtures) {
       model: process.env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts",
       voice: process.env.OPENAI_STUDENT_VOICE || "coral",
       input: text,
-      instructions: "像真实学生一样自然地说普通话，语速正常，不要添加原文之外的内容。",
+      instructions: "Speak naturally in English like a real student, at a normal pace, without adding anything beyond the provided text.",
       response_format: "pcm",
     }),
   });

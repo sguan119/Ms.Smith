@@ -1,5 +1,7 @@
 import { AbsoluteFill, Interactive } from "remotion";
 
+// A lit room, not a void: warm paper stock (the classroom's --paper) with the
+// light falling where the orb stands.
 export const Backdrop = () => {
   return (
     <AbsoluteFill>
@@ -8,7 +10,7 @@ export const Backdrop = () => {
         style={{
           position: "absolute",
           inset: 0,
-          backgroundColor: "#07070c",
+          backgroundColor: "#f2eee5",
         }}
       />
       <Interactive.Div
@@ -17,7 +19,7 @@ export const Backdrop = () => {
           position: "absolute",
           inset: 0,
           backgroundImage:
-            "radial-gradient(120% 90% at 50% 42%, rgba(90, 82, 232, 0.20) 0%, rgba(7, 7, 12, 0) 62%)",
+            "radial-gradient(120% 88% at 50% 34%, rgba(255, 253, 247, 0.95) 0%, rgba(242, 238, 229, 0) 62%)",
         }}
       />
       <Interactive.Div
@@ -26,7 +28,7 @@ export const Backdrop = () => {
           position: "absolute",
           inset: 0,
           backgroundImage:
-            "radial-gradient(100% 100% at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.62) 100%)",
+            "radial-gradient(100% 100% at 50% 46%, rgba(0, 0, 0, 0) 46%, rgba(94, 80, 58, 0.16) 100%)",
         }}
       />
     </AbsoluteFill>

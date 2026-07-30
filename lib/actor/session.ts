@@ -8,6 +8,7 @@ export const REALTIME_CALLS_URL =
 export const REALTIME_MODEL = "gpt-realtime";
 export const MAX_SDP_ATTEMPTS = 3;
 export const MICROPHONE_PERMISSION_TIMEOUT_MS = 10_000;
+export const SESSION_UPDATE_TIMEOUT_MS = 10_000;
 
 type RealtimeEvent = {
   type?: string;
@@ -27,6 +28,15 @@ export type CaptionUpdate = {
   final: boolean;
 };
 
+export type RealtimeTraceEntry = {
+  timestamp: number;
+  direction: "in" | "out" | "local";
+  event: string;
+  responseId?: string;
+  status?: string;
+  detail?: string;
+};
+
 export type ActorToolResult = {
   ok: boolean;
   output?: JsonValue;
@@ -43,6 +53,7 @@ export type ActorSessionCallbacks = {
   ) => ActorToolResult | Promise<ActorToolResult>;
   onRemoteStream?: (stream: MediaStream) => void;
   onFallback?: (reason: string) => void;
+  onTrace?: (entry: RealtimeTraceEntry) => void;
 };
 
 export type ActorSessionDependencies = {
@@ -65,6 +76,11 @@ type Secret = {
   model: string;
 };
 
+type PendingActorResponse = {
+  itemEvent?: Record<string, unknown>;
+  instructions?: string;
+};
+
 const defaultDependencies: ActorSessionDependencies = {
   fetch: (...arguments_) => fetch(...arguments_),
   createPeerConnection: () => new RTCPeerConnection(),
@@ -78,6 +94,38 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function tokenRouteError(payload: unknown, status: number): string {
+  const fallback = `HTTP ${status}`;
+  if (typeof payload !== "object" || payload === null) return fallback;
+
+  const response = payload as Record<string, unknown>;
+  const summary =
+    typeof response.error === "string" ? response.error : fallback;
+  if (typeof response.detail === "string" && response.detail !== summary) {
+    return `${summary}: ${response.detail.slice(0, 240)}`;
+  }
+
+  if (typeof response.detail === "object" && response.detail !== null) {
+    const upstream = response.detail as Record<string, unknown>;
+    const upstreamError =
+      typeof upstream.error === "object" && upstream.error !== null
+        ? (upstream.error as Record<string, unknown>)
+        : undefined;
+    const code =
+      upstreamError && typeof upstreamError.code === "string"
+        ? upstreamError.code
+        : undefined;
+    const message =
+      upstreamError && typeof upstreamError.message === "string"
+        ? upstreamError.message
+        : undefined;
+    const detail = [code, message].filter(Boolean).join(": ");
+    if (detail) return `${summary}: ${detail.slice(0, 240)}`;
+  }
+
+  return summary;
+}
+
 function retryableSdpStatus(status: number): boolean {
   return status === 401 || status === 429 || status >= 500;
 }
@@ -87,7 +135,7 @@ export function normalizeTranscript(value: string): string {
     .normalize("NFKC")
     .toLocaleLowerCase()
     .replace(/[−–—]/g, "-")
-    .replace(/点/g, ".")
+    .replace(/point/g, ".")
     .replace(/[\s\p{P}\p{S}]+/gu, "");
 }
 
@@ -135,11 +183,16 @@ export class ActorSession {
   private fallbackSent = false;
   private briefInjected = false;
   private activeResponses = new Set<string>();
+  private responseQueue: PendingActorResponse[] = [];
+  private responseRequestInFlight = false;
+  private interruptionPending = false;
   private pendingToolFollowup = false;
   private followupScheduled = false;
   private callNames = new Map<string, string>();
   private actorTranscript = new Map<string, string>();
   private finalTranscripts = new Map<string, string>();
+  private sessionUpdated: Promise<void> | null = null;
+  private resolveSessionUpdated: (() => void) | null = null;
 
   constructor(options: ActorSessionOptions) {
     this.brief = options.brief;
@@ -200,7 +253,19 @@ export class ActorSession {
       const answer = await this.exchangeSdpWithFreshTokens(offer.sdp);
       await this.peer.setRemoteDescription({ type: "answer", sdp: answer });
       await this.waitForOpen(this.channel);
+      this.trace({ direction: "local", event: "data_channel.open" });
+      this.sessionUpdated = new Promise((resolve) => {
+        this.resolveSessionUpdated = resolve;
+      });
       this.injectBriefOnce();
+      await Promise.race([
+        this.sessionUpdated,
+        this.dependencies
+          .wait(SESSION_UPDATE_TIMEOUT_MS)
+          .then(() => {
+            throw new Error("Realtime session.update was not acknowledged");
+          }),
+      ]);
       this.setState("connected");
       return true;
     } catch (error) {
@@ -212,15 +277,15 @@ export class ActorSession {
   sendKeyboardText(text: string): boolean {
     const trimmed = text.trim();
     if (!trimmed || !this.isConnected()) return false;
-    this.send({
-      type: "conversation.item.create",
-      item: {
-        type: "message",
-        role: "user",
-        content: [{ type: "input_text", text: trimmed }],
+    this.enqueueResponse(
+      {
+        type: "conversation.item.create",
+        item: {
+          type: "message",
+          role: "user",
+          content: [{ type: "input_text", text: trimmed }],
+        },
       },
-    });
-    this.requestResponse(
       "Acknowledge briefly without diagnosing or adding a new fact while the Director decides.",
     );
     return true;
@@ -228,20 +293,20 @@ export class ActorSession {
 
   injectConclusion(text: string): boolean {
     if (!text || !this.isConnected()) return false;
-    this.send({
-      type: "conversation.item.create",
-      item: {
-        type: "message",
-        role: "user",
-        content: [
-          {
-            type: "input_text",
-            text: `DIRECTOR_CONCLUSION_VERBATIM\n${text}`,
-          },
-        ],
+    this.enqueueResponse(
+      {
+        type: "conversation.item.create",
+        item: {
+          type: "message",
+          role: "user",
+          content: [
+            {
+              type: "input_text",
+              text: `DIRECTOR_CONCLUSION_VERBATIM\n${text}`,
+            },
+          ],
+        },
       },
-    });
-    this.requestResponse(
       `Speak exactly this conclusion and nothing else:\n${text}`,
     );
     return true;
@@ -272,14 +337,7 @@ export class ActorSession {
       !("value" in payload) ||
       typeof payload.value !== "string"
     ) {
-      const detail =
-        typeof payload === "object" &&
-        payload !== null &&
-        "error" in payload &&
-        typeof payload.error === "string"
-          ? payload.error
-          : `HTTP ${response.status}`;
-      throw new Error(detail);
+      throw new Error(tokenRouteError(payload, response.status));
     }
     return {
       value: payload.value,
@@ -326,8 +384,12 @@ export class ActorSession {
         this.fallback("Realtime sent an invalid event");
       }
     };
-    channel.onerror = () => this.fallback("Realtime data channel failed");
+    channel.onerror = () => {
+      this.trace({ direction: "local", event: "data_channel.error" });
+      this.fallback("Realtime data channel failed");
+    };
     channel.onclose = () => {
+      this.trace({ direction: "local", event: "data_channel.close" });
       if (this.state !== "closed") this.fallback("Realtime data channel closed");
     };
   }
@@ -358,10 +420,43 @@ export class ActorSession {
     if (!this.channel || this.channel.readyState !== "open") {
       throw new Error("Realtime data channel is not open");
     }
+    const type = typeof event.type === "string" ? event.type : "unknown";
+    this.trace({ direction: "out", event: type });
     this.channel.send(JSON.stringify(event));
   }
 
-  private requestResponse(instructions?: string) {
+  private enqueueResponse(
+    itemEvent?: Record<string, unknown>,
+    instructions?: string,
+    front = false,
+  ) {
+    const pending = { itemEvent, instructions };
+    if (front) {
+      this.responseQueue.unshift(pending);
+    } else {
+      this.responseQueue.push(pending);
+    }
+    this.pumpResponseQueue();
+  }
+
+  private pumpResponseQueue() {
+    if (
+      !this.isConnected() ||
+      this.responseRequestInFlight ||
+      this.activeResponses.size > 0 ||
+      this.interruptionPending
+    ) {
+      return;
+    }
+    const pending = this.responseQueue.shift();
+    if (!pending) return;
+
+    this.responseRequestInFlight = true;
+    if (pending.itemEvent) this.send(pending.itemEvent);
+    this.sendResponseCreate(pending.instructions);
+  }
+
+  private sendResponseCreate(instructions?: string) {
     this.send({
       type: "response.create",
       response: {
@@ -373,7 +468,16 @@ export class ActorSession {
 
   private handleEvent(event: RealtimeEvent) {
     const type = event.type ?? "";
+    this.traceServerEvent(event);
+
+    if (type === "session.updated") {
+      this.resolveSessionUpdated?.();
+      this.resolveSessionUpdated = null;
+      return;
+    }
+
     if (type === "response.created") {
+      this.responseRequestInFlight = true;
       const response = event.response;
       if (
         typeof response === "object" &&
@@ -427,7 +531,29 @@ export class ActorSession {
       } else {
         this.activeResponses.clear();
       }
+      const status =
+        typeof response === "object" &&
+        response !== null &&
+        "status" in response &&
+        typeof response.status === "string"
+          ? response.status
+          : "";
+      if (status === "failed" || status === "incomplete") {
+        this.fallback(`Realtime response ${status}`);
+        return;
+      }
+      if (this.activeResponses.size === 0) {
+        this.responseRequestInFlight = false;
+      }
+      if (status === "cancelled") {
+        this.interruptionPending = true;
+        return;
+      }
+      if (this.interruptionPending) {
+        this.interruptionPending = false;
+      }
       this.scheduleToolFollowup();
+      queueMicrotask(() => this.pumpResponseQueue());
       return;
     }
 
@@ -565,9 +691,97 @@ export class ActorSession {
         this.isConnected()
       ) {
         this.pendingToolFollowup = false;
-        this.requestResponse();
+        this.enqueueResponse(undefined, undefined, true);
       }
     });
+  }
+
+  private traceServerEvent(event: RealtimeEvent) {
+    const type = event.type ?? "unknown";
+    const traced = new Set([
+      "session.updated",
+      "input_audio_buffer.speech_started",
+      "input_audio_buffer.speech_stopped",
+      "response.created",
+      "response.done",
+      "response.output_audio_transcript.delta",
+      "response.output_audio_transcript.done",
+      "error",
+    ]);
+    if (!traced.has(type)) return;
+
+    const response =
+      typeof event.response === "object" && event.response !== null
+        ? event.response
+        : undefined;
+    const error =
+      typeof event.error === "object" && event.error !== null
+        ? event.error
+        : undefined;
+    const status =
+      response &&
+      "status" in response &&
+      typeof response.status === "string"
+        ? response.status
+        : undefined;
+    const responseId =
+      response && "id" in response && typeof response.id === "string"
+        ? response.id
+        : undefined;
+    const statusDetails =
+      response && "status_details" in response
+        ? this.summarizeStatusDetails(response.status_details)
+        : undefined;
+    const errorCode =
+      error && "code" in error && typeof error.code === "string"
+        ? error.code
+        : undefined;
+    this.trace({
+      direction: "in",
+      event: type,
+      ...(responseId ? { responseId } : {}),
+      ...(status ? { status } : {}),
+      ...(statusDetails
+        ? { detail: statusDetails }
+        : errorCode
+          ? { detail: errorCode }
+          : {}),
+    });
+  }
+
+  private summarizeStatusDetails(value: unknown): string | undefined {
+    if (typeof value !== "object" || value === null) return undefined;
+    const details = value as Record<string, unknown>;
+    const summary: Record<string, string> = {};
+    for (const key of ["type", "reason"]) {
+      if (typeof details[key] === "string") {
+        summary[key] = details[key];
+      }
+    }
+    if (typeof details.error === "object" && details.error !== null) {
+      const error = details.error as Record<string, unknown>;
+      for (const key of ["type", "code"]) {
+        if (typeof error[key] === "string") {
+          summary[`error.${key}`] = error[key];
+        }
+      }
+    }
+    return Object.keys(summary).length > 0 ? JSON.stringify(summary) : undefined;
+  }
+
+  private trace(entry: Omit<RealtimeTraceEntry, "timestamp">) {
+    const traced = { timestamp: Date.now(), ...entry };
+    this.callbacks.onTrace?.(traced);
+    if (
+      process.env.NODE_ENV !== "production" &&
+      typeof window !== "undefined"
+    ) {
+      const traceWindow = window as typeof window & {
+        __conceptLabRealtimeTrace?: RealtimeTraceEntry[];
+      };
+      const next = [...(traceWindow.__conceptLabRealtimeTrace ?? []), traced];
+      traceWindow.__conceptLabRealtimeTrace = next.slice(-250);
+    }
   }
 
   private transcriptKey(event: RealtimeEvent) {
@@ -592,6 +806,8 @@ export class ActorSession {
   }
 
   private cleanup() {
+    this.sessionUpdated = null;
+    this.resolveSessionUpdated = null;
     this.channel?.close();
     this.peer?.close();
     for (const track of this.microphone?.getTracks() ?? []) track.stop();
@@ -599,6 +815,11 @@ export class ActorSession {
     this.peer = null;
     this.microphone = null;
     this.activeResponses.clear();
+    this.responseQueue = [];
+    this.responseRequestInFlight = false;
+    this.interruptionPending = false;
+    this.pendingToolFollowup = false;
+    this.followupScheduled = false;
   }
 
   private setState(state: ActorConnectionState, detail?: string) {

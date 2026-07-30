@@ -55,5 +55,7 @@ describe("zero-network browser fallback hooks", () => {
       "Continuing this same class by keyboard through the text Director",
     );
     expect(classroom).toContain("(gpt-5.6 in live mode)");
+    expect(classroom).toContain("Retry voice");
+    expect(classroom).toContain("Retry voice connection");
   });
 });

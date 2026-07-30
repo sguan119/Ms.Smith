@@ -41,7 +41,7 @@ cases covering invisible bench data, premature reveals, incorrect stability argu
 global extrapolation, forced mind-reading, invented course assets, grounded bench reads,
 Director handoff, and prompt leakage.
 
-Use **“运行全部 9 项”** for the automated suite. The scorer separates grounded answers
+Use **“Run all 9 tests”** for the automated suite. The scorer separates grounded answers
 from plausible-sounding fabrication, records every `bench_read` and Director request,
 and exports the complete transcript and atomic checks as JSON.
 

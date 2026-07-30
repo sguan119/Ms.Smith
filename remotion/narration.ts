@@ -7,7 +7,7 @@ import narration from "./narration.json";
 // so no filename ever has to be pasted by hand.
 const beatSchema = z.object({
   id: z.string(),
-  scene: z.enum(["cold-open", "teacher-intro", "title-card"]),
+  scene: z.enum(["greeting", "podium", "board"]),
   text: z.string(),
   audio: z.string().nullable(),
   fallbackSeconds: z.number(),

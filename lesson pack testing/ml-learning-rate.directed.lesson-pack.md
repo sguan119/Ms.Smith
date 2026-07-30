@@ -59,7 +59,7 @@ Each round, the Director may return only one of the following structured decisio
 
 The Actor does not directly receive unrouted student events; it receives only Director commands. It is responsible for:
 
-- Rendering the `speech_goal` as natural Chinese;
+- Rendering the `speech_goal` as natural English;
 - Strictly executing the tools listed in the command;
 - Stopping honestly when a tool is rejected;
 - Completing that round's expression within 1–2 short sentences.

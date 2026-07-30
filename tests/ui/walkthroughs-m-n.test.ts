@@ -118,12 +118,8 @@ describe("M/N fake-Actor walkthrough contracts", () => {
     expect(classroomSource).toContain(
       'mode === "test" || testTransport',
     );
-    expect(classroomSource).toContain(
-      '`${CLASS_SNAPSHOT_KEY}:${mode}${testTransport ? ":test" : ""}`',
-    );
-    expect(classroomSource).toContain(
-      "window.localStorage.removeItem(persistenceKey)",
-    );
+    expect(classroomSource).not.toContain("Restoring your class");
+    expect(classroomSource).not.toContain("window.localStorage");
     expect(classroomSource).toContain("Demo opening verbatim:");
     expect(classroomSource).toContain("Fake Actor network calls:");
     expect(classroomSource).toContain(

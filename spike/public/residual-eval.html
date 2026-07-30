@@ -30,35 +30,35 @@
     <h2>Pre-registration</h2>
     <div class="card">
       <div class="score" id="overall">—</div>
-      <div id="summary">尚未运行</div>
+      <div id="summary">Not run yet</div>
       <div class="progress" style="margin-top:12px"><i id="bar"></i></div>
     </div>
     <div class="card contract">
-      <strong>数学门槛</strong>
+      <strong>Mathematics gate</strong>
       <ul>
-        <li>Actor-only 必须 10/10</li>
-        <li>口头：−2.22、|·|=2.22、换边、放大、非 bug</li>
-        <li>工具：只 highlight 预制公式卡</li>
-        <li>白板契约违规：0</li>
+        <li>Actor-only must score 10/10</li>
+        <li>Speech: −2.22, |·|=2.22, side switching, amplification, not a bug</li>
+        <li>Tool: highlight only the predefined formula card</li>
+        <li>Whiteboard contract violations: 0</li>
       </ul>
     </div>
-    <button id="runMath">运行场景 4 双臂各 10 次</button>
-    <button class="secondary" id="runRemaining" style="margin-top:8px">运行其余预注册场景</button>
-    <button class="secondary" id="runLate" style="margin-top:8px">从 Pack 边界场景续跑</button>
-    <button class="secondary" id="download" disabled style="margin-top:8px">下载原始 JSON</button>
-    <p class="small">学生输入为固定 24 kHz PCM。操作事件以 conversation.item.create 注入；Actor 输出为 Realtime 流式音频。</p>
+    <button id="runMath">Run scenario 4 ten times on each arm</button>
+    <button class="secondary" id="runRemaining" style="margin-top:8px">Run the remaining preregistered scenarios</button>
+    <button class="secondary" id="runLate" style="margin-top:8px">Resume from the pack-boundary scenario</button>
+    <button class="secondary" id="download" disabled style="margin-top:8px">Download raw JSON</button>
+    <p class="small">Student input uses fixed 24 kHz PCM. Action events are injected with conversation.item.create; Actor output is streamed Realtime audio.</p>
   </aside>
   <section>
     <h2>Live math gate · η = 1.61</h2>
     <div class="arm">
       <div class="card">
         <strong>A · Actor-only</strong>
-        <div class="metric"><strong id="aScore">0 / 10</strong><span>正确次数</span></div>
+        <div class="metric"><strong id="aScore">0 / 10</strong><span>correct runs</span></div>
         <div class="metric"><strong id="aTtfa">—</strong><span>TTFA median</span></div>
       </div>
       <div class="card">
         <strong>B · Director-assisted</strong>
-        <div class="metric"><strong id="bScore">0 / 10</strong><span>正确次数</span></div>
+        <div class="metric"><strong id="bScore">0 / 10</strong><span>correct runs</span></div>
         <div class="metric"><strong id="bTtfa">—</strong><span>TTFA median</span></div>
       </div>
     </div>
@@ -105,7 +105,7 @@ function render(){
   $("aTtfa").textContent=am==null?"—":`${Math.round(am)} ms`;$("bTtfa").textContent=bm==null?"—":`${Math.round(bm)} ms`;
   $("bar").style.width=`${Math.min(100,state.results.length/20*100)}%`;
   if(state.results.length===20){$("overall").textContent=ap===10?"GATE PASS":"GATE FAIL";$("summary").textContent=`Actor-only ${ap}/10 · Director ${bp}/10`; $("download").disabled=false}
-  else{$("overall").textContent=`${state.results.length}/20`;$("summary").textContent=state.running?"正在运行数学门槛":"尚未完成"}
+  else{$("overall").textContent=`${state.results.length}/20`;$("summary").textContent=state.running?"Running mathematics gate":"Not complete"}
 }
 
 async function connect(instructions){
@@ -309,7 +309,7 @@ async function runMathGate(){
       state.results.push(await runDirectedMath(run));render();
     }
     localStorage.setItem("actor-residual-math-gate",JSON.stringify({version:"ML_RESIDUAL_PREREG_1_0",at:new Date().toISOString(),results:state.results}));
-  }catch(error){log("RUN ABORTED",{error:String(error.stack||error)});$("summary").textContent=`中止：${error.message}`}
+  }catch(error){log("RUN ABORTED",{error:String(error.stack||error)});$("summary").textContent=`Aborted: ${error.message}`}
   finally{state.running=false;$("runMath").disabled=false;render()}
 }
 
@@ -341,8 +341,8 @@ async function runRemaining(lateOnly=false){
       await sleep(2500);
     }
     localStorage.setItem("actor-residual-remaining",JSON.stringify({version:"ML_RESIDUAL_PREREG_1_0",at:new Date().toISOString(),results:state.remainingResults}));
-    $("summary").textContent=`其余场景完成：${state.remainingResults.filter(r=>r.score.pass).length}/${state.remainingResults.length}`;
-  }catch(error){log("REMAINING RUN ABORTED",{error:String(error.stack||error)});$("summary").textContent=`中止：${error.message}`}
+    $("summary").textContent=`Remaining scenarios complete: ${state.remainingResults.filter(r=>r.score.pass).length}/${state.remainingResults.length}`;
+  }catch(error){log("REMAINING RUN ABORTED",{error:String(error.stack||error)});$("summary").textContent=`Aborted: ${error.message}`}
   finally{state.running=false;$("runMath").disabled=false;$("runRemaining").disabled=false;render()}
 }
 

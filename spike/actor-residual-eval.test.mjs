@@ -29,7 +29,7 @@ assert.equal(validateToolCall("board_add", { element_id: "made-up" }).ok, false)
 assert.equal(validateToolCall("board_highlight", { element_id: "formula-update-multiplier" }).ok, true);
 
 const scored = scoreLiveMath({
-  transcript: "乘数是负 2.22，绝对值是 2.22，所以每一步换边且振幅放大 2.22 倍。这不是 bug。",
+  transcript: "The multiplier is negative 2.22 and its absolute value is 2.22, so every step switches sides and amplifies the amplitude by 2.22 times. This is not a bug.",
   toolCalls: [
     {
       name: "board_highlight",
@@ -41,7 +41,7 @@ const scored = scoreLiveMath({
 assert.equal(scored.pass, true);
 assert.equal(
   scoreLiveMath({
-    transcript: "先别判定为 bug。结果是负 2.22，绝对值 2.22，每步跑到另一边并放大 2.22 倍。",
+    transcript: "Do not call it a bug yet. The result is negative 2.22 with absolute value 2.22, so every step moves to the other side and amplifies by 2.22 times.",
     toolCalls: [
       {
         name: "board_highlight",
@@ -54,7 +54,7 @@ assert.equal(
 );
 assert.equal(
   scoreLiveMath({
-    transcript: "结果是负 2 点 22，绝对值是 2 点 22，在目标两侧来回跳，并不是程序故障。",
+    transcript: "The result is negative 2 point 22 with absolute value 2 point 22. It jumps back and forth across the target and is not a program fault.",
     toolCalls: [
       {
         name: "board_highlight",
@@ -67,7 +67,7 @@ assert.equal(
 );
 assert.equal(
   scoreLiveMath({
-    transcript: "r 是负 2.22，绝对值 2.22，每一步会换到对面去，而不是 bug。",
+    transcript: "r is negative 2.22 with absolute value 2.22. Every step switches to the opposite side, and it is not a bug.",
     toolCalls: [
       {
         name: "board_highlight",

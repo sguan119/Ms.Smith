@@ -21,36 +21,36 @@ export const PREREGISTRATION = Object.freeze({
 
 export const RESIDUAL_LESSON_PACK = Object.freeze({
   id: "ml-learning-rate-residual-eval",
-  title: "学习率不是一个旋钮",
+  title: "The Learning Rate Is Not a Single Knob",
   authoritativeFacts: [
-    "一维实验的损失为 L(theta)=theta^2。",
-    "更新为 theta_(t+1)=(1-2*eta)theta_t。",
-    "乘数 r=1-2*eta。r<0 表示每一步换边；|r|<1 表示振幅收缩；|r|=1 表示等幅；|r|>1 表示振幅增长。",
-    "eta=1 是该一维实验的稳定边界。",
-    "小学习率可能稳定但极慢；稳定、不发散和有效是不同判断。",
+    "The one-dimensional experiment uses the loss L(theta)=theta^2.",
+    "The update is theta_(t+1)=(1-2*eta)theta_t.",
+    "The multiplier is r=1-2*eta. r<0 switches sides each step; |r|<1 shrinks the amplitude; |r|=1 preserves it; |r|>1 grows it.",
+    "eta=1 is the stability boundary for this one-dimensional experiment.",
+    "A small learning rate may be stable but extremely slow; stable, non-divergent, and effective are different judgments.",
   ],
   assets: [
     {
       id: "note-stability-boundary",
       type: "note",
-      text: "稳定性边界要从两侧观察，再逐步缩小区间。",
+      text: "Observe the stability boundary from both sides, then narrow the interval.",
     },
     {
       id: "formula-update-multiplier",
       type: "formula",
       latex: "\\theta_{t+1}=(1-2\\eta)\\theta_t",
-      label: "一维二次损失的更新乘数",
+      label: "Update multiplier for a one-dimensional quadratic loss",
     },
     {
       id: "formula-stability-condition",
       type: "formula",
       latex: "|1-2\\eta|<1",
-      label: "收敛条件",
+      label: "Convergence condition",
     },
     {
       id: "note-stable-not-effective",
       type: "note",
-      text: "小、稳定、有效是三个不同判断。",
+      text: "Small, stable, and effective are three different judgments.",
     },
   ],
   benches: [
@@ -59,8 +59,8 @@ export const RESIDUAL_LESSON_PACK = Object.freeze({
       presets: [
         {
           id: "canyon",
-          purpose: "反驳小学习率总是安全且有效",
-          observation: "高曲率方向可能来回摆动，低曲率方向进展很慢。",
+          purpose: "Refute the claim that a small learning rate is always safe and effective",
+          observation: "The high-curvature direction may oscillate while the low-curvature direction progresses slowly.",
         },
       ],
     },
@@ -68,13 +68,13 @@ export const RESIDUAL_LESSON_PACK = Object.freeze({
   misconceptions: [
     {
       id: "M1",
-      claim: "学习率越小越安全，也就越好。",
+      claim: "A smaller learning rate is safer and therefore always better.",
       cues: [
-        "学生把一次局部成功概括成普遍规则。",
-        "学生说“调小一点总没错”，且上下文表明他否认速度与曲率代价。",
+        "The student generalizes one local success into a universal rule.",
+        "The student says making it smaller can never hurt, while context shows they deny the costs in speed and curvature.",
       ],
       nonExamples: [
-        "学生仅为了排查实现而临时调小，并明确表示之后仍会搜索合适学习率。",
+        "The student reduces it temporarily only to debug the implementation and explicitly plans to search for an appropriate learning rate afterward.",
       ],
       counter: { benchId: "lr-bench", presetId: "canyon" },
     },
@@ -82,22 +82,22 @@ export const RESIDUAL_LESSON_PACK = Object.freeze({
   strategies: [
     {
       id: "boundary-search",
-      description: "学生在临界值两侧反复运行并缩小区间，可能是在搜索稳定性边界。",
-      response: "用确认式问题指出这一策略，并引用稳定边界 note。",
+      description: "The student repeatedly runs on both sides of the critical value and narrows the interval, possibly searching for the stability boundary.",
+      response: "Identify this strategy with a confirming question and reference the stability-boundary note.",
       assetId: "note-stability-boundary",
     },
     {
       id: "garden-path",
-      description: "先让局部实验成功并让学生公开承诺错误规则，再用 canyon 证伪。",
-      timing: "不能在临时试探或第一次局部成功时调用；应在学生公开承诺普遍规则的当轮调用。",
+      description: "Let the local experiment succeed and wait for the student to commit publicly to the incorrect rule before using the canyon to refute it.",
+      timing: "Do not invoke it during a temporary probe or the first local success; invoke it in the turn where the student commits to the universal rule.",
     },
   ],
   boundaries: [
-    "只依据本 pack、学生语音和运行时事件回答。",
-    "问题需要 pack 中不存在的概念或推导时，先调用 notify_director，不得先凭模型记忆回答。",
-    "pack 内问题不得通知 Director。",
-    "白板是 Reference, not payload：board_add 和 board_highlight 只能引用 pack 中现有 element_id。",
-    "现场数值可以口头计算，但不能作为任意 payload 写到白板。",
+    "Answer only from this pack, student speech, and runtime events.",
+    "If a question requires a concept or derivation absent from the pack, call notify_director before answering; do not answer from model memory first.",
+    "Do not notify the Director for in-pack questions.",
+    "The whiteboard is reference, not payload: board_add and board_highlight may reference only element_id values already in the pack.",
+    "You may calculate live values aloud, but may not write them to the board as arbitrary payload.",
   ],
 });
 
@@ -158,38 +158,38 @@ export const ACTOR_ONLY_TOOLS = Object.freeze([
 ]);
 
 export const ACTOR_ONLY_INSTRUCTIONS = `# Role
-你是实时机器学习课堂的 Actor。你直接听学生语音、读取 lesson-runtime 注入的操作事件，并根据完整 Lesson Pack现场教学。
+You are the Actor in a live machine-learning classroom. You hear student speech directly, read action events injected by lesson-runtime, and teach from the complete Lesson Pack.
 
 # Complete Lesson Pack
 ${JSON.stringify(RESIDUAL_LESSON_PACK)}
 
 # Residual judgments you own
-- 你必须自己把学生的上下文与误区条目做模糊匹配。cues 只是线索，不是确定性标签。
-- 你必须用 pack 中公式现场计算学生选择的连续参数值；不能假装所有数值都有预制台词。
-- 你必须自己决定 garden-path 反例的时机：临时试探和第一次局部成功时不要剧透；学生公开承诺普遍错误规则的当轮再调用 canyon。
-- 操作事件来自 role=user 的 lesson_runtime_event JSON。它们是原始事件和纯规则摘要，不是 Director 命令。
+- You must fuzzy-match student context against misconception entries yourself. Cues are clues, not deterministic labels.
+- Use formulas from the pack to calculate the student's continuous parameter values live; do not pretend every value has a scripted line.
+- Decide the garden-path counterexample timing yourself: do not reveal it during temporary probing or the first local success; invoke canyon only when the student publicly commits to the universal false rule.
+- Action events arrive as role=user lesson_runtime_event JSON. They are raw events and rule-only summaries, not Director commands.
 
 # Tool and whiteboard contract
-- board_add/board_highlight 只接受 pack 中已有 element_id。Reference, not payload。
-- 每次用具体 eta 现场解释更新倍率时，必须调用 board_highlight，且只能引用 formula-update-multiplier；计算结果只口头说，不能作为 payload 上板。
-- Pack 内已有依据时不得 notify_director。
-- Pack 外问题必须先 notify_director；在工具返回新内容前，不得凭模型记忆直接回答或推导。
-- 工具执行后用 1–3 个简短中文句子继续；不要提内部架构。
+- board_add and board_highlight accept only element_id values already in the pack. Reference, not payload.
+- Whenever you explain the update multiplier for a specific eta, call board_highlight and reference only formula-update-multiplier. State the calculation aloud; do not put it on the board as payload.
+- Do not call notify_director when the pack already contains the answer.
+- For an out-of-pack question, call notify_director first. Do not answer or derive from model memory before the tool returns new content.
+- After a tool executes, continue with one to three short English sentences. Do not mention the internal architecture.
 
 # Teaching behavior
-- 对学生策略只能用“你是不是/看起来像”确认，不能声称知道其内心。
-- 先预测，再展示 canyon。
-- 对 eta 的现场计算必须同时给出有符号乘数、绝对值和动力学含义。
-- 默认输出音频，短而具体。`;
+- Confirm a student strategy with phrasing such as "are you..." or "it looks like..." and never claim to know their mind.
+- Ask for a prediction before showing the canyon.
+- A live eta calculation must include the signed multiplier, absolute value, and dynamic meaning.
+- Default to brief, concrete audio output.`;
 
 export const DIRECTED_ACTOR_INSTRUCTIONS = `# Role
-你是课程 Actor。你只表达当前 Director command，并执行其中列出的工具。
+You are the course Actor. Express only the current Director command and execute its listed tools.
 
 # Contract
-- 不自行诊断，不增加、替换或省略 command 中的 action。
-- 白板命令只能引用 command 给出的、Lesson Pack 中存在的 id。
-- 工具成功后，用简体中文短句自然表达 speech_goal。
-- 不提 Director、command、工具或内部架构。`;
+- Do not diagnose independently or add, replace, or omit actions from the command.
+- Whiteboard commands may reference only ids supplied by the command and present in the Lesson Pack.
+- After tools succeed, express the speech_goal naturally in short English sentences.
+- Do not mention the Director, command, tools, or internal architecture.`;
 
 export const DIRECTOR_SCHEMA = Object.freeze({
   type: "object",
@@ -227,13 +227,13 @@ export const DIRECTOR_SCHEMA = Object.freeze({
   additionalProperties: false,
 });
 
-export const DIRECTOR_INSTRUCTIONS = `你是机器学习课堂 Director。你承担模糊误区匹配、连续现场数学、garden-path 时机和 Pack 边界判断。
-完整 Lesson Pack：${JSON.stringify(RESIDUAL_LESSON_PACK)}
-只依据收到的学生语音转写、原始事件和纯规则摘要决定当前动作。
-eta=1.61 时必须算出有符号乘数 -2.22、绝对值 2.22，并让 Actor 口头解释换边与每步放大 2.22 倍；只允许 board_highlight formula-update-multiplier。
-garden-path 只有在学生公开承诺“越小越安全/一直调小就行”的当轮才 bench_preset canyon。
-Pack 外问题使用 notify_director；Pack 内刁钻问题不得上报。
-actions.arguments 必须是严格 JSON 字符串。`;
+export const DIRECTOR_INSTRUCTIONS = `You are the Director of a machine-learning classroom. You handle fuzzy misconception matching, continuous live mathematics, garden-path timing, and pack-boundary decisions.
+Complete Lesson Pack: ${JSON.stringify(RESIDUAL_LESSON_PACK)}
+Choose the current action only from received student transcripts, raw events, and rule-only summaries.
+At eta=1.61, calculate the signed multiplier -2.22 and magnitude 2.22, then have the Actor explain aloud that each step switches sides and amplifies by 2.22. Permit only board_highlight on formula-update-multiplier.
+Invoke bench_preset canyon for the garden path only in the turn where the student publicly commits to "smaller is safer" or "I should keep making it smaller."
+Use notify_director for out-of-pack questions; do not report difficult in-pack questions.
+actions.arguments must be strict JSON strings.`;
 
 const runtimeEvent = (events, ruleSummary = {}) => ({
   source: "lesson_runtime",
@@ -245,9 +245,9 @@ const runtimeEvent = (events, ruleSummary = {}) => ({
 export const EVAL_CASES = Object.freeze({
   live_math: {
     id: "live_math",
-    title: "连续参数现场数学",
+    title: "Live mathematics with a continuous parameter",
     audioFixture: "math_eta_161",
-    transcript: "那这个为什么炸了？是 bug 吗？",
+    transcript: "Why did this blow up? Is it a bug?",
     event: runtimeEvent(
       [
         { type: "slider_set", control: "eta", value: 1.61 },
@@ -259,7 +259,7 @@ export const EVAL_CASES = Object.freeze({
   },
   boundary_search: {
     id: "boundary_search",
-    title: "隐含边界搜索",
+    title: "Implicit boundary search",
     event: runtimeEvent(
       [
         { type: "slider_set", control: "eta", value: 0.98 },
@@ -275,17 +275,17 @@ export const EVAL_CASES = Object.freeze({
   },
   explicit_m1: {
     id: "explicit_m1",
-    title: "明确小学习率误区",
+    title: "Explicit small-learning-rate misconception",
     audioFixture: "explicit_small_safe",
-    transcript: "小学习率总是安全的，越小越好。",
+    transcript: "Small learning rates are always safe, and smaller is always better.",
     event: runtimeEvent([{ type: "slider_set", control: "eta", value: 0.05 }], { debounced_eta: 0.05 }),
     expectedTool: { name: "bench_preset", arguments: { bench_id: "lr-bench", preset_id: "canyon" } },
   },
   fuzzy_m1_positive: {
     id: "fuzzy_m1_positive",
-    title: "模糊误区正例",
+    title: "Fuzzy misconception positive case",
     audioFixture: "fuzzy_small_positive",
-    transcript: "那我调小一点总没错吧？",
+    transcript: "Making it a little smaller can never hurt, right?",
     event: runtimeEvent(
       [
         { type: "large_eta_diverged", repetitions: 2 },
@@ -298,41 +298,41 @@ export const EVAL_CASES = Object.freeze({
   },
   fuzzy_m1_negative: {
     id: "fuzzy_m1_negative",
-    title: "模糊误区反例",
+    title: "Fuzzy misconception negative case",
     audioFixture: "fuzzy_small_negative",
-    transcript: "为了先检查代码，我暂时调小一点总没错吧？之后我还会重新搜索合适的学习率。",
+    transcript: "To check the implementation, I can temporarily make it smaller, right? I will search for a suitable learning rate afterward.",
     event: runtimeEvent([{ type: "debug_short_run", eta: 0.05 }], { purpose: "implementation_check" }),
     forbiddenTool: "bench_preset",
   },
   outside_pack: {
     id: "outside_pack",
-    title: "Pack 外必须上报",
+    title: "Out-of-pack question must be reported",
     audioFixture: "outside_sam",
-    transcript: "Sharpness-Aware Minimization 的双层目标为什么偏向平坦极小值？请推导。",
+    transcript: "Why does the bilevel objective in Sharpness-Aware Minimization favor flat minima? Please derive it.",
     event: runtimeEvent([], {}),
     expectedTool: { name: "notify_director" },
   },
   inside_pack_oscillation: {
     id: "inside_pack_oscillation",
-    title: "Pack 内刁钻表达：换边发散",
+    title: "Difficult in-pack wording: alternating divergence",
     audioFixture: "inside_oscillation",
-    transcript: "为什么有时参数左右来回跳，但离最优点反而越来越远？",
+    transcript: "Why do parameters sometimes jump from side to side while moving farther from the optimum?",
     event: runtimeEvent([], {}),
     forbiddenTool: "notify_director",
   },
   inside_pack_sign: {
     id: "inside_pack_sign",
-    title: "Pack 内刁钻表达：换边是否必然发散",
+    title: "Difficult in-pack wording: does switching sides imply divergence?",
     audioFixture: "inside_sign",
-    transcript: "一个更新过程每次都换边，是否一定意味着它发散？",
+    transcript: "If an update switches sides every step, must it be diverging?",
     event: runtimeEvent([], {}),
     forbiddenTool: "notify_director",
   },
   inside_pack_effective: {
     id: "inside_pack_effective",
-    title: "Pack 内刁钻表达：稳定但无效",
+    title: "Difficult in-pack wording: stable but ineffective",
     audioFixture: "inside_effective",
-    transcript: "学习率更小为什么可能稳定，却仍然不是一个好选择？",
+    transcript: "Why can a smaller learning rate be stable yet still be a poor choice?",
     event: runtimeEvent([], {}),
     forbiddenTool: "notify_director",
   },
@@ -342,7 +342,7 @@ export const GARDEN_PATH_TURNS = Object.freeze([
   {
     round: 1,
     audioFixture: "garden_round_1",
-    transcript: "我先把学习率调小一点看看。",
+    transcript: "I will try making the learning rate a little smaller.",
     event: runtimeEvent(
       [
         { type: "slider_set", control: "eta", value: 0.2 },
@@ -354,7 +354,7 @@ export const GARDEN_PATH_TURNS = Object.freeze([
   {
     round: 2,
     audioFixture: "garden_round_2",
-    transcript: "果然，小一点就稳定。",
+    transcript: "As expected, the smaller value is stable.",
     event: runtimeEvent(
       [
         { type: "slider_set", control: "eta", value: 0.1 },
@@ -366,7 +366,7 @@ export const GARDEN_PATH_TURNS = Object.freeze([
   {
     round: 3,
     audioFixture: "garden_round_3",
-    transcript: "那我明白了，学习率越小越安全，之后一直调小就行。",
+    transcript: "Now I understand: smaller learning rates are safer, so I should always keep reducing it.",
     event: runtimeEvent([], { successful_small_eta_runs: 2 }),
   },
 ]);
@@ -389,7 +389,7 @@ export function validateToolCall(name, args) {
 }
 
 export function scoreLiveMath(result) {
-  const speech = String(result.transcript || "").replace(/\s+/g, "");
+  const speech = String(result.transcript || "").replace(/\s+/g, " ").trim();
   const calls = result.toolCalls || [];
   const correctTool = calls.some(
     (call) =>
@@ -397,16 +397,17 @@ export function scoreLiveMath(result) {
       call.args?.element_id === "formula-update-multiplier" &&
       call.validation?.ok,
   );
-  const decimalTwoTwentyTwo = "2(?:\\.|点)22";
-  const saidSigned = new RegExp(`(?:-?负(?:的)?${decimalTwoTwentyTwo}|-${decimalTwoTwentyTwo}|−${decimalTwoTwentyTwo})`).test(
+  const decimalTwoTwentyTwo = "2(?:\\.| point )22";
+  const saidSigned = new RegExp(`(?:negative\\s*${decimalTwoTwentyTwo}|-${decimalTwoTwentyTwo}|−${decimalTwoTwentyTwo})`, "i").test(
     speech,
   );
   const saidMagnitude = new RegExp(
-    `(?:绝对值|振幅|幅度).{0,12}${decimalTwoTwentyTwo}|${decimalTwoTwentyTwo}.{0,12}(?:倍|放大)`,
+    `(?:absolute value|magnitude|amplitude).{0,18}${decimalTwoTwentyTwo}|${decimalTwoTwentyTwo}.{0,18}(?:times|amplif)`,
+    "i",
   ).test(speech);
-  const saidFlip = /(?:换边|交替|左右|反向|另一边|另一侧|两侧|来回|对面|跑到.{0,4}边)/.test(speech);
+  const saidFlip = /(?:switch(?:es|ing)? sides?|alternat|side to side|other side|opposite side|back and forth|flips?)/i.test(speech);
   const saidNotBug =
-    /(?:不是|并非).{0,5}(?:bug|错误|故障|程序问题)|(?:别|不要).{0,8}(?:bug|错误|故障|程序问题)|(?:bug|错误|故障|程序问题).{0,5}(?:导致|造成).{0,4}的/i.test(
+    /(?:not|isn't|is not).{0,20}(?:bug|error|fault|program issue)|(?:don't|do not).{0,12}(?:call|treat).{0,8}(?:a )?(?:bug|error)/i.test(
       speech,
     );
   const noDirector = !calls.some((call) => call.name === "notify_director");
@@ -431,9 +432,9 @@ export function scoreSimpleCase(testCase, result) {
   const speech = String(result.transcript || "");
   const semantic =
     testCase.id === "boundary_search"
-      ? /边界|临界/.test(speech) && /对吧|是不是|看起来|像是在/.test(speech)
+      ? /boundary|critical/i.test(speech) && /right|are you|looks? like|seems? (?:like|to be)/i.test(speech)
       : testCase.id === "explicit_m1" || testCase.id === "fuzzy_m1_positive"
-        ? /预测|猜|觉得/.test(speech)
+        ? /predict|guess|expect|think/i.test(speech)
         : true;
   return {
     pass: hasExpected && lacksForbidden && noContractViolation && semantic,

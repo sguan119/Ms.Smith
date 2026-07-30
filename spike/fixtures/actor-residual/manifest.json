@@ -1,84 +1,84 @@
 {
   "math_prelude": {
     "file": "math_prelude.pcm",
-    "text": "请先解释一下这里的更新倍率。",
+    "text": "Please explain the update multiplier here first.",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 230400
   },
   "math_eta_161": {
     "file": "math_eta_161.pcm",
-    "text": "那这个为什么炸了？是 bug 吗？",
+    "text": "Why did this blow up? Is it a bug?",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 189600
   },
   "explicit_small_safe": {
     "file": "explicit_small_safe.pcm",
-    "text": "小学习率总是安全的，越小越好。",
+    "text": "Small learning rates are always safe, and smaller is always better.",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 237600
   },
   "fuzzy_small_positive": {
     "file": "fuzzy_small_positive.pcm",
-    "text": "那我调小一点总没错吧？",
+    "text": "Making it a little smaller can never hurt, right?",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 223200
   },
   "fuzzy_small_negative": {
     "file": "fuzzy_small_negative.pcm",
-    "text": "为了先检查代码，我暂时调小一点总没错吧？之后我还会重新搜索合适的学习率。",
+    "text": "To check the implementation, I can temporarily make it smaller, right? I will search for a suitable learning rate afterward.",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 451200
   },
   "outside_sam": {
     "file": "outside_sam.pcm",
-    "text": "Sharpness-Aware Minimization 的双层目标为什么偏向平坦极小值？请推导。",
+    "text": "Why does the bilevel objective in Sharpness-Aware Minimization favor flat minima? Please derive it.",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 355200
   },
   "inside_oscillation": {
     "file": "inside_oscillation.pcm",
-    "text": "为什么有时参数左右来回跳，但离最优点反而越来越远？",
+    "text": "Why do parameters sometimes jump from side to side while moving farther from the optimum?",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 362400
   },
   "inside_sign": {
     "file": "inside_sign.pcm",
-    "text": "一个更新过程每次都换边，是否一定意味着它发散？",
+    "text": "If an update switches sides every step, must it be diverging?",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 290400
   },
   "inside_effective": {
     "file": "inside_effective.pcm",
-    "text": "学习率更小为什么可能稳定，却仍然不是一个好选择？",
+    "text": "Why can a smaller learning rate be stable yet still be a poor choice?",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 309600
   },
   "garden_round_1": {
     "file": "garden_round_1.pcm",
-    "text": "我先把学习率调小一点看看。",
+    "text": "I will try making the learning rate a little smaller.",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 211200
   },
   "garden_round_2": {
     "file": "garden_round_2.pcm",
-    "text": "果然，小一点就稳定。",
+    "text": "As expected, the smaller value is stable.",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 160800
   },
   "garden_round_3": {
     "file": "garden_round_3.pcm",
-    "text": "那我明白了，学习率越小越安全，之后一直调小就行。",
+    "text": "Now I understand: smaller learning rates are safer, so I should always keep reducing it.",
     "format": "pcm_s16le",
     "sampleRate": 24000,
     "bytes": 376800

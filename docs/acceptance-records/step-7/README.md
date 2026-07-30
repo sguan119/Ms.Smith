@@ -34,7 +34,7 @@ Screenshots: `03-fixed-round-1.png`, `04-fixed-round-2.png`, `05-eta-yank-branch
 - B5 ordering passed in the existing deterministic Stage Manager acceptance test: the directed-canyon recipe and its `bench_preset` execution timestamp are later than the confirmed “Small learning rates are always safe” prediction, with no earlier canyon preset.
 - Both fixed browser rounds visibly showed prediction before recipe count changed from `0` to `1`.
 - Director conclusions are copied byte-for-byte into the Actor/caption path; the browser showed the exact fixed and yank conclusions.
-- The local thinking filler remains “导演正在检查实验结果，教师会继续引导。” It introduces no new fact. Because the deterministic Director resolves immediately, its duration is too short to make a meaningful recorded naturalness judgment.
+- The local thinking filler remains “The Director is checking the experiment; your teacher will continue shortly.” It introduces no new fact. Because the deterministic Director resolves immediately, its duration is too short to make a meaningful recorded naturalness judgment.
 
 ## Automated verification
 

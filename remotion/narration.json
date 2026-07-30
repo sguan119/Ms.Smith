@@ -1,60 +1,28 @@
 {
   "beats": [
     {
-      "id": "problem-1",
-      "scene": "cold-open",
-      "text": "It's one in the morning. You're an international student, three time zones from home, staring at a problem set due in seven hours.",
+      "id": "greeting",
+      "scene": "greeting",
+      "text": "Hi. I'm Ada, and I'll be your teacher.",
       "audio": null,
-      "fallbackSeconds": 7,
+      "fallbackSeconds": 3,
       "holdAfterSeconds": 0.4
     },
     {
-      "id": "problem-2",
-      "scene": "cold-open",
-      "text": "Office hours ended at four. The lecture recording can't hear your question. And the textbook just repeats the formula you already memorized.",
-      "audio": null,
-      "fallbackSeconds": 8,
-      "holdAfterSeconds": 0.5
-    },
-    {
-      "id": "problem-3",
-      "scene": "cold-open",
-      "text": "You don't need the formula again. You need someone to show you why it breaks.",
-      "audio": null,
-      "fallbackSeconds": 4.5,
-      "holdAfterSeconds": 0.9
-    },
-    {
-      "id": "teacher-1",
-      "scene": "teacher-intro",
-      "text": "Hi. I'm your teacher for the next few minutes. This is your lab bench.",
-      "audio": null,
-      "fallbackSeconds": 4,
-      "holdAfterSeconds": 0.4
-    },
-    {
-      "id": "teacher-2",
-      "scene": "teacher-intro",
-      "text": "Tell me what you think happens when the learning rate goes up, and I'll run the experiment that proves you wrong.",
-      "audio": null,
-      "fallbackSeconds": 6.5,
-      "holdAfterSeconds": 0.4
-    },
-    {
-      "id": "teacher-3",
-      "scene": "teacher-intro",
-      "text": "Not with a lecture. With your own prediction, failing right in front of you.",
-      "audio": null,
-      "fallbackSeconds": 4.5,
-      "holdAfterSeconds": 0.8
-    },
-    {
-      "id": "title",
-      "scene": "title-card",
-      "text": "This is Concept Lab.",
+      "id": "podium",
+      "scene": "podium",
+      "text": "This is my board.",
       "audio": null,
       "fallbackSeconds": 2.2,
-      "holdAfterSeconds": 1.6
+      "holdAfterSeconds": 2.6
+    },
+    {
+      "id": "board-fills",
+      "scene": "board",
+      "text": "While I teach, I put things up here that help you see it — one at a time.",
+      "audio": null,
+      "fallbackSeconds": 6.4,
+      "holdAfterSeconds": 2.6
     }
   ]
 }

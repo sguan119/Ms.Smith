@@ -170,8 +170,8 @@ See [`roles.md`](./roles.md).
 - Illegal, rejected, or no-op commands must not produce a recipe record; the Actor, Director, whiteboard elements, and bench components
   must never write records directly.
 - The drawer renders records only as structured fields and plain text; it does not execute markup or code.
-- Recipe records are part of the declarative browser class state and must be written to localStorage along with the class snapshot; after
-  a refresh they are restored together with the whiteboard and the last declared bench preset/params, and are never written to the server.
+- Recipe records are part of the in-memory browser class state. They are never written to localStorage or the server, and a refresh starts
+  a new class with an empty recipe drawer.
 
 ### 5.8 Product States and Demo Mode
 
@@ -262,8 +262,7 @@ The fixed acceptance path must succeed:
   `benchId`, `presetId`/`patch`, and rationale consistent with the Director's decision and the actual bench state.
 - Illegal, rejected, or no-op bench commands must not produce a recipe record.
 - Opening or closing the "experiment recipe" drawer must not change the position, size, or layout of whiteboard elements.
-- Refresh the page after generating at least one recipe record; the record must be restored and must remain consistent with the
-  rebuilt declared bench state.
+- Refresh the page after generating at least one recipe record; a new class must start with an empty recipe drawer and blank board.
 
 ### 8.4 Channels and Stability
 

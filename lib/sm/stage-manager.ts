@@ -37,7 +37,7 @@ export type ToolSource = "director" | "actor";
 export const DEMO_OPENING_LINE =
   "Hi there! Since this is a hackathon demo and time is limited, let's start straight from the bench and see how the learning rate changes the training trajectory. You can interrupt me at any time; and if you'd rather learn from the beginning, I'll start from the top of the course right away.";
 export const NORMAL_OPENING_LINE =
-  "今天的目标：先在圆碗上找到一个能明显收敛的学习率，再比较同一个 η 到峡谷里为什么会震荡。";
+  "Today's goal: first find a learning rate that clearly converges in a round bowl, then compare why the same eta oscillates in a canyon.";
 export type DirectorClient = (
   request: DirectorRoundRequest,
 ) => Promise<DirectorResponse>;

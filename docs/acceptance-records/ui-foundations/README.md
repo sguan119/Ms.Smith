@@ -24,7 +24,7 @@ Date: 2026-07-27 (America/Toronto)
 | UB2 | Pass | Layout constants assert two 423px columns + 18px gap = unchanged 864px board; the seeded screenshot shows left-then-right placement. |
 | UB3 | Pass | Header typography/overflow contracts pass; 1440×900 screenshots show no horizontal scrollbar or viewport overflow. |
 | UB4 | Pass | Product-source negative assertions and Chrome screenshots contain none of the design-only annotation copy. |
-| UC1 | Pass | DOM showed one and only one `活动板`; active thumbnail has orange 2px border, orange shadow, and orange mono labels. |
+| UC1 | Pass | DOM showed one and only one `Active board`; active thumbnail has orange 2px border, orange shadow, and orange mono labels. |
 | UC2 | Pass | DOM exposed every historical board as a clickable button; history uses opacity .78 and is visibly de-emphasized in `03-multiboard-thumbnails-1440x900.png`. |
 | UC3 | Pass | Dashed low-opacity `+` new-board placeholder is visible in final seeded and multi-board images. |
 | UC4 | Pass | Thumbnail interiors are rendered from each board's real placements. `03-multiboard-thumbnails-1440x900.png` visibly differentiates 3-, 4-, and 1-element board structures. |
@@ -53,4 +53,3 @@ All assigned UA1–UA5, UB1–UB4, UC1–UC4, and UD1–UD7 items pass. There is
 - `npm test`: 17 files, 94/94 tests passed.
 - `npx tsc --noEmit`: passed.
 - `npm run build`: passed; eight pages generated.
-
