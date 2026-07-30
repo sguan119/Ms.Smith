@@ -9,14 +9,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
 
 import lessonPackJson from "@/content/lessons/ml-optimization.lesson-pack.json";
 import {
   ActorSession,
+  REALTIME_LANGUAGES,
   type ActorSessionCallbacks,
   type ActorConnectionState,
   type CaptionUpdate,
+  type RealtimeLanguage,
 } from "@/lib/actor/session";
 import {
   FakeActorSession,
@@ -224,6 +225,8 @@ function ClassroomSession({
   const [recipeOpen, setRecipeOpen] = useState(true);
   const [voiceState, setVoiceState] =
     useState<ActorConnectionState>("idle");
+  const [realtimeLanguage, setRealtimeLanguage] =
+    useState<RealtimeLanguage>("en");
   const [voiceElapsed, setVoiceElapsed] = useState(0);
   const [liveCaption, setLiveCaption] = useState<CaptionUpdate | null>(null);
   const [channelContinuity, setChannelContinuity] = useState<
@@ -320,7 +323,11 @@ function ClassroomSession({
         ? new FakeActorSession(callbacks, {
             connectFailure: fakeActorConnectFailure,
           })
-        : new ActorSession({ brief: pack.brief, callbacks });
+        : new ActorSession({
+            brief: pack.brief,
+            callbacks,
+            language: "en",
+          });
     actorRef.current = actor;
     return () => {
       actorRef.current = null;
@@ -640,6 +647,28 @@ function ClassroomSession({
             <strong>{state.currentBeatId.replace("beat-", "")}</strong>
           </div>
           <div className={styles.headerActions}>
+            <label className={styles.languageControl}>
+              <span>Voice language</span>
+              <select
+                aria-label="Realtime voice and speech recognition language"
+                disabled={voiceState === "connecting"}
+                onChange={(event) => {
+                  const language = event.target.value as RealtimeLanguage;
+                  setRealtimeLanguage(language);
+                  if (actorRef.current instanceof ActorSession) {
+                    actorRef.current.setLanguage(language);
+                  }
+                }}
+                title="Changes Realtime voice and speech recognition only"
+                value={realtimeLanguage}
+              >
+                {REALTIME_LANGUAGES.map((language) => (
+                  <option key={language.code} value={language.code}>
+                    {language.label}
+                  </option>
+                ))}
+              </select>
+            </label>
             {fakeTransport && state.channel !== "voice" ? (
               <span className={styles.degradedPill}>
                 Fake Actor · text only · Realtime off
@@ -816,8 +845,7 @@ function ClassroomSession({
         <audio aria-hidden="true" autoPlay ref={audioRef} />
       </aside>
 
-      {recipeOpen && typeof document !== "undefined"
-        ? createPortal(
+      {recipeOpen ? (
         <div className={styles.drawerBackdrop}>
           <button
             aria-label="Close experiment recipe"
@@ -883,10 +911,8 @@ function ClassroomSession({
               </ol>
             )}
           </aside>
-        </div>,
-        document.body,
-        )
-        : null}
+        </div>
+      ) : null}
     </section>
   );
 }

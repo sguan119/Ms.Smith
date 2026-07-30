@@ -381,6 +381,7 @@ describe("Actor Realtime GA session", () => {
       interrupt_response: true,
     });
     expect(update.session.audio.input.transcription).toBeDefined();
+    expect(update.session.audio.input.transcription.language).toBe("en");
     expect(update.session.instructions).toContain(pack.brief.coreIdea);
     expect(openAiActorTools.map((tool) => tool.name)).toEqual([
       "board_highlight",
@@ -390,6 +391,30 @@ describe("Actor Realtime GA session", () => {
       "collapse",
     ]);
     expect(peer.channel.sent.filter((event) => event.type === "session.update")).toHaveLength(1);
+  });
+
+  it("updates only Realtime speech and input recognition language", async () => {
+    const { actor, channel } = connectedHarness();
+    await actor.connect();
+    channel.sent.length = 0;
+
+    actor.setLanguage("zh");
+
+    const update = channel.sent.at(-1) as ReturnType<
+      typeof buildRealtimeSessionUpdate
+    >;
+    expect(update.type).toBe("session.update");
+    expect(update.session.audio.input.transcription).toMatchObject({
+      model: "gpt-4o-mini-transcribe",
+      language: "zh",
+    });
+    expect(update.session.instructions).toContain(
+      "Use Mandarin Chinese for your live spoken",
+    );
+    expect(channel.sent).toHaveLength(1);
+
+    actor.setLanguage("zh");
+    expect(channel.sent).toHaveLength(1);
   });
 
   it("keeps keyboard and verbatim Director injection in one Realtime session", async () => {
