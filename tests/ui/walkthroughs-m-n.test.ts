@@ -91,7 +91,7 @@ describe("M/N fake-Actor walkthrough contracts", () => {
   it("provides a zero-network fake transport for the demo route", () => {
     const pageSource = fs.readFileSync("app/page.tsx", "utf8");
     const homeEntrySource = fs.readFileSync("app/HomeEntry.tsx", "utf8");
-    const normalPageSource = fs.readFileSync(
+    const classroomPageSource = fs.readFileSync(
       "app/(classroom)/classroom/page.tsx",
       "utf8",
     );
@@ -106,14 +106,14 @@ describe("M/N fake-Actor walkthrough contracts", () => {
       'router.push(testTransport ? "/classroom?test=e2e" : "/classroom")',
     );
     expect(pageSource).toContain("testTransport={testTransport}");
-    expect(normalPageSource).toContain('mode="normal"');
-    expect(normalPageSource).toContain("testTransport={testTransport}");
-    expect(normalPageSource).toContain('params.director === "live"');
-    expect(normalPageSource).toContain(
+    expect(classroomPageSource).toContain('mode="demo"');
+    expect(classroomPageSource).toContain("testTransport={testTransport}");
+    expect(classroomPageSource).toContain('params.director === "live"');
+    expect(classroomPageSource).toContain(
       "liveDirectorTest={liveDirectorTest}",
     );
-    expect(classroomSource).toContain(
-      "liveDirectorTest\n            ? liveDirector",
+    expect(classroomSource).toMatch(
+      /liveDirectorTest\s*\?\s*liveDirector/,
     );
     expect(classroomSource).toContain(
       'mode === "test" || testTransport',
@@ -122,8 +122,8 @@ describe("M/N fake-Actor walkthrough contracts", () => {
     expect(classroomSource).not.toContain("window.localStorage");
     expect(classroomSource).toContain("Demo opening verbatim:");
     expect(classroomSource).toContain("Fake Actor network calls:");
-    expect(classroomSource).toContain(
-      "onChallengeVerdict={(challengeId) =>\n            manager.evaluateChallenge(challengeId)",
+    expect(classroomSource).toMatch(
+      /onChallengeVerdict=\{\(challengeId\) =>\s*manager\.evaluateChallenge\(challengeId\)/,
     );
 
     const actor = new FakeActorSession({});

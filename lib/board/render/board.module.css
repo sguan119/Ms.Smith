@@ -10,6 +10,14 @@
   width: 100%;
 }
 
+.boardShellWithoutHistory {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.boardShellWithoutHistory .boardFrame {
+  grid-column: 1;
+}
+
 .boardFrame {
   align-self: stretch;
   grid-column: 2;
@@ -918,13 +926,6 @@
   :global([data-classroom-layout="recipe"]) .newBoardPlaceholder {
     height: 54px;
     width: 78px;
-  }
-
-  .portalElement[data-classroom-layout="recipe"][data-element-type="bench"]:not(
-      .portalExpanded
-    ) {
-    height: 267.71875px !important;
-    width: 461px !important;
   }
 
   :global([data-classroom-layout="recording"]) .boardShell {

@@ -29,6 +29,7 @@ export function BoardSurface({
   onBenchSemanticEvent,
   onChallengePrediction,
   onChallengeVerdict,
+  showBoardHistory = true,
 }: {
   store: StoreApi<BoardStore>;
   catalog: BoardCatalog;
@@ -40,6 +41,7 @@ export function BoardSurface({
   ) => void;
   onChallengePrediction?: (challengeId: string, optionIndex: number) => void;
   onChallengeVerdict?: (challengeId: string) => void;
+  showBoardHistory?: boolean;
 }) {
   const state = useStore(store);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -79,7 +81,9 @@ export function BoardSurface({
   return (
     <section
       aria-label="Class whiteboard"
-      className={styles.boardShell}
+      className={`${styles.boardShell} ${
+        showBoardHistory ? "" : styles.boardShellWithoutHistory
+      }`}
       data-stage-expanded={Boolean(state.expandedElementId)}
     >
       <TextHeightMeasurer
@@ -174,49 +178,51 @@ export function BoardSurface({
           })}
         </div>
       </div>
-      <nav className={styles.thumbnailStrip} aria-label="Board history">
-        {state.boards.map((board) => {
-          const viewed = board.index === state.viewedBoardIndex;
-          const active = board.index === state.activeBoardIndex;
-          return (
-            <button
-              aria-current={viewed}
-              className={viewed ? styles.activeThumbnail : ""}
-              data-active-board={active}
-              key={board.index}
-              onClick={() => state.viewBoard(board.index)}
-              type="button"
-            >
-              <span className={styles.thumbnailPreview} aria-hidden>
-                {board.elements.map(({ instanceId, placement }) => (
-                  <i
-                    key={instanceId}
-                    style={{
-                      height: `${Math.max(4, (placement.height / BOARD_HEIGHT) * 46)}px`,
-                      left: placement.column === "left" ? 7 : 40,
-                      top: `${7 + (placement.top / BOARD_HEIGHT) * 46}px`,
-                    }}
-                  />
-                ))}
-              </span>
-              <span className={styles.thumbnailTitle}>
-                Board {board.index + 1}
-              </span>
-              <small>
-                {board.elements.length}{" "}
-                {board.elements.length === 1 ? "element" : "elements"}
-              </small>
-              {active ? <b>Active board</b> : null}
-            </button>
-          );
-        })}
-        <span
-          aria-label="New board placeholder"
-          className={styles.newBoardPlaceholder}
-        >
-          ↓
-        </span>
-      </nav>
+      {showBoardHistory ? (
+        <nav className={styles.thumbnailStrip} aria-label="Board history">
+          {state.boards.map((board) => {
+            const viewed = board.index === state.viewedBoardIndex;
+            const active = board.index === state.activeBoardIndex;
+            return (
+              <button
+                aria-current={viewed}
+                className={viewed ? styles.activeThumbnail : ""}
+                data-active-board={active}
+                key={board.index}
+                onClick={() => state.viewBoard(board.index)}
+                type="button"
+              >
+                <span className={styles.thumbnailPreview} aria-hidden>
+                  {board.elements.map(({ instanceId, placement }) => (
+                    <i
+                      key={instanceId}
+                      style={{
+                        height: `${Math.max(4, (placement.height / BOARD_HEIGHT) * 46)}px`,
+                        left: placement.column === "left" ? 7 : 40,
+                        top: `${7 + (placement.top / BOARD_HEIGHT) * 46}px`,
+                      }}
+                    />
+                  ))}
+                </span>
+                <span className={styles.thumbnailTitle}>
+                  Board {board.index + 1}
+                </span>
+                <small>
+                  {board.elements.length}{" "}
+                  {board.elements.length === 1 ? "element" : "elements"}
+                </small>
+                {active ? <b>Active board</b> : null}
+              </button>
+            );
+          })}
+          <span
+            aria-label="New board placeholder"
+            className={styles.newBoardPlaceholder}
+          >
+            ↓
+          </span>
+        </nav>
+      ) : null}
     </section>
   );
 }

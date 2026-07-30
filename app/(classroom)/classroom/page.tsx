@@ -30,7 +30,7 @@ export default async function ClassroomPage({
       <ClassroomBoard
         fakeActorConnectFailure={fakeActorConnectFailure}
         liveDirectorTest={liveDirectorTest}
-        mode="normal"
+        mode="demo"
         testTransport={testTransport}
       />
     </main>

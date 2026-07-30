@@ -168,7 +168,7 @@ function testDirector(request: Parameters<DirectorClient>[0]) {
 }
 
 export function ClassroomBoard({
-  mode = "normal",
+  mode = "demo",
   testTransport = false,
   liveDirectorTest = false,
   fakeActorConnectFailure,
@@ -222,7 +222,7 @@ function ClassroomSession({
   const [, setRevision] = useState(0);
   const [fontCheckCount, setFontCheckCount] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
-  const [recipeOpen, setRecipeOpen] = useState(true);
+  const [recipeOpen, setRecipeOpen] = useState(false);
   const [voiceState, setVoiceState] =
     useState<ActorConnectionState>("idle");
   const [realtimeLanguage, setRealtimeLanguage] =
@@ -470,9 +470,12 @@ function ClassroomSession({
       manager.setChannel("voice");
       if (
         mode === "demo" &&
-        !demoVoiceOpeningInjectedRef.current &&
-        manager.getSnapshot().demoOpeningDelivered
+        !demoVoiceOpeningInjectedRef.current
       ) {
+        // The connected event is the authoritative demo cue. Preload the
+        // board on mount, but never wait for the learner to say something
+        // before speaking the hackathon opening.
+        manager.startDemoOpening();
         demoVoiceOpeningInjectedRef.current =
           actorRef.current?.injectConclusion(DEMO_OPENING_LINE) ?? false;
       }
@@ -537,6 +540,7 @@ function ClassroomSession({
         <BoardSurface
           catalog={catalog}
           store={store}
+          showBoardHistory={recipeOpen}
           onBenchEvent={onBenchEvent}
           onBenchReady={onBenchReady}
           onBenchSemanticEvent={onBenchSemanticEvent}
@@ -700,9 +704,6 @@ function ClassroomSession({
                 voice live · {formatVoiceTime}
               </span>
             )}
-            <button onClick={() => setRecipeOpen(true)} type="button">
-              Experiment recipes · {state.recipes.length}
-            </button>
           </div>
         </div>
         <div className={styles.transcript} role="log">

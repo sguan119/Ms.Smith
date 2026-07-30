@@ -6,6 +6,11 @@ const classroomSource = readFileSync(
   "utf8",
 );
 const homeSource = readFileSync("app/page.tsx", "utf8");
+const classroomPageSource = readFileSync(
+  "app/(classroom)/classroom/page.tsx",
+  "utf8",
+);
+const stageManagerSource = readFileSync("lib/sm/stage-manager.ts", "utf8");
 
 describe("Group O realtime acceptance safeguards", () => {
   it("defaults the scoped Realtime language control to English", () => {
@@ -25,14 +30,19 @@ describe("Group O realtime acceptance safeguards", () => {
       "const demoVoiceOpeningInjectedRef = useRef(false);",
     );
     expect(classroomSource).toContain(
-      "manager.getSnapshot().demoOpeningDelivered",
+      "actorRef.current?.injectConclusion(DEMO_OPENING_LINE)",
     );
     expect(classroomSource).toContain(
-      "actorRef.current?.injectConclusion(DEMO_OPENING_LINE)",
+      "manager.startDemoOpening();",
     );
   });
 
-  it("starts the demo directly without a persistence reset wrapper", () => {
+  it("makes the classroom route a hackathon demo by default", () => {
+    expect(classroomSource).toContain('mode = "demo"');
+    expect(classroomPageSource).toContain('mode="demo"');
+    expect(stageManagerSource).toMatch(
+      /DEMO_OPENING_LINE\s*=\s*[\s\S]*?hackathon demo/,
+    );
     expect(homeSource).toContain(
       '<ClassroomBoard mode="demo" testTransport={testTransport} />',
     );
