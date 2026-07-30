@@ -161,8 +161,8 @@
     `{misconceptionId, benchId, presetId|patch, rationale, sequence number}`; a no-op produces no record;
     rendered by the read-only drawer in the class shell (plain text + structured fields, outside the whiteboard, consuming no board space).
 
-4.5 Persistence: the declarative store (boards, elements, bench declared parameters, active board index, recipe records) is throttle-
-    snapshotted to localStorage; a refresh restores it, with the bench rebuilt from the last declared preset/params.
+4.5 Session lifecycle: the declarative store remains in memory for the current page only. A refresh starts a new class; no class state is
+    read from or written to localStorage.
 
 4.6 Text-channel UI: the conversation area inside the class shell (keyboard input, with the Director's streaming reply serving as the caption area),
     i.e. the degraded form from roles.md §6, used as the main channel in this step.
@@ -212,8 +212,8 @@
     Playwright auto-mock P0) — the e2e acceptance suite stipulates that auto-mock is the merge gate and cannot be run only locally.
 
 6.4 Implement every **P0 auto-mock** case: A1–A2 (empty state into class), C1–C4 (the three-part challenge, zero-LLM
-    clicking, verdict not growing the card, append-only), D1–D4 (recipe generation/illegal no-op/drawer not moving the board/refresh restore),
-    E1–E3 (column and board switches, board_break + review, expand state continuity), F1 (exact restore on a mid-class refresh),
+    clicking, verdict not growing the card, append-only), D1–D4 (recipe generation/illegal no-op/drawer not moving the board/fresh refresh),
+    E1–E3 (column and board switches, board_break + review, expand state continuity), F1 (new class on refresh),
     G4 (Director failure degradation), H3 (demo mode not widening permissions); P1 (E4/E5/E6, F2, G3) added later if time permits.
 
 **Gate: auto-mock P0 all green (thereafter serving as the CI gate); the `/?demo` cold open reproduces reliably.**

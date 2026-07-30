@@ -10,19 +10,22 @@ const root = join(here, "..");
 const scriptPath = join(root, "remotion", "narration.json");
 const outDir = join(root, "public", "video", "narration");
 
+// Keyed by beat.scene, so the whole intro is one voice: the teacher's.
+const TEACHER = process.env.OPENAI_TEACHER_VOICE || "sage";
+
 const VOICES = {
-  "cold-open": process.env.OPENAI_NARRATOR_VOICE || "ash",
-  "teacher-intro": process.env.OPENAI_TEACHER_VOICE || "sage",
-  "title-card": process.env.OPENAI_TEACHER_VOICE || "sage",
+  greeting: TEACHER,
+  podium: TEACHER,
+  board: TEACHER,
 };
 
 const DIRECTION = {
-  "cold-open":
-    "Read as quiet, grounded narration. Unhurried. Let the pauses land.",
-  "teacher-intro":
-    "Read as a warm, confident teacher speaking directly to one student. Curious, never salesy.",
-  "title-card":
-    "Read as a warm, confident teacher. Calm and final, no hard sell.",
+  greeting:
+    "Read as a warm, confident teacher greeting one student. Unhurried, curious, never salesy.",
+  podium:
+    "Read as a teacher stepping up to the board. Calm, a small smile in the voice.",
+  board:
+    "Read as a teacher explaining how they work, while writing. Steady and matter-of-fact.",
 };
 
 async function loadEnv() {
@@ -52,7 +55,7 @@ if (!key) throw new Error("OPENAI_API_KEY missing");
 const script = JSON.parse(await readFile(scriptPath, "utf8"));
 await mkdir(outDir, { recursive: true });
 
-// Pass `--only teacher-1,title` to re-voice specific lines without spending
+// Pass `--only greeting,podium` to re-voice specific lines without spending
 // tokens on the rest.
 const onlyFlag = process.argv.indexOf("--only");
 const only =

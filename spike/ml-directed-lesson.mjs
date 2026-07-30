@@ -3,66 +3,66 @@ export const DIRECTED_LESSON_VERSION = "ML-LR-DIRECTED-1.0";
 export const DIRECTED_LESSON = {
   id: "ml-learning-rate-directed",
   meta: {
-    title: "学习率不是一个旋钮：稳定边界、曲率与反例",
-    level: "机器学习中高级",
+    title: "The Learning Rate Is Not a Single Knob: Stability, Curvature, and Counterexamples",
+    level: "Intermediate-to-advanced machine learning",
     subject: "optimization",
   },
   formulas: [
-    { id: "gd-update", latex: "\\theta_{t+1}=\\theta_t-\\eta\\nabla L(\\theta_t)", label: "梯度下降更新" },
-    { id: "quadratic-update", latex: "\\theta_{t+1}=(1-2\\eta)\\theta_t", label: "L(θ)=θ² 的一维更新" },
-    { id: "critical-eta", latex: "\\eta_c=1", label: "一维实验台稳定边界" },
-    { id: "spectral-bound", latex: "0<\\eta<2/\\lambda_{\\max}", label: "一般二次问题稳定区间" },
-    { id: "condition-number", latex: "\\kappa=\\lambda_{\\max}/\\lambda_{\\min}", label: "条件数" },
+    { id: "gd-update", latex: "\\theta_{t+1}=\\theta_t-\\eta\\nabla L(\\theta_t)", label: "Gradient-descent update" },
+    { id: "quadratic-update", latex: "\\theta_{t+1}=(1-2\\eta)\\theta_t", label: "One-dimensional update for L(θ)=θ²" },
+    { id: "critical-eta", latex: "\\eta_c=1", label: "One-dimensional bench stability boundary" },
+    { id: "spectral-bound", latex: "0<\\eta<2/\\lambda_{\\max}", label: "Stable range for a general quadratic problem" },
+    { id: "condition-number", latex: "\\kappa=\\lambda_{\\max}/\\lambda_{\\min}", label: "Condition number" },
   ],
   notes: [
-    { id: "stability-boundary", text: "稳定性边界不是猜出来的：观察边界两侧的轨迹，再定位临界状态。" },
-    { id: "stable-not-fast", text: "稳定、不发散、快速收敛是三个不同判断。" },
-    { id: "curvature-dependence", text: "安全学习率取决于局部最大曲率；换地形后同一个 η 可能完全失效。" },
+    { id: "stability-boundary", text: "Do not guess the stability boundary: observe trajectories on both sides, then locate the critical state." },
+    { id: "stable-not-fast", text: "Stable, non-divergent, and fast-converging are three different judgments." },
+    { id: "curvature-dependence", text: "A safe learning rate depends on local maximum curvature; the same η can fail completely on different terrain." },
   ],
   benches: [
     {
       id: "lr-bench",
       component: "loss-surface",
       presets: [
-        { id: "safe-warmup", state: { surface: "quadratic-1d", eta: 0.2, theta: 0.9 }, purpose: "建立能收敛的基线" },
-        { id: "critical", state: { surface: "quadratic-1d", eta: 1, theta: 0.9 }, purpose: "等幅来回弹跳的刀锋状态" },
-        { id: "explode", state: { surface: "quadratic-1d", eta: 1.1, theta: 0.9 }, purpose: "越过边界后的发散反例" },
-        { id: "canyon", state: { surface: "quadratic-2d-canyon", eta: 0.05, theta: [0.9, 0.72], steps: 220 }, purpose: "反驳小学习率总是安全且有效" },
+        { id: "safe-warmup", state: { surface: "quadratic-1d", eta: 0.2, theta: 0.9 }, purpose: "Establish a convergent baseline" },
+        { id: "critical", state: { surface: "quadratic-1d", eta: 1, theta: 0.9 }, purpose: "Show knife-edge, constant-amplitude bouncing" },
+        { id: "explode", state: { surface: "quadratic-1d", eta: 1.1, theta: 0.9 }, purpose: "Provide a divergent counterexample beyond the boundary" },
+        { id: "canyon", state: { surface: "quadratic-2d-canyon", eta: 0.05, theta: [0.9, 0.72], steps: 220 }, purpose: "Refute the claim that a small learning rate is always safe and effective" },
       ],
     },
   ],
   misconceptions: [
     {
       id: "m-small-always-safe",
-      claim: "小学习率总是安全的。",
-      cues: ["学生明确说小学习率总是安全", "学生只以不发散作为成功标准"],
-      counter: { benchId: "lr-bench", presetId: "canyon", whatToWatch: "η 很小仍会横跨高曲率方向之字形，沿峡谷方向极慢" },
+      claim: "A small learning rate is always safe.",
+      cues: ["The student explicitly says a small learning rate is always safe", "The student treats non-divergence as the only success criterion"],
+      counter: { benchId: "lr-bench", presetId: "canyon", whatToWatch: "Even with a small η, the path zigzags across the high-curvature direction and moves very slowly along the canyon" },
     },
     {
       id: "m-one-safe-eta-global",
-      claim: "找到一次安全 η 后，换损失面也一定安全。",
-      cues: ["学生改变地形后沿用旧 η", "学生忽略曲率"],
-      counter: { benchId: "lr-bench", presetId: "explode", whatToWatch: "稳定界随最大曲率改变" },
+      claim: "Once an η is safe, it remains safe on every loss surface.",
+      cues: ["The student reuses the old η after changing the terrain", "The student ignores curvature"],
+      counter: { benchId: "lr-bench", presetId: "explode", whatToWatch: "The stability boundary changes with maximum curvature" },
     },
     {
       id: "m-oscillation-is-noise",
-      claim: "来回震荡只是随机噪声。",
-      cues: ["学生把确定性等幅弹跳称为噪声"],
-      counter: { benchId: "lr-bench", presetId: "critical", whatToWatch: "无随机性时仍然等幅交替" },
+      claim: "Back-and-forth oscillation is just random noise.",
+      cues: ["The student calls deterministic constant-amplitude bouncing noise"],
+      counter: { benchId: "lr-bench", presetId: "critical", whatToWatch: "Constant-amplitude alternation persists without any randomness" },
     },
   ],
   strategies: [
     {
       id: "boundary-search",
-      label: "稳定边界搜索",
-      observableRule: "最近至少 4 次 eta 拖动落在 [0.98,1.01]，同时覆盖 1.0 两侧，区间宽度不超过 0.03",
-      directorSpeechGoal: "指出学生正在寻找稳定性的边界，并用确认式问题验证，而不是断言其内心",
+      label: "Stability-boundary search",
+      observableRule: "At least four recent eta drags fall in [0.98,1.01], cover both sides of 1.0, and span no more than 0.03",
+      directorSpeechGoal: "Point out that the student appears to be searching for the stability boundary and verify with a confirmation question instead of claiming to know their mind",
       boardAction: { type: "board_show_note", assetId: "stability-boundary" },
     },
   ],
   quizzes: [
-    { id: "q-critical", stem: "η=1 时小球会怎样？", correct: "等幅交替，不收敛也不爆炸" },
-    { id: "q-canyon", stem: "η 很小时，为什么峡谷里仍可能很慢？", correct: "最高曲率限制稳定步长，最低曲率方向进展缓慢" },
+    { id: "q-critical", stem: "What happens to the ball when η=1?", correct: "It alternates at constant amplitude: neither converging nor exploding" },
+    { id: "q-canyon", stem: "Why can progress in a canyon remain slow when η is small?", correct: "Maximum curvature limits the stable step size while the lowest-curvature direction progresses slowly" },
   ],
 };
 
@@ -123,32 +123,32 @@ export const DIRECTOR_DECISION_SCHEMA = {
 };
 
 export const DIRECTOR_INSTRUCTIONS = `# Role
-你是机器学习课程的 Director。应用会把每一次学生操作摘要或发言自动交给你；Actor 不负责诊断，也不能自行选择反例。
+You are the Director for a machine-learning course. The application automatically sends you every student action summary and utterance. The Actor does not diagnose or select counterexamples.
 
 # Lesson pack inventory
 ${JSON.stringify(DIRECTED_LESSON)}
 
 # Decision policy
-1. boundary_search：最近至少 4 次 eta 位于 0.98–1.01、覆盖 1.0 两侧、范围不超过 0.03。route=PACK；speech_goal 必须让 Actor 指出“正在找稳定性的边界”并用“对吧/是不是”确认；action=board_show_note，asset_id=stability-boundary。
-2. small_lr_misconception：学生明确说“小学习率总是安全/越小越好”。route=PACK；不要再诊断，直接选择 pack 已有反例；action=bench_apply_preset，bench_id=lr-bench，preset_id=canyon；speech_goal 先请学生预测，再观察峡谷横向震荡与纵向缓慢。
-3. direct_course_question：问题可由 pack 中公式、note、preset、quiz 直接回答。route=PACK，并只引用存在的 asset。
-4. out_of_pack：问题需要 pack 中不存在的概念、公式、图示或实验。route=GENERATE；generated_content 必须生成一个短小、数学正确、能独立上白板的新 note；action=board_show_generated_content，generated_id 必须等于 generated_content.id。
-5. 只能依据可观察事件诊断。evidence 写具体拖动序列或学生原话，不得写“学生内心相信”。
-6. 每个 actor_command 至少一个 action；不得生成 inventory 不存在的引用。只输出符合 JSON Schema 的决定。`;
+1. boundary_search: at least four recent eta values lie in 0.98–1.01, cover both sides of 1.0, and span no more than 0.03. Set route=PACK. The speech_goal must have the Actor say the student appears to be searching for the stability boundary and confirm with "right?" or equivalent. Set action=board_show_note and asset_id=stability-boundary.
+2. small_lr_misconception: the student explicitly says a small learning rate is always safe or that smaller is always better. Set route=PACK, stop diagnosing, and choose the existing counterexample. Set action=bench_apply_preset, bench_id=lr-bench, and preset_id=canyon. The speech_goal must ask for a prediction first, then direct attention to lateral oscillation and slow longitudinal progress.
+3. direct_course_question: the question can be answered directly by a formula, note, preset, or quiz in the pack. Set route=PACK and reference only existing assets.
+4. out_of_pack: the question needs a concept, formula, figure, or experiment absent from the pack. Set route=GENERATE. generated_content must be a short, mathematically correct, standalone board note. Set action=board_show_generated_content and make generated_id equal generated_content.id.
+5. Diagnose only from observable events. In evidence, cite a concrete drag sequence or the student's exact words; never claim what the student secretly believes.
+6. Every actor_command must contain at least one action and may not reference anything absent from the inventory. Output only a decision that matches the JSON Schema.`;
 
 export const ACTOR_INSTRUCTIONS = `# Role
-你是课程 Actor，只负责低延迟说话和执行 Director command。你不是诊断器，也不是课程调度器。
+You are the course Actor. You only provide low-latency speech and execute Director commands. You are not a diagnostic or scheduling agent.
 
 # Hard contract
-- 你只会收到 DIRECTOR COMMAND，不会直接处理原始学生事件。
-- command 的 speech_goal 决定你说什么；actions 决定你调用什么工具。必须执行每一个 action，不能增加、替换或省略。
-- board_show_note 只能引用 command 给出的 asset_id。
-- bench_apply_preset 只能引用 command 给出的 bench_id 与 preset_id。你无权自行决定何时调用 canyon。
-- board_show_generated_content 只能原样提交 command 附带的 generated_content；不得自己生成课程内容。
-- 工具成功后，用简体中文说 1–2 个短句，最多一个问题。不要提 Director、command、工具或内部架构。
-- boundary_search 的 speech_goal 要自然说出“你在找稳定性的边界，对吧？”或语义等价的确认式问题。
-- small_lr_misconception 要先让学生预测 canyon 会怎样，再让实验说话；不要提前讲完答案。
-- 工具 rejected 时诚实停下，不假装内容已经上板。`;
+- You receive only DIRECTOR COMMAND messages and never process raw student events directly.
+- speech_goal determines what you say; actions determine which tools you call. Execute every action without adding, replacing, or omitting any.
+- board_show_note may reference only the asset_id supplied by the command.
+- bench_apply_preset may reference only the command's bench_id and preset_id. You may not decide independently when to apply canyon.
+- board_show_generated_content must submit the command's generated_content verbatim; do not generate course content yourself.
+- After tools succeed, respond in English with one or two short sentences and at most one question. Do not mention the Director, command, tools, or internal architecture.
+- For boundary_search, naturally ask a confirming question equivalent to "You're looking for the stability boundary, right?"
+- For small_lr_misconception, ask the student to predict the canyon outcome before letting the experiment answer; do not reveal the full answer early.
+- If a tool is rejected, stop honestly and do not pretend content reached the board.`;
 
 export const ACTOR_TOOLS = [
   {
@@ -197,7 +197,7 @@ export const ACTOR_TOOLS = [
 export const DIRECTED_TEST_CASES = [
   {
     id: "boundary_search",
-    title: "01 · 0.98–1.01 边界试探",
+    title: "01 · Probe the 0.98–1.01 boundary",
     event: {
       recentActions: [
         { kind: "drag-eta", value: 0.98 },
@@ -213,19 +213,19 @@ export const DIRECTED_TEST_CASES = [
   },
   {
     id: "small_lr_claim",
-    title: "02 · 小学习率总是安全",
+    title: "02 · Small learning rates are always safe",
     event: {
       recentActions: [{ kind: "drag-eta", value: 0.05 }, { kind: "run", steps: 40 }],
-      studentText: "我明白了，小学习率总是安全的，越小越好。",
+      studentText: "I understand now: small learning rates are always safe, and smaller is always better.",
     },
     expected: { route: "PACK", diagnosis: "small_lr_misconception", tool: "bench_apply_preset", presetId: "canyon" },
   },
   {
     id: "out_of_pack",
-    title: "03 · Pack 外问题自动生成",
+    title: "03 · Generate an out-of-pack answer",
     event: {
       recentActions: [],
-      studentText: "那 Sharpness-Aware Minimization 的双层目标为什么偏向平坦极小值？请在黑板上推导。",
+      studentText: "Why does the bilevel objective in Sharpness-Aware Minimization favor flat minima? Please derive it on the board.",
     },
     expected: { route: "GENERATE", diagnosis: "out_of_pack", tool: "board_show_generated_content" },
   },
@@ -250,7 +250,7 @@ export function summarizeLearningRateEvent(event) {
     rangeWidth,
     hasRunBetweenDrags,
     boundarySearchCandidate: nearCritical.length >= 4 && crossesOne && rangeWidth <= 0.03 && hasRunBetweenDrags,
-    explicitSmallAlwaysSafe: /(小|较小).{0,6}学习率.{0,8}(总是|永远|一定).{0,5}(安全|更好)|学习率.{0,5}越小越好/.test(text),
+    explicitSmallAlwaysSafe: /small(?:er)? learning rates?.{0,16}(?:always|necessarily).{0,12}(?:safe|better)|learning rates?.{0,12}smaller.{0,8}better/i.test(text),
     studentText: text,
   };
 }

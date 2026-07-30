@@ -1,0 +1,346 @@
+[
+  {
+    "direction": "local",
+    "event": "data_channel.open",
+    "timestamp": 1785292027641
+  },
+  {
+    "direction": "out",
+    "event": "session.update",
+    "timestamp": 1785292027642
+  },
+  {
+    "direction": "in",
+    "event": "session.updated",
+    "timestamp": 1785292027833
+  },
+  {
+    "direction": "out",
+    "event": "conversation.item.create",
+    "timestamp": 1785292027834
+  },
+  {
+    "direction": "out",
+    "event": "response.create",
+    "timestamp": 1785292027834
+  },
+  {
+    "direction": "in",
+    "event": "response.created",
+    "responseId": "resp_E6oIdRnSP8siJYZcRlQ94",
+    "status": "in_progress",
+    "timestamp": 1785292027920
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028073
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028143
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028143
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028223
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028357
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028397
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028397
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028397
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028397
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028543
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028606
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028606
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028606
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028606
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028606
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028830
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028882
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028882
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028882
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028882
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028952
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028952
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028952
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292028952
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029243
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029289
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029289
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029289
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029289
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029289
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029289
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029334
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029684
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029684
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029684
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029768
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029768
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029769
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292029769
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030063
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030115
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030115
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030115
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030115
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030115
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030158
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030158
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030158
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030158
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030502
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030542
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030542
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030542
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030542
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030580
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030580
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030580
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030580
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030580
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.delta",
+    "timestamp": 1785292030580
+  },
+  {
+    "direction": "in",
+    "event": "response.output_audio_transcript.done",
+    "timestamp": 1785292031129
+  },
+  {
+    "direction": "in",
+    "event": "response.done",
+    "responseId": "resp_E6oIdRnSP8siJYZcRlQ94",
+    "status": "completed",
+    "timestamp": 1785292031129
+  }
+]

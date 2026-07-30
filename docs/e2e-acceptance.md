@@ -29,7 +29,7 @@ Conventions:
 
 | ID | P | Method | Case |
 |---|---|---|---|
-| A1 | P0 | auto-mock | After clearing localStorage, open the home page: empty-state guidance appears and points to the single preset learning-rate lesson pack; no uncaught console errors. |
+| A1 | P0 | auto-mock | Open the home page: empty-state guidance appears and points to the single preset learning-rate lesson pack; no uncaught console errors. |
 | A2 | P0 | auto-mock | Click the guidance from the empty state to enter the course: the whiteboard class appears, and there is explicit loading feedback while the lesson pack loads (assert the loading indicator appears and then disappears). |
 | A3 | P1 | manual | Unfamiliar-user test: without reading any instructions, enter the course from the empty state, complete one experiment, see the verdict, and get a next step. File a screen recording of the whole session. |
 | A4 | P1 | manual | At least one user with no machine-learning background completes the learning-rate loop, and an observable or recountable "aha" moment occurs during the process. File the screen recording plus the user's spoken account. |
@@ -64,7 +64,7 @@ The whole path is executed in order as a single scenario; a failure at any step 
 | D1 | P0 | auto-mock | The Director (scripted) diagnoses a misconception and issues a `bench_preset` directed counterexample: on successful execution a new record is added to the recipe drawer, containing `misconceptionId`, `benchId`, the actual `presetId`, the rationale, and an in-class sequence number, and it is consistent with the bench's current declared state. |
 | D2 | P0 | auto-mock | The script issues illegal commands (unknown presetId, out-of-range patch, unauthorized Actor tool): all execute as no-ops, errors are logged, **no** recipe record is produced, and the whiteboard is unchanged. |
 | D3 | P0 | auto-mock | Open/close the recipe drawer: the positions and sizes of all whiteboard elements are exactly identical when compared before and after via `getBoundingClientRect`. |
-| D4 | P0 | auto-mock | Refresh the page after generating at least one recipe record: the record is restored and is still consistent with the rebuilt Bench declared state (the last declared preset/params). |
+| D4 | P0 | auto-mock | Refresh the page after generating at least one recipe record: a new class starts with an empty recipe drawer and blank board. |
 | D5 | P1 | auto-live | A real Director triggers at least one directed counterexample: the recipe record is consistent with the Director's actual decision (the `misconceptionId` belongs to the lesson pack's misconception menu, and the preset belongs to that misconception's `counter` or to a Director patch). |
 
 ## E. Visible Whiteboard Behavior (whiteboard §5–§9, the e2e-visible layer)
@@ -78,12 +78,12 @@ The whole path is executed in order as a single scenario; a failure at any step 
 | E5 | P1 | auto-mock | `erase` withdraws a just-added element: the tail element disappears with no hole left behind; erase on a non-tail element is a no-op. |
 | E6 | P1 | auto-mock | Formula cards render with KaTeX; when a render failure is artificially induced, they degrade to a plain-text fallback card (honest degradation, lesson-pack §3.5). |
 
-## F. Persistence and Refresh Restore (whiteboard §10, SPEC §8.3)
+## F. Fresh Class on Refresh (whiteboard §10, SPEC §8.3)
 
 | ID | P | Method | Case |
 |---|---|---|---|
-| F1 | P0 | auto-mock | Refresh the page mid-class (with multiple boards, a preset applied to a bench, one recipe record, and one highlight): whiteboard elements, boards, the active board index, and recipe records are restored exactly; the bench is rebuilt from the last declared parameters and can continue to be operated. |
-| F2 | P1 | auto-mock | After a refresh, continue appending elements and executing commands: behavior is identical to before the refresh (the class continues after the snapshot round-trip, rather than being a read-only restore). |
+| F1 | P0 | auto-mock | Refresh the page mid-class (with multiple boards, a preset applied to a bench, one recipe record, and one highlight): a new class starts with no restored boards, recipes, highlight, conversation, or declared bench state. |
+| F2 | P1 | auto-mock | After a refresh, the new class accepts interactions and commands normally without reading or writing class state in localStorage. |
 
 ## G. Degradation and Channel Consistency (roles §6, SPEC §9 checklist)
 

@@ -127,17 +127,6 @@
   z-index: 1;
 }
 
-.restoreShell {
-  align-items: center;
-  background: #26362f;
-  color: rgba(247, 244, 239, 0.72);
-  display: flex;
-  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
-  grid-column: 2;
-  grid-row: 2;
-  justify-content: center;
-}
-
 .conversation {
   align-items: center;
   background: #1d3243;

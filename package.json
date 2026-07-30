@@ -8,6 +8,7 @@
     "test": "vitest run",
     "check-key": "node scripts/check-key.mjs",
     "narration": "node scripts/generate-narration.mjs",
+    "voiceover": "node scripts/generate-video-voiceover.mjs",
     "video": "remotion studio",
     "video:render": "remotion render ConceptLabIntro out/concept-lab-intro.mp4"
   },

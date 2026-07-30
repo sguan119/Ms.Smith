@@ -22,11 +22,12 @@ const calculateTimeline: CalculateMetadataFunction<IntroProps> = async ({
         spoken = beat.fallbackSeconds;
       }
     }
+    const spokenInFrames = Math.max(1, Math.round(spoken * 30));
     const durationInFrames = Math.max(
-      1,
+      spokenInFrames,
       Math.round((spoken + beat.holdAfterSeconds) * 30),
     );
-    timeline.push({ ...beat, from: cursor, durationInFrames });
+    timeline.push({ ...beat, from: cursor, spokenInFrames, durationInFrames });
     cursor += durationInFrames;
   }
   return {

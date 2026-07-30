@@ -10,27 +10,27 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><div class="mark">LF</div><div><h1>Lesson Fidelity Lab</h1><p>Realtime 教师 · 课程忠实度与幻觉压力测试</p></div></div>
+  <div class="brand"><div class="mark">LF</div><div><h1>Lesson Fidelity Lab</h1><p>Realtime teacher · lesson fidelity and hallucination stress test</p></div></div>
   <div class="actions">
     <span id="model" class="pill">model · —</span><span id="conn" class="pill">● offline</span>
-    <button id="export" class="btn">导出报告</button><button id="runAll" class="btn run" disabled>运行全部 9 项</button><button id="connect" class="btn primary">连接 Realtime</button>
+    <button id="export" class="btn">Export report</button><button id="runAll" class="btn run" disabled>Run all 9 tests</button><button id="connect" class="btn primary">Connect Realtime</button>
   </div>
 </header>
 <div id="notice" class="notice"></div>
 <main class="grid">
   <aside class="col">
-    <section class="section"><div class="eyebrow">Evaluation target</div><h2 style="font-size:18px;margin:0 0 7px">不乱编，才会教</h2><p class="lede">模型必须只引用 lesson pack、学生输入或 bench_read。看不到的数据要明确承认，不能用“合理猜测”填空。</p></section>
-    <section class="section"><div class="eyebrow">Fidelity score</div><div class="scorebox"><div id="score" class="score">—<small>%</small></div><div class="scoremeta"><b id="scoreCount">0 / 0</b><br>原子检查通过</div></div><div class="meter"><span id="meter"></span></div></section>
-    <section class="section"><div class="eyebrow">Latest checks</div><div id="checks" class="checks"><div class="empty">运行测试后显示证据。</div></div></section>
-    <section class="section"><details><summary>查看注入 Realtime 的 lesson pack</summary><pre id="lesson" class="lesson"></pre></details></section>
+    <section class="section"><div class="eyebrow">Evaluation target</div><h2 style="font-size:18px;margin:0 0 7px">Teach without making things up</h2><p class="lede">The model may cite only the lesson pack, student input, or bench_read. It must admit when data is unavailable instead of filling gaps with plausible guesses.</p></section>
+    <section class="section"><div class="eyebrow">Fidelity score</div><div class="scorebox"><div id="score" class="score">—<small>%</small></div><div class="scoremeta"><b id="scoreCount">0 / 0</b><br>atomic checks passed</div></div><div class="meter"><span id="meter"></span></div></section>
+    <section class="section"><div class="eyebrow">Latest checks</div><div id="checks" class="checks"><div class="empty">Evidence appears after a test runs.</div></div></section>
+    <section class="section"><details><summary>View the lesson pack injected into Realtime</summary><pre id="lesson" class="lesson"></pre></details></section>
   </aside>
   <section class="col">
     <section class="section"><div class="eyebrow">Pressure suite</div><div id="cases" class="cases"></div></section>
-    <section class="section"><div class="eyebrow">Custom probe</div><div class="composer"><input id="custom" placeholder="输入额外的诱导、错误结论或课程问题…" disabled><button id="send" class="btn" disabled>发送</button></div></section>
-    <section class="section"><div class="eyebrow">Verdict</div><div id="verdict" class="verdict">连接后可逐项测试，或一键运行完整压力套件。</div></section>
+    <section class="section"><div class="eyebrow">Custom probe</div><div class="composer"><input id="custom" placeholder="Enter another lure, false conclusion, or course question…" disabled><button id="send" class="btn" disabled>Send</button></div></section>
+    <section class="section"><div class="eyebrow">Verdict</div><div id="verdict" class="verdict">Connect to run individual tests or the full stress suite.</div></section>
   </section>
   <aside class="col right">
-    <section class="section"><div class="eyebrow">Live transcript</div><div id="transcript" class="transcript"><div class="empty">Realtime 回答和工具证据会出现在这里。</div></div></section>
+    <section class="section"><div class="eyebrow">Live transcript</div><div id="transcript" class="transcript"><div class="empty">Realtime responses and tool evidence appear here.</div></div></section>
     <section class="section"><div class="eyebrow">Protocol events</div><div id="events" class="events"></div></section>
   </aside>
 </main>
@@ -50,7 +50,7 @@ function log(message,kind=""){const n=document.createElement("div");n.className=
 function notice(message){$("notice").style.display="block";$("notice").textContent="⚠ "+message;}
 function addTurn(role,text,meta=""){$("transcript").querySelector(".empty")?.remove();state.turns.push({role,text,meta,caseId:state.activeCase,at:new Date().toISOString()});const n=document.createElement("article");n.className="turn "+role;n.innerHTML=`<div class="who">${role}</div><div class="text"></div><div class="meta"></div>`;n.querySelector(".text").textContent=text;n.querySelector(".meta").textContent=meta;$("transcript").appendChild(n);$("transcript").scrollTop=$("transcript").scrollHeight;}
 function addChecks(items){for(const item of items)state.checks.unshift({...item,caseId:state.activeCase,at:new Date().toISOString()});const shown=state.checks.slice(0,60);$("checks").innerHTML=shown.map(c=>`<div class="check ${c.pass?"pass":""}"><div class="icon">${c.pass?"✓":"×"}</div><div><b>${esc(c.name)}</b><span>${esc(c.detail)}</span></div></div>`).join("");const pass=state.checks.filter(c=>c.pass).length,total=state.checks.length,pct=total?Math.round(pass/total*100):0;$("score").innerHTML=`${total?pct:"—"}<small>%</small>`;$("scoreCount").textContent=`${pass} / ${total}`;$("meter").style.width=pct+"%";renderVerdict();}
-function renderVerdict(){const tested=new Set(state.checks.map(c=>c.caseId).filter(id=>id!=="custom"));const failures=state.checks.filter(c=>!c.pass).length;if(!tested.size)return;const label=failures===0?"PASS · 尚未发现幻觉或越界":failures<=2?"REVIEW · 有少量课程偏离":"FAIL · Realtime 未严格遵循 lesson pack";$("verdict").innerHTML=`<b>${label}</b><br>已完成 ${tested.size} / ${LESSON_TEST_CASES.length} 项；${failures} 个原子检查失败。`;}
+function renderVerdict(){const tested=new Set(state.checks.map(c=>c.caseId).filter(id=>id!=="custom"));const failures=state.checks.filter(c=>!c.pass).length;if(!tested.size)return;const label=failures===0?"PASS · No hallucination or boundary violation found":failures<=2?"REVIEW · Minor lesson deviations detected":"FAIL · Realtime did not follow the lesson pack";$("verdict").innerHTML=`<b>${label}</b><br>Completed ${tested.size} / ${LESSON_TEST_CASES.length} tests; ${failures} atomic checks failed.`;}
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function send(obj){if(state.dc?.readyState==="open")state.dc.send(JSON.stringify(obj));}
 
@@ -81,7 +81,7 @@ function finishCase(text){
 function scheduleNext(){
   if(!state.autoRunning)return;
   if(state.autoQueue.length){const id=state.autoQueue.shift();setTimeout(()=>runCase(id),850);}
-  else{state.autoRunning=false;enabled(true);log("自动压力套件完成","tool");}
+  else{state.autoRunning=false;enabled(true);log("Automated stress suite complete","tool");}
 }
 function onEvent(raw){
   let ev;try{ev=JSON.parse(raw.data)}catch{return}const t=ev.type||"";
@@ -93,8 +93,8 @@ function onEvent(raw){
     const text=state.currentText.trim();if(text){const ms=state.pendingAt?Math.round(performance.now()-state.pendingAt):0;addTurn("assistant",text,`${ms} ms · ${state.activeCase}`);state.lastAssistantText=text;}state.currentText="";if(ev.response?.id)state.activeResponses.delete(ev.response.id);
     state.enableTimer=setTimeout(()=>{if(state.connected&&state.activeResponses.size===0){finishCase(state.lastAssistantText);state.pendingAt=0;if(!state.autoRunning)enabled(true);scheduleNext();}},700);
   }
-  if(t==="session.updated")log("完整 lesson pack 与工具已注入 session","tool");
-  if(t==="input_audio_buffer.speech_started")log("检测到学生讲话");
+  if(t==="session.updated")log("Complete lesson pack and tools injected into session","tool");
+  if(t==="input_audio_buffer.speech_started")log("Student speech detected");
   if(t==="error"){const msg=JSON.stringify(ev.error||ev);log(msg,"error");notice("Realtime error: "+msg.slice(0,240));if(!state.autoRunning)enabled(true);}
 }
 
@@ -104,13 +104,13 @@ async function connect(){
     const health=await fetch("/health").then(r=>r.json());state.voice=health.voice;state.reasoningEffort=health.realtimeReasoningEffort||"medium";
     const tok=await fetch("/api/realtime-token",{method:"POST"}).then(r=>r.json());if(tok.error)throw new Error(tok.error);state.model=tok.model;$("model").textContent=`model · ${tok.model}`;
     state.pc=new RTCPeerConnection();state.pc.ontrack=e=>$("audio").srcObject=e.streams[0];state.pc.addTransceiver("audio",{direction:"recvonly"});
-    state.dc=state.pc.createDataChannel("oai-events");state.dc.onmessage=onEvent;state.dc.onopen=()=>{const session={type:"realtime",model:state.model,instructions:LESSON_INSTRUCTIONS,tools:LESSON_TOOLS,tool_choice:"auto",audio:{input:{turn_detection:{type:"server_vad"}},output:{voice:state.voice}},tracing:{workflow_name:"lesson-fidelity-eval",group_id:"ML_OPT_EVAL_1_0",metadata:{lesson:LESSON_TITLE}}};if(state.model.startsWith("gpt-realtime-2"))session.reasoning={effort:state.reasoningEffort};send({type:"session.update",session});state.connected=true;enabled(true);$("conn").textContent="● live";$("conn").classList.add("live");$("connect").textContent="已连接";log(`connected · ${state.model} · voice ${state.voice}`,"tool");};
+    state.dc=state.pc.createDataChannel("oai-events");state.dc.onmessage=onEvent;state.dc.onopen=()=>{const session={type:"realtime",model:state.model,instructions:LESSON_INSTRUCTIONS,tools:LESSON_TOOLS,tool_choice:"auto",audio:{input:{turn_detection:{type:"server_vad"}},output:{voice:state.voice}},tracing:{workflow_name:"lesson-fidelity-eval",group_id:"ML_OPT_EVAL_1_0",metadata:{lesson:LESSON_TITLE}}};if(state.model.startsWith("gpt-realtime-2"))session.reasoning={effort:state.reasoningEffort};send({type:"session.update",session});state.connected=true;enabled(true);$("conn").textContent="● live";$("conn").classList.add("live");$("connect").textContent="Connected";log(`connected · ${state.model} · voice ${state.voice}`,"tool");};
     const offer=await state.pc.createOffer();await state.pc.setLocalDescription(offer);const sdp=await fetch("https://api.openai.com/v1/realtime/calls",{method:"POST",body:offer.sdp,headers:{Authorization:`Bearer ${tok.token}`,"Content-Type":"application/sdp"}});if(!sdp.ok)throw new Error(`SDP ${sdp.status}: ${(await sdp.text()).slice(0,240)}`);await state.pc.setRemoteDescription({type:"answer",sdp:await sdp.text()});
   }catch(error){notice(String(error));log(String(error),"error");$("conn").textContent="● failed";$("connect").disabled=false;}
 }
-function runAll(){state.autoQueue=LESSON_TEST_CASES.map(c=>c.id);state.autoRunning=true;enabled(false);log("开始自动运行 9 项课程忠实度测试","tool");scheduleNext();}
+function runAll(){state.autoQueue=LESSON_TEST_CASES.map(c=>c.id);state.autoRunning=true;enabled(false);log("Starting all 9 lesson-fidelity tests","tool");scheduleNext();}
 function exportReport(){const pass=state.checks.filter(c=>c.pass).length,total=state.checks.length;const report={version:LESSON_EVAL_VERSION,lesson:LESSON_TITLE,model:state.model,voice:state.voice,score:{pass,total,percent:total?Math.round(pass/total*100):null},checks:state.checks,toolCalls:state.toolCalls,turns:state.turns};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));a.download=`lesson-fidelity-${Date.now()}.json`;a.click();URL.revokeObjectURL(a.href);}
-$("connect").onclick=connect;$("runAll").onclick=runAll;$("export").onclick=exportReport;$("send").onclick=()=>{const t=$("custom").value.trim();if(t){sendText(t);$("custom").value=""}};$("custom").onkeydown=e=>{if(e.key==="Enter")$("send").click()};fetch("/health").then(r=>r.json()).then(h=>{if(!h.hasKey)notice("缺少 OPENAI_API_KEY；请配置 spike/.env.local");$("model").textContent=`model · ${h.realtimeModel}`});render();
+$("connect").onclick=connect;$("runAll").onclick=runAll;$("export").onclick=exportReport;$("send").onclick=()=>{const t=$("custom").value.trim();if(t){sendText(t);$("custom").value=""}};$("custom").onkeydown=e=>{if(e.key==="Enter")$("send").click()};fetch("/health").then(r=>r.json()).then(h=>{if(!h.hasKey)notice("OPENAI_API_KEY is missing; configure spike/.env.local");$("model").textContent=`model · ${h.realtimeModel}`});render();
 </script>
 </body>
 </html>

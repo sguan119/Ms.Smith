@@ -1,0 +1,56 @@
+
+> concept-lab@0.1.0 dev
+> next dev
+
+   ▲ Next.js 15.5.22
+   - Local:        http://localhost:3000
+   - Network:      http://192.168.2.77:3000
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 4.5s
+ ○ Compiling / ...
+ ✓ Compiled / in 10.1s (911 modules)
+ GET /?demo&reset=live 200 in 11190ms
+ GET /?demo&reset=live 200 in 102ms
+ ○ Compiling /api/rt-secret ...
+ ✓ Compiled /api/rt-secret in 1610ms (798 modules)
+ POST /api/rt-secret 200 in 2986ms
+ ✓ Compiled in 470ms (343 modules)
+ ✓ Compiled in 968ms (779 modules)
+ ✓ Compiled /api/rt-secret in 292ms (455 modules)
+ POST /api/rt-secret 200 in 1308ms
+ ○ Compiling /api/director ...
+ ✓ Compiled /api/director in 5.2s (887 modules)
+ POST /api/director 200 in 8708ms
+ ✓ Compiled in 601ms (343 modules)
+ ✓ Compiled in 290ms (343 modules)
+ ✓ Compiled in 366ms (343 modules)
+ POST /api/director 200 in 2278ms
+ ✓ Compiled in 1598ms (779 modules)
+ ✓ Compiled in 731ms (779 modules)
+ ✓ Compiled in 1441ms (779 modules)
+ GET /?demo&reset=live 200 in 864ms
+ ✓ Compiled /api/rt-secret in 256ms (455 modules)
+ POST /api/rt-secret 200 in 765ms
+ ○ Compiling /api/director ...
+ ✓ Compiled /api/director in 917ms (542 modules)
+ POST /api/director 200 in 6657ms
+ POST /api/director 200 in 7959ms
+ ○ Compiling /_not-found ...
+ ✓ Compiled /_not-found in 1990ms (784 modules)
+ ✓ Compiled in 1534ms (781 modules)
+ ○ Compiling /classroom ...
+ ✓ Compiled /classroom in 532ms (786 modules)
+ GET /classroom?test=e2e&state=seeded 200 in 1290ms
+ GET /classroom?test=e2e&state=seeded 200 in 219ms
+ ✓ Compiled in 656ms (784 modules)
+ ✓ Compiled in 1327ms (794 modules)
+ GET /classroom?test=e2e&state=seeded 200 in 335ms
+ GET /classroom?test=e2e&state=seeded 200 in 529ms
+ GET /classroom?test=e2e&state=seeded 200 in 167ms
+ ✓ Compiled in 903ms (786 modules)
+ GET /classroom?test=e2e&state=seeded 200 in 641ms
+ ✓ Compiled in 648ms (786 modules)
+ GET /classroom?test=e2e&state=seeded 200 in 354ms
+[?25h

@@ -6,7 +6,7 @@
 Working-name candidates (pick one before submission):
 - **Prove Me Wrong** — the mechanism is the name; judges understand the product the moment they see it (recommended)
 - **First Lab** — "the first laboratory for these subjects"
-- Internal Chinese codename: Concept Lab (概念实验台)
+- Internal codename: Concept Lab
 
 ---
 

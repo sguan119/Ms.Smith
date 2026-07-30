@@ -108,7 +108,7 @@ describe("UI checklist B — chalkboard and layout", () => {
       "next element doesn't fit",
       "auto board break R5.1",
       "expanded to stage",
-      "下一元素放不下",
+      "the next element does not fit",
     ]) {
       expect(productSource).not.toContain(annotation);
     }
@@ -121,7 +121,7 @@ describe("UI checklist C — thumbnail navigation", () => {
       "className={viewed ? styles.activeThumbnail : \"\"}",
     );
     expect(boardSource).toContain("onClick={() => state.viewBoard(board.index)}");
-    expect(boardSource).toContain("{active ? <b>活动板</b> : null}");
+    expect(boardSource).toContain("{active ? <b>Active board</b> : null}");
     expect(boardCss).toMatch(
       /\.thumbnailStrip button:not\(\.activeThumbnail\)\s*\{[^}]*opacity:\s*0\.78/,
     );

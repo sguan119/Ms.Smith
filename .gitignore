@@ -1,4 +1,4 @@
-# Chinese-language sources. Every *.zh.md has an English sibling at the same
+# Legacy localized sources. Every *.zh.md has an English sibling at the same
 # path without the .zh suffix; the English version is the one under version
 # control and the one all cross-references point at.
 *.zh.md
@@ -14,6 +14,7 @@ archived/
 
 # Dependencies and build output
 node_modules/
+.tools/
 dist/
 .next/
 .wrangler/

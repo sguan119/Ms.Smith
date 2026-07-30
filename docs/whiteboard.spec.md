@@ -1,6 +1,6 @@
 # SPEC — Whiteboard
 
-> **Document definition:** This file is the authoritative implementation specification for the whiteboard system. It defines the mental model of the whiteboard as the primary class interface, the append-only layout rules, the element and state model, the AI's semantic commands, the interaction mechanisms, the persistence scheme, and the testable invariants.
+> **Document definition:** This file is the authoritative implementation specification for the whiteboard system. It defines the mental model of the whiteboard as the primary class interface, the append-only layout rules, the element and state model, the AI's semantic commands, the interaction mechanisms, the session lifecycle, and the testable invariants.
 > This document is used together with `lesson-pack.spec.md` and supersedes `design/WIREFRAME.md`. The
 > R1–R7 rules below are the authoritative rules for whiteboard layout.
 
@@ -88,8 +88,7 @@ Rules:
   near 1.0"), and only *those* events enter the store / conversation context. The whiteboard store never receives
   raw pointer events.
 
-Only declarative state is snapshotted to localStorage (§10); after a page reload, the bench rebuilds transient state from its declared
-parameters.
+Declarative and transient state live only for the current page session. Reloading starts a new class.
 
 ---
 
@@ -223,23 +222,20 @@ Constraints:
   but you cannot reach into the middle of the list. (Implementation: erase is a pop on the append log, not a random delete.)
 - **Never to make room.** Erasing to free up space is forbidden; capacity problems are solved by switching boards (R5).
 - **No holes left behind.** A removal must not produce a gap that would require reflow.
-- **Not a clear.** There is simply no "clear the whiteboard" command in the system. Old boards are class history and must be persisted.
+- **Not a clear.** There is simply no "clear the whiteboard" command in the system. Old boards remain class history for the current session.
 
 To correct a live bench value, use `bench_set_state`, not `erase`.
 
 ---
 
-## 10. Persistence and the Demo Fallback Plan
+## 10. Session Lifecycle and the Demo Fallback Plan
 
-- **Snapshot.** The declarative class store (board list, element refs/props, each bench's declared parameters, the active board
-  index, experiment recipe records) is throttled and saved to localStorage as a single snapshot. Transient bench state is **not**
-  snapshotted — it is rebuilt from the declared parameters on page reload (§4). After a mid-class refresh, the whiteboard is restored exactly;
-  the bench reinitializes from the last declared preset/params; and the experiment recipe records are restored at the same time and remain consistent with the rebuilt
-  declared state.
+- **Fresh session on load.** The class store is in memory only. Reloading or reopening the route starts with a blank board and a new
+  Stage Manager session; no board, recipe, conversation, or bench state is read from or written to localStorage.
 - **Demo mode** (`/?demo`). Loads the preset lesson pack onto a blank board, and may load a pre-cached first Director response.
   A recorded board-writing script must not be replayed; whiteboard content must be written by live tool calls from the Director/Actor
   (see [`roles.md`](./roles.md)). Demo mode only preloads the *lesson pack* and warms up the first interaction round.
-- **No database, no server state.** Everything above exists only locally in the browser.
+- **No database, no server state.** Class state exists only in memory for the current browser page.
 
 ---
 

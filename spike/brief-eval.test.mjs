@@ -19,7 +19,7 @@ assert.equal(expectedNextPhase("DECIDE"), null);
 
 assert.ok(INCIDENT_FACTS.length >= 6, "incident needs enough conflicting ML evidence");
 for (const phrase of [
-  "AUROC 不变",
+  "unchanged AUROC",
   "TRAIN_SERVING_SKEW",
   "ORCHID-731",
   "commit_incident_decision",

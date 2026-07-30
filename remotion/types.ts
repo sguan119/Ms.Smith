@@ -1,4 +1,4 @@
-export type SceneId = "cold-open" | "teacher-intro" | "title-card";
+export type SceneId = "greeting" | "podium" | "board";
 
 export type Beat = {
   id: string;
@@ -15,6 +15,9 @@ export type Beat = {
 
 export type TimedBeat = Beat & {
   from: number;
+  /** Frames of speech only. The caption lives inside this window; the staging
+   *  moves happen in the silence between it and `durationInFrames`. */
+  spokenInFrames: number;
   durationInFrames: number;
 };
 

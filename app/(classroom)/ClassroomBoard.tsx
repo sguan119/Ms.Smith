@@ -32,12 +32,6 @@ import {
 } from "@/lib/director/types";
 import { lessonPackSchema } from "@/lib/lesson/types";
 import {
-  CLASS_SNAPSHOT_KEY,
-  createThrottledPersistence,
-  parseClassSnapshot,
-  type ClassSnapshot,
-} from "@/lib/sm/persistence";
-import {
   DEMO_OPENING_LINE,
   StageManager,
   type DirectorClient,
@@ -88,12 +82,6 @@ const liveDirector: DirectorClient = async (request) => {
 };
 
 type ClassroomMode = "normal" | "demo" | "test";
-
-function classStorageKey(mode: ClassroomMode, testTransport: boolean) {
-  return mode === "normal" && !testTransport
-    ? CLASS_SNAPSHOT_KEY
-    : `${CLASS_SNAPSHOT_KEY}:${mode}${testTransport ? ":test" : ""}`;
-}
 
 function testDirector(request: Parameters<DirectorClient>[0]) {
   const testWindow = window as typeof window & {
@@ -189,26 +177,9 @@ export function ClassroomBoard({
   liveDirectorTest?: boolean;
   fakeActorConnectFailure?: FakeActorConnectFailure;
 }) {
-  const [restored, setRestored] = useState<ClassSnapshot | null | undefined>(
-    undefined,
-  );
-  useEffect(() => {
-    const storageKey = classStorageKey(mode, testTransport);
-    setRestored(
-      parseClassSnapshot(window.localStorage.getItem(storageKey)),
-    );
-  }, [mode, testTransport]);
-  if (restored === undefined) {
-    return (
-      <section className={styles.restoreShell} aria-live="polite">
-        Restoring your class…
-      </section>
-    );
-  }
   return (
     <ClassroomSession
       mode={mode}
-      restored={restored}
       testTransport={testTransport}
       liveDirectorTest={liveDirectorTest}
       fakeActorConnectFailure={fakeActorConnectFailure}
@@ -217,23 +188,18 @@ export function ClassroomBoard({
 }
 
 function ClassroomSession({
-  restored,
   mode,
   testTransport,
   liveDirectorTest,
   fakeActorConnectFailure,
 }: {
-  restored: ClassSnapshot | null;
   mode: ClassroomMode;
   testTransport: boolean;
   liveDirectorTest: boolean;
   fakeActorConnectFailure?: FakeActorConnectFailure;
 }) {
   const catalog = useMemo(() => buildBoardCatalog(pack), []);
-  const store = useMemo(
-    () => createBoardStore(catalog, restored?.board),
-    [catalog, restored],
-  );
+  const store = useMemo(() => createBoardStore(catalog), [catalog]);
   const actorRef = useRef<ActorSession | FakeActorSession | null>(null);
   const manager = useMemo(
     () =>
@@ -247,18 +213,15 @@ function ClassroomSession({
             : mode === "test" || testTransport
               ? testDirector
               : liveDirector,
-        restored: restored?.stageManager,
         mode,
         injectConclusion: (text) => actorRef.current?.injectConclusion(text),
       }),
-    [catalog, liveDirectorTest, mode, restored, store, testTransport],
+    [catalog, liveDirectorTest, mode, store, testTransport],
   );
   const [, setRevision] = useState(0);
   const [fontCheckCount, setFontCheckCount] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
-  const [recipeOpen, setRecipeOpen] = useState(
-    () => !restored?.board.expandedElementId,
-  );
+  const [recipeOpen, setRecipeOpen] = useState(true);
   const [voiceState, setVoiceState] =
     useState<ActorConnectionState>("idle");
   const [voiceElapsed, setVoiceElapsed] = useState(0);
@@ -269,6 +232,7 @@ function ClassroomSession({
   const fakeTransport = mode === "test" || testTransport;
   const audioRef = useRef<HTMLAudioElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
+  const demoVoiceOpeningInjectedRef = useRef(false);
 
   useLayoutEffect(() => {
     const classroom = document.querySelector<HTMLElement>(
@@ -385,27 +349,6 @@ function ClassroomSession({
   }, [manager, mode, testTransport]);
 
   useEffect(() => {
-    const storageKey = classStorageKey(mode, testTransport);
-    const persistence = createThrottledPersistence((serialized) =>
-      window.localStorage.setItem(storageKey, serialized),
-    );
-    const schedule = () =>
-      persistence.schedule({
-        version: 1,
-        board: boardSnapshot(store.getState()),
-        stageManager: manager.getSnapshot(),
-      });
-    const unsubscribeBoard = store.subscribe(schedule);
-    const unsubscribeManager = manager.subscribe(schedule);
-    schedule();
-    return () => {
-      unsubscribeBoard();
-      unsubscribeManager();
-      persistence.dispose();
-    };
-  }, [manager, mode, store, testTransport]);
-
-  useEffect(() => {
     (
       window as typeof window & {
         __conceptLab?: {
@@ -518,6 +461,14 @@ function ClassroomSession({
     const connected = await actorRef.current?.connect();
     if (connected) {
       manager.setChannel("voice");
+      if (
+        mode === "demo" &&
+        !demoVoiceOpeningInjectedRef.current &&
+        manager.getSnapshot().demoOpeningDelivered
+      ) {
+        demoVoiceOpeningInjectedRef.current =
+          actorRef.current?.injectConclusion(DEMO_OPENING_LINE) ?? false;
+      }
       setChannelContinuity("pending");
       return;
     }
@@ -602,7 +553,6 @@ function ClassroomSession({
           manager={manager}
           fontCheckCount={fontCheckCount}
           onRecipeOpenChange={setRecipeOpen}
-          persistenceKey={classStorageKey(mode, testTransport)}
           recipeOpen={recipeOpen}
           store={store}
         />
@@ -695,9 +645,18 @@ function ClassroomSession({
                 Fake Actor · text only · Realtime off
               </span>
             ) : state.channel === "fallback" ? (
-              <span className={styles.degradedPill}>
-                text only · same class state
-              </span>
+              <>
+                <span className={styles.degradedPill}>
+                  text only · same class state
+                </span>
+                <button
+                  disabled={voiceState === "connecting"}
+                  onClick={connectVoice}
+                  type="button"
+                >
+                  {voiceState === "connecting" ? "Connecting…" : "Retry voice"}
+                </button>
+              </>
             ) : voiceState !== "connected" ? (
               <button
                 disabled={voiceState === "connecting"}
@@ -756,11 +715,11 @@ function ClassroomSession({
           <button
             aria-label={
               state.channel === "fallback"
-                ? "Voice unavailable; keyboard remains active"
+                ? "Retry voice connection"
                 : "Connect voice input"
             }
             disabled={
-              state.channel === "fallback" || voiceState === "connected"
+              voiceState === "connecting" || voiceState === "connected"
             }
             onClick={connectVoice}
             type="button"
@@ -938,7 +897,6 @@ function AcceptanceHarness({
   actor,
   channelContinuity,
   fontCheckCount,
-  persistenceKey,
   recipeOpen,
   onRecipeOpenChange,
 }: {
@@ -947,7 +905,6 @@ function AcceptanceHarness({
   actor: FakeActorSession | null;
   channelContinuity: "pending" | "preserved" | "changed";
   fontCheckCount: number | null;
-  persistenceKey: string;
   recipeOpen: boolean;
   onRecipeOpenChange: (open: boolean) => void;
 }) {
@@ -1164,7 +1121,6 @@ function AcceptanceHarness({
       >
         <button
           onClick={() => {
-            window.localStorage.removeItem(persistenceKey);
             window.location.reload();
           }}
           type="button"

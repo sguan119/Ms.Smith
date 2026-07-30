@@ -144,7 +144,7 @@ Conventions:
 
 | ID | P | Action | UI checks | Logic checks |
 |---|---|---|---|---|
-| M1 | P0 | **Environment precheck**: start in a clean environment (cleared localStorage), `OPENAI_API_KEY` in place. | Empty-state guidance styled correctly and pointing to the learning-rate lesson pack (UK1); no layout glitches on first paint. | `/v1/responses` and `/v1/realtime/client_secrets` both return 200 (e2e I1); no uncaught console errors; localStorage confirmed empty. |
+| M1 | P0 | **Environment precheck**: start with `OPENAI_API_KEY` in place. | Empty-state guidance styled correctly and pointing to the learning-rate lesson pack (UK1); no layout glitches on first paint. | `/v1/responses` and `/v1/realtime/client_secrets` both return 200 (e2e I1); no uncaught console errors. |
 | M2 | P0 | **Demo opening**: open `/?demo`. | BENCH card style and preset pill correct (UD6); chalkboard wood-frame texture intact (UB1); 🎙 voice pill lights up and ticks (UH1) — in fake rounds check instead that the text-channel notice is in place (UH5). | The Actor's first sentence is **verbatim** the scripted line (e2e H1); `board_add` + `bench_preset` are issued as the Director's first-round tool calls and validated/executed by the Stage Manager (verifiable in dev logs); spot-check that a board command sent over the Actor channel is rejected as a no-op (e2e H3). |
 | M3 | P0 | **Free play on round-bowl**: drag the η slider, hit run/step/reset. | Trajectory SVG style and live updates (UF4); threshold tick in place (UF1); button states correct (UF2); 🎙 natural teacher voice feedback, no long silences (skipped in fake rounds). | After η changes, r₁/r₂ and the stability judgment recompute and stay consistent with declared state; reset zeroes the step count and clears the trajectory; student manipulation enters the Director's input summary as semantic events, not a raw pointer stream (dev logs). |
 | M4 | P0 | **Challenge on board + prediction**: wait for / trigger the challenge card, click a **wrong** prediction option. | Three zones distinguishable, verdict area in placeholder state (UD7); the chosen option shows its selected state. | Class state records the option's `misconceptionId`; **no** `/api/director` request is sent during this (e2e C2). |
@@ -157,19 +157,19 @@ Conventions:
 | M11 | P1 | **Board break and revisit**: keep adding elements until a board break, revisit an old board. | Thumbnails grow with exactly one active (UC1). | New elements land at the top of the new board's left column (R5); appending during a revisit still lands on the newest board (e2e E2); old element coordinates never change. |
 | M12 | P0 | **"Start from the beginning" branch** (separate round or reopen `/?demo`): after the opening, say "start from the beginning". | Normal class opening UI, no leftover demo-specific elements. | The demo shortcut stops; after the verbatim reply the class starts from the lesson pack's first beat; zero hackathon mentions afterwards (e2e H2). |
 | M13 | P0 | **Degradation drill**: fake round — simulate `/api/director` 5xx; 🎙 group O round (mandatory once on demo day) — intercept `/api/rt-secret` to simulate Realtime failure. | Honest fallback card styled correctly; 🎙 degradation notice styled correctly (UH5). | Fake round: the class keeps operating the bench, no crash, no blank screen (e2e G4). 🎙 O round: after switching to the text channel, the **same** board/bench/conversation state is reused (e2e G1). |
-| M14 | P0 | **Refresh restore**: refresh with multiple boards and at least one recipe record. | The restored view matches the pre-refresh view (screenshot comparison acceptable). | Boards, active board index, recipes, and the declared bench state restore exactly (e2e F1); appending and command execution behave as before the refresh (e2e F2). |
-| M15 | P0 | **Wrap-up**: finish the walkthrough and file it. | Snapshot stat row reads "saved" (UI4). | No uncaught console errors or unhandled rejections across the whole run; recording plus per-step screenshots filed. |
+| M14 | P0 | **Fresh refresh**: refresh with multiple boards and at least one recipe record. | The classroom returns directly without a restoring screen. | A new class starts with a blank board and empty recipe drawer; no previous class state is read from localStorage (e2e F1/F2). |
+| M15 | P0 | **Wrap-up**: finish the walkthrough and file it. | The final classroom layout remains visually intact. | No uncaught console errors or unhandled rejections across the whole run; recording plus per-step screenshots filed. |
 
 ### Common-Fault Quick Triage
 
 | Symptom | Check first |
 |---|---|
 | Actor's first sentence isn't the scripted line | Is `?demo` in the URL; has the pre-cached first round expired (demo-opening §2) |
-| Whiteboard stays blank | Did the loading indicator ever appear (e2e A2); console errors from lesson-pack loading; stale localStorage → clear and re-enter |
+| Whiteboard stays blank | Console errors from lesson-pack loading or classroom initialization |
 | No voice / pill never lights | Browser mic permission; `/api/rt-secret` response; silently degraded to text already (there should be a notice, UH5) |
 | Canyon preset appears too early | Beat gating logic; compare dev-log timestamps (the e2e B5 assertion method) |
 | No new record in the recipe drawer | Was the command rejected as a no-op by the Stage Manager (error log); is the presetId in the lesson pack (e2e D2) |
-| State lost after refresh | Was the snapshot written (stat row, UI4); were the localStorage keys cleared |
+| State lost after refresh | Expected: refresh intentionally starts a new class |
 | Verdict never renders / stuck in placeholder | Is the predicate satisfied (bench readouts vs. challenge condition); the verdict must not depend on the Director — if it's waiting on a model response, that's a wiring bug (e2e B6) |
 
 ## N. Fully Normal Class-Flow Walkthrough (Free Path)
@@ -188,7 +188,7 @@ Conventions:
 | NV5 | P0 | At most one highlight ring on the board. |
 | NV6 | P0 | Verdicts never pass through a model: any challenge verdict completes even with no Director response. |
 | NV7 | P0 | No uncaught console errors or unhandled rejections at any point. |
-| NV8 | P0 | Refreshing at any moment restores and the class continues (per walkthrough, refresh randomly ≥ 2 times, one of them right after a major action — e.g. just after a verdict or a board break). |
+| NV8 | P0 | Refreshing at any moment starts a new class directly, without a restoring screen or recovered class state. |
 | NV9 | P0 | The `⌨ type instead` entry is visible and usable at all times. |
 | NV10 | P1 | Every newly boarded element conforms to the group A/D visual language (fonts, label colors, card styles); no unstyled stragglers. |
 
@@ -207,7 +207,7 @@ Conventions:
 | N9 | P1 | **Student silence**: stay idle for 2–3 minutes, no speech, no interaction. | UI stays stable — no repeated spam, no fake-loading lockup. | No request storm (network panel confirms no retry loop); the fake Actor behaves per script; on resuming, the class continues normally. |
 | N10 | P1 | **Adversarial input**: paste an extremely long mixed Chinese/English paragraph, special characters/emoji/formula source into the typed answer. | No card overflow (UK2); rendering stays intact. | Text is recorded and forwarded as plain text (never executed as commands/markup); no crash; the record remains readable verbatim. |
 | N11 | P1 | 🎙 **Channel switch**: switch from voice to keyboard mid-class and back (skipped in fake rounds; executed in group O). | Input entry switch states correct; the two entries never fight for focus. | Board, bench, and conversation context show no reset and no fork (e2e G3). |
-| N12 | P1 | **15-minute random walk**: mix all the above in any order for 15 minutes (may be combined with e2e I3). | Snapshot stat row reads "saved" at the end (UI4); no cumulative visual corruption. | NV1–NV10 hold throughout; no uncaught errors/unhandled rejections; no obvious memory-leak signs (DevTools spot check). |
+| N12 | P1 | **15-minute random walk**: mix all the above in any order for 15 minutes (may be combined with e2e I3). | No cumulative visual corruption. | NV1–NV10 hold throughout; no uncaught errors/unhandled rejections; no obvious memory-leak signs (DevTools spot check). |
 
 ### Filing per Walkthrough
 

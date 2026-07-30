@@ -1,0 +1,178 @@
+{
+  "durationSeconds": 120,
+  "model": "gpt-4o-mini-tts",
+  "voices": {
+    "ada": "alloy",
+    "sam": "ash"
+  },
+  "lines": [
+    {
+      "id": "wake-sam-question",
+      "speaker": "ada",
+      "startSeconds": 3,
+      "text": "Sam?",
+      "direction": "Very muffled and distant, as if heard through sleep from the front of a classroom. Gentle, patient, and slightly concerned. Do not whisper. Do not add words.",
+      "audio": "video/voiceover/wake-sam-question.mp3",
+      "durationSeconds": 1.752
+    },
+    {
+      "id": "wake-sam",
+      "speaker": "ada",
+      "startSeconds": 5.4,
+      "text": "Sam.",
+      "direction": "Still slightly muffled, but closer and clearer than the previous call. Warm, patient, and quietly trying to wake one student. Do not add words.",
+      "audio": "video/voiceover/wake-sam.mp3",
+      "durationSeconds": 2.76
+    },
+    {
+      "id": "wake-there-you-are",
+      "speaker": "ada",
+      "startSeconds": 9.3,
+      "text": "Ah—there you are. You with me?",
+      "direction": "Now clear and present. A warm teacher with a small, relieved smile in the voice. Lightly amused, never teasing. Let the opening 'Ah' feel spontaneous.",
+      "audio": "video/voiceover/wake-there-you-are.mp3",
+      "durationSeconds": 2.808
+    },
+    {
+      "id": "review-where-were-we",
+      "speaker": "sam",
+      "startSeconds": 21.8,
+      "speed": 1.25,
+      "text": "Uh... sorry—where were we?",
+      "direction": "A young male college student who has just woken up in class. Shape the line with a clear rhythm change: begin 'Uh...' slowly and foggily, leave a real beat, then say 'sorry—where were we?' faster as he scrambles to catch up. Let the final question rise with alertness and mild embarrassment. Natural everyday speech, not narration.",
+      "audio": "video/voiceover/review-where-were-we.mp3",
+      "durationSeconds": 3.096
+    },
+    {
+      "id": "review-learning-rate",
+      "speaker": "ada",
+      "startSeconds": 25,
+      "text": "Learning rate. Eta sets the size of each step. Too small, and learning crawls. Too large, and... well, it overshoots.",
+      "direction": "Calm, concise classroom explanation, paced to fit comfortably within ten seconds. Emphasize the contrast between 'too small' and 'too large.' Treat the pause before 'well' as a small, knowing beat. Pronounce eta as AY-tuh.",
+      "audio": "video/voiceover/review-learning-rate.mp3",
+      "durationSeconds": 8.112
+    },
+    {
+      "id": "bench-make-visible",
+      "speaker": "ada",
+      "startSeconds": 34.2,
+      "text": "All right—let's make that visible.",
+      "direction": "Confident transition from explanation to demonstration. A little energy enters the voice, as if opening an experiment the student can touch.",
+      "audio": "video/voiceover/bench-make-visible.mp3",
+      "durationSeconds": 2.256
+    },
+    {
+      "id": "bench-first-run",
+      "speaker": "ada",
+      "startSeconds": 38,
+      "text": "Same eta, different landscape. Okay... run it.",
+      "direction": "Focused and inviting. Briefly pause after 'Okay' while clicking the control. Pronounce eta as AY-tuh. Keep the delivery compact.",
+      "audio": "video/voiceover/bench-first-run.mp3",
+      "durationSeconds": 4.968
+    },
+    {
+      "id": "bench-zigzag",
+      "speaker": "ada",
+      "startSeconds": 44.1,
+      "text": "See that? Same eta—but in this canyon, it starts to zigzag.",
+      "direction": "Pointing out a live result with quiet excitement. Make 'See that?' immediate, then explain clearly. Pronounce eta as AY-tuh.",
+      "audio": "video/voiceover/bench-zigzag.mp3",
+      "durationSeconds": 5.904
+    },
+    {
+      "id": "bench-lower",
+      "speaker": "ada",
+      "startSeconds": 50.01,
+      "text": "Mm. Let's bring it down a little... and run it again.",
+      "direction": "Thoughtful teacher adjusting a slider while reasoning aloud. The opening 'Mm' is a brief analytical acknowledgment, not humming. Calm and precise.",
+      "audio": "video/voiceover/bench-lower.mp3",
+      "durationSeconds": 5.16
+    },
+    {
+      "id": "bench-settles",
+      "speaker": "ada",
+      "startSeconds": 56,
+      "speed": 1.15,
+      "text": "There. The path settles—but now it learns more slowly.",
+      "direction": "A small note of satisfaction on 'There,' followed by a clear statement of the tradeoff. Keep it concise.",
+      "audio": "video/voiceover/bench-settles.mp3",
+      "durationSeconds": 3.576
+    },
+    {
+      "id": "bench-your-turn",
+      "speaker": "ada",
+      "startSeconds": 60.6,
+      "text": "Your turn. Go on—push eta higher. Let's see how far you can take it.",
+      "direction": "Encouraging and playful in a restrained teacherly way. Handing over real control, with trust rather than a warning. Pronounce eta as AY-tuh.",
+      "audio": "video/voiceover/bench-your-turn.mp3",
+      "durationSeconds": 6.264
+    },
+    {
+      "id": "bench-sam-tries",
+      "speaker": "sam",
+      "startSeconds": 67.5,
+      "text": "Okay... yeah—let me try.",
+      "direction": "A young male college student taking control of the experiment. Use a two-stage rhythm: 'Okay...' is slower, tentative, and slightly drawn out while he reaches for the control; after the pause, 'yeah—let me try' becomes quicker, brighter, and more decisive. It should sound like confidence arriving mid-sentence.",
+      "audio": "video/voiceover/bench-sam-tries.mp3",
+      "durationSeconds": 3.048
+    },
+    {
+      "id": "bench-sam-breaks",
+      "speaker": "sam",
+      "startSeconds": 72.2,
+      "speed": 1.15,
+      "text": "Whoa! ...Okay, broke it.",
+      "direction": "A young male college student reacting live as the experiment suddenly flies apart. Make 'Whoa!' a sharp, fast burst with a noticeable pitch jump. Stop for only a brief beat. Then drop the energy and say 'Okay, broke it' more quietly and quickly, with an embarrassed smile. Strong contrast inside the line; spontaneous, not performed. Keep the full line under two and a half seconds.",
+      "audio": "video/voiceover/bench-sam-breaks.mp3",
+      "durationSeconds": 3.072
+    },
+    {
+      "id": "bench-boundary-cause",
+      "speaker": "ada",
+      "startSeconds": 75.35,
+      "text": "Yep—there it is. Past point two, the updates can't settle in the steepest direction.",
+      "direction": "Immediate and attentive, catching the failure without blame. Start with a quick confirming reaction, then shift into a crisp technical diagnosis. Fit within about six and a half seconds.",
+      "audio": "video/voiceover/bench-boundary-cause.mp3",
+      "durationSeconds": 6.048
+    },
+    {
+      "id": "bench-rescue",
+      "speaker": "ada",
+      "startSeconds": 81.8,
+      "speed": 1.2,
+      "text": "Let's rescue it. Momentum on... run it.",
+      "direction": "Calm, decisive intervention while operating the student's screen. A short action beat after 'Momentum on.' Keep it compact.",
+      "audio": "video/voiceover/bench-rescue.mp3",
+      "durationSeconds": 3.816
+    },
+    {
+      "id": "bench-stability-boundary",
+      "speaker": "ada",
+      "startSeconds": 85.65,
+      "speed": 1.25,
+      "text": "There we go. Smooth to the bottom. That edge you just hit? The stability boundary.",
+      "direction": "Relieved but controlled satisfaction, followed by the key teaching insight. Land 'the stability boundary' clearly and memorably. Fit within about five seconds.",
+      "audio": "video/voiceover/bench-stability-boundary.mp3",
+      "durationSeconds": 5.304
+    },
+    {
+      "id": "ending-call-me",
+      "speaker": "ada",
+      "startSeconds": 91,
+      "text": "Hey... when you get stuck, call me.",
+      "direction": "The lesson is over and the teacher addresses the student directly. Gentle, sincere, and grounded. The opening 'Hey' is soft and personal, not casual banter.",
+      "audio": "video/voiceover/ending-call-me.mp3",
+      "durationSeconds": 3.048
+    },
+    {
+      "id": "ending-always-here",
+      "speaker": "ada",
+      "startSeconds": 96.1,
+      "text": "I'm always here.",
+      "direction": "Quietly reassuring and emotionally restrained. Speak directly to one student. Let the final word settle, without sounding sentimental or promotional.",
+      "audio": "video/voiceover/ending-always-here.mp3",
+      "durationSeconds": 1.608
+    }
+  ],
+  "finalAudio": "video/voiceover/concept-lab-voiceover-2m.mp3"
+}
