@@ -8,6 +8,18 @@ const classroomSource = readFileSync(
 const homeSource = readFileSync("app/page.tsx", "utf8");
 
 describe("Group O realtime acceptance safeguards", () => {
+  it("defaults the scoped Realtime language control to English", () => {
+    expect(classroomSource).toContain(
+      'useState<RealtimeLanguage>("en")',
+    );
+    expect(classroomSource).toContain(
+      'aria-label="Realtime voice and speech recognition language"',
+    );
+    expect(classroomSource).toContain(
+      "actorRef.current.setLanguage(language)",
+    );
+  });
+
   it("replays the already-recorded demo opening after the first real voice connection", () => {
     expect(classroomSource).toContain(
       "const demoVoiceOpeningInjectedRef = useRef(false);",

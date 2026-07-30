@@ -135,6 +135,11 @@ describe("UI checklist I — drawer and verdict rail", () => {
       /\.verdictItems \.pendingVerdict\s*\{[^}]*border:\s*1px dashed #c25a1f/,
     );
     expect(classroomCss).toMatch(/\.drawerBackdrop\s*\{[^}]*z-index:\s*100/);
+    expect(classroomCss).toMatch(
+      /\.drawerBackdrop\s*\{[^}]*height:\s*100%;[^}]*position:\s*absolute/,
+    );
+    expect(classroomSource).not.toContain("createPortal");
+    expect(classroomSource).not.toContain("document.body");
   });
 });
 

@@ -10,6 +10,19 @@ export const MAX_SDP_ATTEMPTS = 3;
 export const MICROPHONE_PERMISSION_TIMEOUT_MS = 10_000;
 export const SESSION_UPDATE_TIMEOUT_MS = 10_000;
 
+export const REALTIME_LANGUAGES = [
+  { code: "en", label: "English", instructionName: "English" },
+  { code: "zh", label: "中文", instructionName: "Mandarin Chinese" },
+  { code: "es", label: "Español", instructionName: "Spanish" },
+  { code: "fr", label: "Français", instructionName: "French" },
+  { code: "de", label: "Deutsch", instructionName: "German" },
+  { code: "ja", label: "日本語", instructionName: "Japanese" },
+  { code: "ko", label: "한국어", instructionName: "Korean" },
+  { code: "pt", label: "Português", instructionName: "Portuguese" },
+] as const;
+
+export type RealtimeLanguage = (typeof REALTIME_LANGUAGES)[number]["code"];
+
 type RealtimeEvent = {
   type?: string;
   [key: string]: unknown;
@@ -67,6 +80,7 @@ export type ActorSessionDependencies = {
 
 export type ActorSessionOptions = {
   brief: Brief;
+  language?: RealtimeLanguage;
   callbacks?: ActorSessionCallbacks;
   dependencies?: Partial<ActorSessionDependencies>;
 };
@@ -147,19 +161,35 @@ export function transcriptsEquivalent(left: string, right: string): boolean {
   );
 }
 
-export function buildRealtimeSessionUpdate(brief: Brief) {
+function realtimeLanguageName(language: RealtimeLanguage): string {
+  return (
+    REALTIME_LANGUAGES.find((item) => item.code === language)
+      ?.instructionName ?? "English"
+  );
+}
+
+export function buildRealtimeSessionUpdate(
+  brief: Brief,
+  language: RealtimeLanguage = "en",
+) {
   return {
     type: "session.update",
     session: {
       type: "realtime",
       model: REALTIME_MODEL,
-      instructions: buildActorInstructions(brief),
+      instructions: buildActorInstructions(
+        brief,
+        realtimeLanguageName(language),
+      ),
       tools: openAiActorTools,
       tool_choice: "auto",
       output_modalities: ["audio"],
       audio: {
         input: {
-          transcription: { model: "gpt-4o-mini-transcribe" },
+          transcription: {
+            model: "gpt-4o-mini-transcribe",
+            language,
+          },
           turn_detection: {
             type: "server_vad",
             create_response: true,
@@ -176,6 +206,7 @@ export class ActorSession {
   private readonly brief: Brief;
   private readonly callbacks: ActorSessionCallbacks;
   private readonly dependencies: ActorSessionDependencies;
+  private language: RealtimeLanguage;
   private peer: RTCPeerConnection | null = null;
   private channel: RTCDataChannel | null = null;
   private microphone: MediaStream | null = null;
@@ -196,6 +227,7 @@ export class ActorSession {
 
   constructor(options: ActorSessionOptions) {
     this.brief = options.brief;
+    this.language = options.language ?? "en";
     this.callbacks = options.callbacks ?? {};
     this.dependencies = { ...defaultDependencies, ...options.dependencies };
   }
@@ -206,6 +238,14 @@ export class ActorSession {
 
   isConnected() {
     return this.state === "connected" && this.channel?.readyState === "open";
+  }
+
+  setLanguage(language: RealtimeLanguage) {
+    if (this.language === language) return;
+    this.language = language;
+    if (this.isConnected()) {
+      this.send(buildRealtimeSessionUpdate(this.brief, this.language));
+    }
   }
 
   async connect(): Promise<boolean> {
@@ -412,7 +452,7 @@ export class ActorSession {
 
   private injectBriefOnce() {
     if (this.briefInjected) return;
-    this.send(buildRealtimeSessionUpdate(this.brief));
+    this.send(buildRealtimeSessionUpdate(this.brief, this.language));
     this.briefInjected = true;
   }
 
