@@ -26,7 +26,8 @@ const beatSchema = z.object({
   startSeconds: z.number(),
   text: z.string(),
   direction: z.string(),
-  /** Per-beat TTS rate; only present where a line had to be pulled in. */
+  /** Per-beat rate: the classroom runs at 1.12, the outro at its own tuned
+   *  speeds. See docs/film-v2.md §3 before changing one. */
   speed: z.number().optional(),
   /** Path under public/, absent for the two picture-only beats. */
   audio: z.string().optional(),

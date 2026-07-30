@@ -74,8 +74,8 @@ export const CONVO_TAN = "#c99a6e";
 export const BENCH_BLUE = "#2f5d8a";
 export const BENCH_PANEL = "#faf8f4";
 
-/** Ada is the orb, so her cursor and her ripples carry the orb's violet. */
-export const ADA_COLOR = "#6257e6";
+/** Ms. Smith is the orb, so her cursor and her ripples carry the orb's violet. */
+export const MS_SMITH_COLOR = "#6257e6";
 /** You are the bench, so your cursor carries the bench's orange. */
 export const YOU_COLOR = ORANGE;
 

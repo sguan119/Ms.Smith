@@ -3,10 +3,11 @@
 > **One-sentence positioning: gradient descent has never had a lab session — now it does.
 > An AI tutor that doesn't tell you you're wrong, but builds an experiment on the spot to show you that you are.**
 
-Working-name candidates (pick one before submission):
-- **Prove Me Wrong** — the mechanism is the name; judges understand the product the moment they see it (recommended)
+Product name (settled): **Ms. Smith** — the product is a teacher, so it carries a teacher's name.
+
+Earlier working-name candidates (superseded):
+- **Prove Me Wrong** — the mechanism is the name; retained as the subtitle line
 - **First Lab** — "the first laboratory for these subjects"
-- Internal codename: Concept Lab
 
 ---
 

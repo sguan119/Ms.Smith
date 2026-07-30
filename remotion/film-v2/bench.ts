@@ -15,7 +15,7 @@ import { EASE_IN_OUT, EASE_OUT, ramp } from "./timing";
 // simulation and b18's claim ("everything you just watched is the real
 // product") holds for the maths too.
 //
-// Why these particular numbers. Ada's dialogue makes one hard physical claim:
+// Why these particular numbers. Ms. Smith's dialogue makes one hard physical claim:
 // "Past point-two, the steepest direction just can't hold on." The stability
 // edge is eta = 2 / lambda_max, so lambda_max must be 10 for that to be true —
 // the same curvature the lesson pack's `knife-edge` and `barely-unstable`
@@ -50,7 +50,7 @@ const ROUND_BOWL: BenchParams = {
   showEigenbasis: true,
 };
 
-/** Ada's one-call terrain change. Same eta, new geometry. */
+/** Ms. Smith's one-call terrain change. Same eta, new geometry. */
 const CANYON: Pick<BenchParams, "lambda" | "rotation" | "start"> = {
   lambda: [10, 0.5],
   rotation: 28,

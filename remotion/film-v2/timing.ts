@@ -1,13 +1,18 @@
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 
+import { NARRATION } from "./narration";
+
 // Every cue in this film is written in seconds, because that is the unit the
 // voiceover manifest is in: film-v2-narration.json carries a measured
-// `startSeconds` and `durationSeconds` per beat, and the mixed 2:00 track is
+// `startSeconds` and `durationSeconds` per beat, and the mixed master track is
 // laid out against exactly those numbers. Frames are an implementation detail
 // that only Remotion needs to know about.
 
 export const FPS = 30;
-export const FILM_SECONDS = 120;
+/** How long the film runs. From the manifest, so re-timing the script re-lengths
+ *  the composition, the final fade and the music together instead of leaving
+ *  three copies of the number to fall out of step. */
+export const FILM_SECONDS = NARRATION.durationSeconds;
 
 export const EASE_OUT = Easing.bezier(0.16, 1, 0.3, 1);
 export const EASE_IN_OUT = Easing.bezier(0.4, 0, 0.2, 1);

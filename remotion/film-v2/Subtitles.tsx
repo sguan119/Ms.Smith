@@ -4,7 +4,7 @@ import { CONVO_TAN } from "./theme";
 import { EASE_OUT, ramp } from "./timing";
 
 // Dialogue lives in frame space, and for Acts 2–5 it lands inside the product's
-// own conversation strip — directly under the "ada · speaking" label the chrome
+// own conversation strip — directly under the "ms. smith · speaking" label the chrome
 // draws — so the film's subtitles read as the app's captions rather than as
 // something bolted on top. In Act 1 there is no app yet and in Act 6 the camera
 // has left the room, so the line moves down to the bottom of the frame.
@@ -61,7 +61,7 @@ export const Subtitles: React.FC<{ t: number }> = ({ t }) => {
             textTransform: "uppercase",
           }}
         >
-          {active.speaker === "student" ? "you" : "ada"}
+          {active.speaker === "student" ? "you" : "ms. smith"}
         </span>
       )}
       <span

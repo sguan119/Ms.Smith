@@ -1,4 +1,4 @@
-# Devpost copy — Concept Lab / Prove Me Wrong
+# Devpost copy — Ms. Smith / Prove Me Wrong
 
 ## Tagline
 
@@ -6,7 +6,7 @@ Gradient descent has never had a lab session — now it does.
 
 ## Short description
 
-Concept Lab is an AI-directed browser lab that turns a student's prediction into a targeted optimization experiment, lets evidence prove the prediction wrong, and adapts the next teaching move to the student's actual strategy.
+Ms. Smith is an AI teacher who turns a student's prediction into a targeted optimization experiment, lets evidence prove the prediction wrong, and adapts the next teaching move to the student's actual strategy.
 
 ## Inspiration
 

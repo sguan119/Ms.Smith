@@ -7,7 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const manifestPath = join(root, "remotion", "film-v2-narration.json");
 const outDir = join(root, "public", "video", "film-v2-voiceover");
-const finalPath = join(outDir, "concept-lab-film-v2-voiceover-2m.mp3");
+const finalPath = join(outDir, "ms-smith-film-v2-voiceover-2m.mp3");
 const mediaToolsDir = join(root, ".tools", "remotion-media");
 const ffmpegPath = join(mediaToolsDir, "ffmpeg.exe");
 const ffprobePath = join(mediaToolsDir, "ffprobe.exe");
@@ -166,6 +166,6 @@ await run(ffmpegPath, [
 ]);
 
 manifest.finalAudio =
-  "video/film-v2-voiceover/concept-lab-film-v2-voiceover-2m.mp3";
+  "video/film-v2-voiceover/ms-smith-film-v2-voiceover-2m.mp3";
 await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 console.log(`Mixed ${manifest.durationSeconds}s voiceover: ${finalPath}`);

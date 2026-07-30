@@ -76,6 +76,7 @@ export const stageManagerSnapshotSchema = z
     recipeSequence: z.number().int().positive(),
     channel: z.enum(["text", "voice", "fallback"]),
     demoShortcutActive: z.boolean().default(false),
+    demoOpeningStarted: z.boolean().default(false),
     demoOpeningDelivered: z.boolean().default(false),
     realtimeNetworkCalls: z.number().int().nonnegative().default(0),
   })

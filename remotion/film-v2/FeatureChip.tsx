@@ -4,7 +4,7 @@ import { EASE_OUT, ramp, window0to1 } from "./timing";
 
 // The "how" of the film, and the only place it is stated: four silent caption
 // bars over Act 4. There is no voiceover under the demo by design, so these
-// carry what the product is doing while Ada and Sam only ever talk about the
+// carry what the product is doing while Ms. Smith and Sam only ever talk about the
 // maths.
 
 const CHIPS = [

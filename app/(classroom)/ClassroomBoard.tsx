@@ -86,9 +86,9 @@ type ClassroomMode = "normal" | "demo" | "test";
 
 function testDirector(request: Parameters<DirectorClient>[0]) {
   const testWindow = window as typeof window & {
-    __conceptLabTestDirectorFailure?: boolean;
+    __msSmithTestDirectorFailure?: boolean;
   };
-  if (testWindow.__conceptLabTestDirectorFailure) {
+  if (testWindow.__msSmithTestDirectorFailure) {
     throw new Error("deterministic Director 503");
   }
   const latest = request.context.conversationTail.at(-1)?.text ?? "";
@@ -299,6 +299,12 @@ function ClassroomSession({
           setLiveCaption(caption);
           if (caption.final && caption.speaker === "actor") {
             manager.recordActorTranscript(caption.text);
+            if (
+              mode === "demo" &&
+              caption.text.trim() === DEMO_OPENING_LINE
+            ) {
+              manager.completeDemoOpening();
+            }
           }
         },
         onStudentTranscript: (text) => manager.submitVoiceTranscript(text),
@@ -348,9 +354,7 @@ function ClassroomSession({
   }, [voiceState]);
 
   useEffect(() => {
-    if (mode === "demo") {
-      manager.startDemoOpening();
-    } else if (mode === "normal" && testTransport) {
+    if (mode === "normal" && testTransport) {
       manager.startNormalOpening();
     }
   }, [manager, mode, testTransport]);
@@ -358,14 +362,14 @@ function ClassroomSession({
   useEffect(() => {
     (
       window as typeof window & {
-        __conceptLab?: {
+        __msSmith?: {
           board: typeof store;
           manager: StageManager;
           snapshot: () => ReturnType<StageManager["getSnapshot"]>;
           fakeActor: FakeActorSession | null;
         };
       }
-    ).__conceptLab = {
+    ).__msSmith = {
       board: store,
       manager,
       snapshot: () => manager.getSnapshot(),
@@ -472,12 +476,12 @@ function ClassroomSession({
         mode === "demo" &&
         !demoVoiceOpeningInjectedRef.current
       ) {
-        // The connected event is the authoritative demo cue. Preload the
-        // board on mount, but never wait for the learner to say something
-        // before speaking the hackathon opening.
+        // Voice connection starts the demo. The bench is revealed only after
+        // the Actor finishes the opening line.
         manager.startDemoOpening();
-        demoVoiceOpeningInjectedRef.current =
-          actorRef.current?.injectConclusion(DEMO_OPENING_LINE) ?? false;
+        const injected =
+          actorRef.current?.injectConclusion(DEMO_OPENING_LINE);
+        demoVoiceOpeningInjectedRef.current = injected !== false;
       }
       setChannelContinuity("pending");
       return;
@@ -1217,15 +1221,15 @@ function AcceptanceHarness({
             run(async () => {
               (
                 window as typeof window & {
-                  __conceptLabTestDirectorFailure?: boolean;
+                  __msSmithTestDirectorFailure?: boolean;
                 }
-              ).__conceptLabTestDirectorFailure = true;
+              ).__msSmithTestDirectorFailure = true;
               await manager.submitText("Trigger deterministic failure");
               (
                 window as typeof window & {
-                  __conceptLabTestDirectorFailure?: boolean;
+                  __msSmithTestDirectorFailure?: boolean;
                 }
-              ).__conceptLabTestDirectorFailure = false;
+              ).__msSmithTestDirectorFailure = false;
             })
           }
           type="button"

@@ -40,7 +40,7 @@ export const placeCards = (cards: Card[]): PlacedCard[] => {
   return placed;
 };
 
-// What Ada puts up while she talks. Content is the real ml-optimization lesson
+// What Ms. Smith puts up while she talks. Content is the real ml-optimization lesson
 // (content/lessons/ml-optimization.lesson-pack.json), trimmed to card length.
 export const INTRO_CARDS: Card[] = [
   {

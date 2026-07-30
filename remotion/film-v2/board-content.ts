@@ -8,7 +8,7 @@ import {
   ELEMENT_GAP,
 } from "./theme";
 
-// What Ada puts on the board during the recap. The cards are the same
+// What Ms. Smith puts on the board during the recap. The cards are the same
 // ml-optimization lesson-pack content the intro film uses, minus the predict
 // card — the bench needs the top of the right column, and in the product the
 // bench arrives as a portal slot exactly like this.

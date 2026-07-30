@@ -12,7 +12,7 @@ import type { IntroProps } from "./types";
 // board fades up behind it, the orb takes the corner, and the lesson fills the
 // board while it talks. Everything reads the absolute frame, so nothing resets
 // at a beat boundary.
-export const ConceptLabIntro: React.FC<IntroProps> = ({ timeline }) => {
+export const MsSmithIntro: React.FC<IntroProps> = ({ timeline }) => {
   const marks = stageMarks(timeline);
 
   return (

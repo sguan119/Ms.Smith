@@ -817,10 +817,10 @@ export class ActorSession {
       typeof window !== "undefined"
     ) {
       const traceWindow = window as typeof window & {
-        __conceptLabRealtimeTrace?: RealtimeTraceEntry[];
+        __msSmithRealtimeTrace?: RealtimeTraceEntry[];
       };
-      const next = [...(traceWindow.__conceptLabRealtimeTrace ?? []), traced];
-      traceWindow.__conceptLabRealtimeTrace = next.slice(-250);
+      const next = [...(traceWindow.__msSmithRealtimeTrace ?? []), traced];
+      traceWindow.__msSmithRealtimeTrace = next.slice(-250);
     }
   }
 

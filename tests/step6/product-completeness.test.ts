@@ -279,12 +279,20 @@ describe("Step 6 product states and fixed-path evidence", () => {
 });
 
 describe("Step 6 demo and zero-network fake Actor", () => {
-  it("H1 runs the exact demo opening and first two actions through SM", () => {
+  it("H1 reveals the demo bench only after the Actor delivers the opening", () => {
     const { board, manager } = setup({ mode: "demo" });
     expect(manager.startDemoOpening()).toBe(true);
     expect(manager.getSnapshot().conversation[0].text).toBe(
       "Hi there! Since this is a hackathon demo and time is limited, let's start straight from the bench and see how the learning rate changes the training trajectory. You can interrupt me at any time; and if you'd rather learn from the beginning, I'll start from the top of the course right away.",
     );
+    expect(
+      board
+        .getState()
+        .boards.flatMap((item) => item.elements)
+        .find((item) => item.elementId === "quadratic-optimizer"),
+    ).toBeUndefined();
+    expect(manager.executionTrace).toEqual([]);
+    expect(manager.completeDemoOpening()).toBe(true);
     expect(manager.executionTrace.slice(0, 2)).toEqual([
       "tool:board_add",
       "tool:bench_preset",
@@ -296,6 +304,7 @@ describe("Step 6 demo and zero-network fake Actor", () => {
         .find((item) => item.elementId === "quadratic-optimizer"),
     ).toMatchObject({ presetId: "round-bowl" });
     expect(manager.startDemoOpening()).toBe(false);
+    expect(manager.completeDemoOpening()).toBe(false);
   });
 
   it("H2 exits the shortcut exactly and does not repeat the hackathon line", async () => {

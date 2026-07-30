@@ -1,4 +1,5 @@
 import { beatEnd, beatStart } from "./narration";
+import { FILM_SECONDS } from "./timing";
 
 /**
  * The staging schedule, in seconds, cued off the script rather than off hard
@@ -30,21 +31,40 @@ const outroVision = beatStart("outro-vision");
 
 export const CUES = {
   // --- Act 1, waking up ----------------------------------------------------
-  /** Two blinks: slow close, quick open. The second one lets more light in. */
-  blink1: [beatEnd("wake-call") + 0.1, beatEnd("wake-call") + 1.2] as const,
-  blink2: [wakeTease - 0.85, wakeTease + 0.05] as const,
-  /** The last lid lifts and the world pulls into focus under "Morning." */
+  /**
+   * The lids part: two ellipses of blurred, chalky room. This starts on the tail
+   * of her second "Sam." rather than after it — the beat carries 0.4s of silence
+   * at its end, and waiting out all of it turned the opening into a queue of
+   * things taking their turn.
+   */
+  eyesCrack: [beatEnd("wake-call") - 0.45, beatEnd("wake-call") + 0.15] as const,
+  /** Two fast blinks. The lid drops and snaps back; between them, nothing moves. */
+  blink1: [beatEnd("wake-call") + 0.28, beatEnd("wake-call") + 0.6] as const,
+  blink2: [beatEnd("wake-call") + 0.72, beatEnd("wake-call") + 1.04] as const,
+  /** The ellipses widen past the edge of the frame: the eyes are properly open. */
+  eyesOpen: [wakeTease - 0.85, wakeTease + 0.25] as const,
+  /** And the world pulls into focus under "Morning." */
   focus: [wakeTease + 0.05, wakeTease + 1.5] as const,
-  /** Chalk draws itself in while the eyes are still swimming. */
-  chalkDraw: [wakeCall + 3.0, wakeTease + 3.2] as const,
+  /**
+   * Chalk draws itself in while the eyes are still swimming. It has to be
+   * finished, and then *seen* finished, before it can come apart — so it ends
+   * three quarters of a second ahead of the morph rather than against her line.
+   * Move `morph` and the drawing hurries to keep up; close this gap and the
+   * sketch completes on the same frame it starts dissolving, which reads as a
+   * glitch rather than as a drawing.
+   */
+  chalkDraw: [wakeCall + 2.4, morph - 0.75] as const,
 
   // --- Act 1, the morph ----------------------------------------------------
+  // Half a second after she stops teasing him, and then quick: this used to take
+  // 3.4s and sat behind a four-second hold, and the two together read as the
+  // film waiting for something rather than doing it.
   /** Her line work loses its grip and becomes dust. */
-  dissolve: [morph, morph + 1.5] as const,
+  dissolve: [morph, morph + 0.95] as const,
   /** The dust gathers. */
-  converge: [morph + 1.2, morph + 2.8] as const,
+  converge: [morph + 0.75, morph + 1.8] as const,
   /** The orb takes hold — then everything stops for a beat. */
-  orbForm: [morph + 2.5, morph + 3.4] as const,
+  orbForm: [morph + 1.6, morph + 2.25] as const,
 
   // --- Act 2, the room shows itself ---------------------------------------
   orbFlight: [reveal + 0.15, reveal + 1.75] as const,
@@ -52,7 +72,7 @@ export const CUES = {
   boardSwap: [reveal + 1.3, reveal + 2.9] as const,
   /** Header, rails and conversation strip fade up around the board. */
   chromeIn: [reveal + 1.7, reveal + 3.4] as const,
-  adaCursorIn: reveal + 3.3,
+  msSmithCursorIn: reveal + 3.3,
   youCursorIn: reveal + 3.95,
   memojiIn: reveal + 4.7,
 
@@ -63,19 +83,19 @@ export const CUES = {
 
   // --- Act 4, the bench ---------------------------------------------------
   chip1: [benchExpand + 0.6, benchExpand + 5.5] as const,
-  adaToBench: [benchExpand + 1.1, benchExpand + 2.5] as const,
+  msSmithToBench: [benchExpand + 1.1, benchExpand + 2.5] as const,
   expandClick: benchExpand + 2.65,
   expand: [benchExpand + 2.85, benchExpand + 4.35] as const,
 
   /** "…new terrain": one bench_set_state, no dragging. */
   terrainBadge: canyonSetup + 0.8,
   terrainMorph: [canyonSetup + 0.9, canyonSetup + 1.6] as const,
-  adaToRun1: [canyonSetup + 1.6, canyonSetup + 2.2] as const,
+  msSmithToRun1: [canyonSetup + 1.6, canyonSetup + 2.2] as const,
   runClick1: canyonSetup + 2.3,
   run1: canyonSetup + 2.5,
 
   chip2: [etaDrag + 0.45, etaDrag + 5.1] as const,
-  adaToEta: [etaDrag + 0.5, etaDrag + 1.35] as const,
+  msSmithToEta: [etaDrag + 0.5, etaDrag + 1.35] as const,
   /** She talks while she drags; the ellipsis in the line is this window. */
   etaDragMove: [etaDrag + 1.4, etaDrag + 2.55] as const,
   runClick2: etaDrag + 2.8,
@@ -83,7 +103,7 @@ export const CUES = {
 
   chip3: [handoff + 0.65, handoff + 5.25] as const,
   /** Her cursor goes back to the orb; yours takes the slider. */
-  adaRetreat: [handoff + 0.9, handoff + 2.15] as const,
+  msSmithRetreat: [handoff + 0.9, handoff + 2.15] as const,
   youToEta: [handoff + 2.3, handoff + 3.5] as const,
 
   /** "point one eight…" then "point two two—", two separate grabs. */
@@ -126,7 +146,7 @@ export const CUES = {
   bigPull: [outroVision + 0.25, outroVision + 5.85] as const,
   fieldIn: [outroVision + 1.25, outroVision + 5.15] as const,
   logoIn: [outroVision + 5.25, outroVision + 6.85] as const,
-  fadeOut: [119.2, 120] as const,
+  fadeOut: [FILM_SECONDS - 0.8, FILM_SECONDS] as const,
 } as const;
 
 /** Frames a single optimiser step is held for. Deliberately a touch slower than

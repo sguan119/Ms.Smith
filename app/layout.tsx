@@ -5,8 +5,8 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Concept Lab",
-  description: "A lab session for gradient descent.",
+  title: "Ms. Smith",
+  description: "A teacher who stops for you.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

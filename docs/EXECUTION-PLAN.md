@@ -1,4 +1,4 @@
-# EXECUTION PLAN — Concept Lab / Prove Me Wrong
+# EXECUTION PLAN — Ms. Smith / Prove Me Wrong
 
 > **Document definition:** This file specifies the development steps from the current state to the Devpost submission, the gate for each step, and the degradation contingencies.
 > "What is to be built and how it is accepted" is governed solely by [`SPEC-main.md`](./SPEC-main.md) and its sub-specifications;

@@ -20,9 +20,9 @@ import { EyelidWipe, focusBlurAt } from "./EyelidWipe";
 import { FeatureChip } from "./FeatureChip";
 import { VOICED_BEATS } from "./narration";
 import { OrbFlight } from "./OrbFlight";
-import { MUSIC, SFX, type SoundCue, WAKE_CALL } from "./sound";
+import { MUSIC, SFX, SNORE, type SoundCue, WAKE_CALL } from "./sound";
 import { Subtitles } from "./Subtitles";
-import { Podium, TeacherFigure } from "./TeacherFigure";
+import { TeacherFigure } from "./TeacherFigure";
 import { PAPER, PLATE } from "./theme";
 import { ToolBadge } from "./ToolBadge";
 import { EASE_OUT, impulse, ramp, useSeconds } from "./timing";
@@ -148,7 +148,7 @@ const audioVolume = (
         return volume * rise * fall;
       };
 
-export const ConceptLabFilmV2: React.FC<FilmProps> = ({
+export const MsSmithFilmV2: React.FC<FilmProps> = ({
   figure,
   subtitles,
   sound,
@@ -200,18 +200,14 @@ export const ConceptLabFilmV2: React.FC<FilmProps> = ({
             <PlateBase t={t} />
             <Chrome t={t} />
             <Board t={t} figure={figure} />
+            {/* She is a person in the room, so she is simply there from the
+                first frame — no draw-on. The eyes are shut until 2.4s anyway. */}
             {dreaming ? (
-              <>
-                <Podium
-                  draw={ramp(t, [CUES.chalkDraw[0], CUES.chalkDraw[0] + 1.6])}
-                  fade={ramp(t, CUES.dissolve)}
-                />
-                <TeacherFigure
-                  draw={ramp(t, CUES.chalkDraw, [0, 1], { easing: EASE_OUT })}
-                  dissolve={ramp(t, CUES.dissolve)}
-                  converge={ramp(t, CUES.converge)}
-                />
-              </>
+              <TeacherFigure
+                t={t}
+                dissolve={ramp(t, CUES.dissolve)}
+                converge={ramp(t, CUES.converge)}
+              />
             ) : null}
             <OrbFlight t={t} fps={fps} />
             <CursorLayer t={t} />
@@ -235,7 +231,12 @@ export const ConceptLabFilmV2: React.FC<FilmProps> = ({
 
       {/* --- audio ------------------------------------------------------- */}
 
-      {/* Ada's first call, heard through sleep, crossfaded as the eyes open. */}
+      {/* Sam, still asleep. Runs from the first frame, under the black. */}
+      <Sequence name="snore" from={0}>
+        <Audio src={staticFile(SNORE.file)} volume={SNORE.volume} />
+      </Sequence>
+
+      {/* Ms. Smith's first call, heard through sleep, crossfaded as the eyes open. */}
       <Sequence
         name="wake-call (muffled)"
         from={0}

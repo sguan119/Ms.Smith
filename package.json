@@ -1,5 +1,5 @@
 {
-  "name": "concept-lab",
+  "name": "ms-smith",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,11 +10,12 @@
     "narration": "node scripts/generate-narration.mjs",
     "voiceover:film-v2": "node scripts/generate-film-v2-voiceover.mjs",
     "voiceover:film-v2:muffle": "node scripts/film-v2-muffle.mjs",
+    "sfx:film-v2:snore": "node scripts/make-film-v2-snore.mjs",
     "voiceover": "node scripts/generate-video-voiceover.mjs",
     "video": "remotion studio",
-    "video:render": "remotion render ConceptLabIntro out/concept-lab-intro.mp4",
-    "film:render": "remotion render ConceptLabFilmV2 out/concept-lab-film-v2.mp4",
-    "film:still": "remotion still ConceptLabFilmV2 out/film-v2-still.png"
+    "video:render": "remotion render MsSmithIntro out/ms-smith-intro.mp4",
+    "film:render": "remotion render MsSmithFilmV2 out/ms-smith-film-v2.mp4",
+    "film:still": "remotion still MsSmithFilmV2 out/film-v2-still.png"
   },
   "dependencies": {
     "@remotion/fonts": "4.0.500",

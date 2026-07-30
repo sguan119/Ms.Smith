@@ -21,7 +21,7 @@ describe("Step 8 delivery readiness", () => {
       .slice(readme.indexOf("## Quickstart"), readme.indexOf("## Problem"))
       .match(/^\d+\.\s/gm);
     expect(quickstart).toHaveLength(3);
-    expect(readme).toContain("![Concept Lab demo:");
+    expect(readme).toContain("![Ms. Smith demo:");
     expect(existsSync("public/demo.gif")).toBe(true);
     expect(statSync("public/demo.gif").size).toBeGreaterThan(50_000);
   });

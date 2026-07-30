@@ -1,4 +1,4 @@
-# SPEC — Concept Lab / Prove Me Wrong
+# SPEC — Ms. Smith / Prove Me Wrong
 
 > Status: Product and technical specification. This document defines "what is to be built" and "how it is accepted"; it does not prescribe development order, dates, or effort.
 > For the product definition see [`IDEA-v2.md`](./IDEA-v2.md); for review and submission standards see
