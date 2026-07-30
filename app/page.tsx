@@ -15,7 +15,7 @@ export default async function Home({
       <main className={classroomStyles.classroom}>
         <header>
           <div>
-            <span>Concept Lab · Demo</span>
+            <span>Ms. Smith · Demo</span>
             <h1>Optimization Canyon</h1>
           </div>
           <p>

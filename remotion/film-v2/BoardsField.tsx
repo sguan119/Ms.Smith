@@ -147,7 +147,7 @@ export const Logo: React.FC<{ t: number }> = ({ t }) => {
             translate: `0px ${(1 - presence) * 14}px`,
           }}
         >
-          Concept Lab
+          Ms. Smith
         </div>
         <div
           style={{

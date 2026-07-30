@@ -14,6 +14,10 @@ archived/
 
 # Dependencies and build output
 node_modules/
+node_modules.failed-*/
+node_modules.npm-empty-*/
+.npm-cache/
+.pnpm-store/
 .tools/
 dist/
 .next/
@@ -28,3 +32,6 @@ public/__tmp-design/
 # OS / editor cruft
 .DS_Store
 Thumbs.db
+*.stackdump
+
+.vercel/

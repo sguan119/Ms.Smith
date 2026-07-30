@@ -2,13 +2,13 @@
   "durationSeconds": 120,
   "model": "gpt-4o-mini-tts",
   "voices": {
-    "ada": "alloy",
+    "msSmith": "alloy",
     "sam": "ash"
   },
   "lines": [
     {
       "id": "wake-sam-question",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 3,
       "text": "Sam?",
       "direction": "Very muffled and distant, as if heard through sleep from the front of a classroom. Gentle, patient, and slightly concerned. Do not whisper. Do not add words.",
@@ -17,7 +17,7 @@
     },
     {
       "id": "wake-sam",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 5.4,
       "text": "Sam.",
       "direction": "Still slightly muffled, but closer and clearer than the previous call. Warm, patient, and quietly trying to wake one student. Do not add words.",
@@ -26,7 +26,7 @@
     },
     {
       "id": "wake-there-you-are",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 9.3,
       "text": "Ah—there you are. You with me?",
       "direction": "Now clear and present. A warm teacher with a small, relieved smile in the voice. Lightly amused, never teasing. Let the opening 'Ah' feel spontaneous.",
@@ -45,7 +45,7 @@
     },
     {
       "id": "review-learning-rate",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 25,
       "text": "Learning rate. Eta sets the size of each step. Too small, and learning crawls. Too large, and... well, it overshoots.",
       "direction": "Calm, concise classroom explanation, paced to fit comfortably within ten seconds. Emphasize the contrast between 'too small' and 'too large.' Treat the pause before 'well' as a small, knowing beat. Pronounce eta as AY-tuh.",
@@ -54,7 +54,7 @@
     },
     {
       "id": "bench-make-visible",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 34.2,
       "text": "All right—let's make that visible.",
       "direction": "Confident transition from explanation to demonstration. A little energy enters the voice, as if opening an experiment the student can touch.",
@@ -63,7 +63,7 @@
     },
     {
       "id": "bench-first-run",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 38,
       "text": "Same eta, different landscape. Okay... run it.",
       "direction": "Focused and inviting. Briefly pause after 'Okay' while clicking the control. Pronounce eta as AY-tuh. Keep the delivery compact.",
@@ -72,7 +72,7 @@
     },
     {
       "id": "bench-zigzag",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 44.1,
       "text": "See that? Same eta—but in this canyon, it starts to zigzag.",
       "direction": "Pointing out a live result with quiet excitement. Make 'See that?' immediate, then explain clearly. Pronounce eta as AY-tuh.",
@@ -81,7 +81,7 @@
     },
     {
       "id": "bench-lower",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 50.01,
       "text": "Mm. Let's bring it down a little... and run it again.",
       "direction": "Thoughtful teacher adjusting a slider while reasoning aloud. The opening 'Mm' is a brief analytical acknowledgment, not humming. Calm and precise.",
@@ -90,7 +90,7 @@
     },
     {
       "id": "bench-settles",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 56,
       "speed": 1.15,
       "text": "There. The path settles—but now it learns more slowly.",
@@ -100,7 +100,7 @@
     },
     {
       "id": "bench-your-turn",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 60.6,
       "text": "Your turn. Go on—push eta higher. Let's see how far you can take it.",
       "direction": "Encouraging and playful in a restrained teacherly way. Handing over real control, with trust rather than a warning. Pronounce eta as AY-tuh.",
@@ -128,7 +128,7 @@
     },
     {
       "id": "bench-boundary-cause",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 75.35,
       "text": "Yep—there it is. Past point two, the updates can't settle in the steepest direction.",
       "direction": "Immediate and attentive, catching the failure without blame. Start with a quick confirming reaction, then shift into a crisp technical diagnosis. Fit within about six and a half seconds.",
@@ -137,7 +137,7 @@
     },
     {
       "id": "bench-rescue",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 81.8,
       "speed": 1.2,
       "text": "Let's rescue it. Momentum on... run it.",
@@ -147,7 +147,7 @@
     },
     {
       "id": "bench-stability-boundary",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 85.65,
       "speed": 1.25,
       "text": "There we go. Smooth to the bottom. That edge you just hit? The stability boundary.",
@@ -157,7 +157,7 @@
     },
     {
       "id": "ending-call-me",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 91,
       "text": "Hey... when you get stuck, call me.",
       "direction": "The lesson is over and the teacher addresses the student directly. Gentle, sincere, and grounded. The opening 'Hey' is soft and personal, not casual banter.",
@@ -166,7 +166,7 @@
     },
     {
       "id": "ending-always-here",
-      "speaker": "ada",
+      "speaker": "msSmith",
       "startSeconds": 96.1,
       "text": "I'm always here.",
       "direction": "Quietly reassuring and emotionally restrained. Speak directly to one student. Let the final word settle, without sounding sentimental or promotional.",
@@ -174,5 +174,5 @@
       "durationSeconds": 1.608
     }
   ],
-  "finalAudio": "video/voiceover/concept-lab-voiceover-2m.mp3"
+  "finalAudio": "video/voiceover/ms-smith-voiceover-2m.mp3"
 }

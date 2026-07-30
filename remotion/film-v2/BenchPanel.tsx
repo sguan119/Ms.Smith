@@ -264,7 +264,7 @@ export const BenchPanel: React.FC<{
   /** 0–1, the board_highlight ring on the ball. */
   highlight?: number;
   pressed?: BenchPressed;
-  /** 0–1: the preset menu dropping open under Ada's cursor. */
+  /** 0–1: the preset menu dropping open under Ms. Smith's cursor. */
   presetOpen?: number;
 }> = ({
   snapshot,

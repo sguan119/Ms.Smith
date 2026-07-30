@@ -92,6 +92,10 @@ export class StageManager {
             directorFallback: options.restored.directorFallback ?? null,
             demoShortcutActive:
               options.restored.demoShortcutActive ?? this.mode === "demo",
+            demoOpeningStarted:
+              options.restored.demoOpeningStarted ??
+              options.restored.demoOpeningDelivered ??
+              false,
             demoOpeningDelivered:
               options.restored.demoOpeningDelivered ?? false,
             realtimeNetworkCalls: options.restored.realtimeNetworkCalls ?? 0,
@@ -113,6 +117,7 @@ export class StageManager {
         recipeSequence: 1,
         channel: "text",
         demoShortcutActive: this.mode === "demo",
+        demoOpeningStarted: false,
         demoOpeningDelivered: false,
         realtimeNetworkCalls: 0,
       } satisfies StageManagerSnapshot));
@@ -153,13 +158,13 @@ export class StageManager {
   }
 
   startDemoOpening(): boolean {
-    if (this.mode !== "demo" || this.state.demoOpeningDelivered) return false;
+    if (this.mode !== "demo" || this.state.demoOpeningStarted) return false;
     const opening = DEMO_OPENING_LINE;
     const timestamp = this.now();
     this.state = {
       ...this.state,
       demoShortcutActive: true,
-      demoOpeningDelivered: true,
+      demoOpeningStarted: true,
       conversation: [
         ...this.state.conversation,
         { role: "actor", text: opening, timestamp },
@@ -172,6 +177,23 @@ export class StageManager {
       status: "recorded",
       detail: "Pre-cached first Director round entered Stage Manager validation.",
     });
+    this.changed();
+    return true;
+  }
+
+  completeDemoOpening(): boolean {
+    if (
+      this.mode !== "demo" ||
+      !this.state.demoOpeningStarted ||
+      this.state.demoOpeningDelivered ||
+      !this.state.demoShortcutActive
+    ) {
+      return false;
+    }
+    this.state = {
+      ...this.state,
+      demoOpeningDelivered: true,
+    };
     const boardResult = this.executeTool(
       "board_add",
       { elementId: "quadratic-optimizer" },
@@ -492,6 +514,7 @@ export class StageManager {
       this.state = {
         ...this.state,
         demoShortcutActive: false,
+        demoOpeningDelivered: true,
         currentBeatId: this.pack.plan[0].id,
         conversation: [
           ...this.state.conversation,

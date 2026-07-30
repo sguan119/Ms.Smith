@@ -19,7 +19,7 @@ export function buildDirectorPrompt(pack: LessonPack): string {
     cues: item.cues,
     counter: item.counter,
   }));
-  return `You are the Director of a live Concept Lab lesson.
+  return `You are the Director half of Ms. Smith, an AI teacher running a live lesson.
 
 Hard rules:
 - Follow the supplied current beat and human-written plan. You may recover off script, then return to the current beat goal.

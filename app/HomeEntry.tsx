@@ -21,9 +21,9 @@ export function HomeEntry({ testTransport = false }: { testTransport?: boolean }
   };
 
   return (
-    <main className={styles.home} aria-label="Concept Lab">
+    <main className={styles.home} aria-label="Ms. Smith">
       <section className={styles.hero}>
-        <span>Concept Lab</span>
+        <span>Ms. Smith</span>
         <h1>Gradient descent finally has a lab session.</h1>
         <p>
           Predict first, run the experiment, then rebuild the idea from

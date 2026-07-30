@@ -7,7 +7,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const scriptPath = join(root, "remotion", "voiceover-script.json");
 const outDir = join(root, "public", "video", "voiceover");
-const finalPath = join(outDir, "concept-lab-voiceover-2m.mp3");
+const finalPath = join(outDir, "ms-smith-voiceover-2m.mp3");
 const ffmpegPath = join(
   root,
   ".tools",
@@ -173,6 +173,6 @@ await run(ffmpegPath, [
   finalPath,
 ]);
 
-script.finalAudio = "video/voiceover/concept-lab-voiceover-2m.mp3";
+script.finalAudio = "video/voiceover/ms-smith-voiceover-2m.mp3";
 await writeFile(scriptPath, `${JSON.stringify(script, null, 2)}\n`, "utf8");
 console.log(`Mixed ${script.durationSeconds}s voiceover: ${finalPath}`);

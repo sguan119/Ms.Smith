@@ -4,7 +4,7 @@ import { BENCH_ANCHORS, etaThumbAt } from "./BenchPanel";
 import { BOARD_ITEMS, itemLeft } from "./board-content";
 import { CUES } from "./cues";
 import {
-  ADA_COLOR,
+  MS_SMITH_COLOR,
   boardToPlate,
   COLUMN_WIDTH,
   MONO,
@@ -79,11 +79,11 @@ const cardPoint = (index: number) => {
   );
 };
 
-const ADA_PARK: Point = { x: ORB_HOME.x - 84, y: ORB_HOME.y - 72 };
+const MS_SMITH_PARK: Point = { x: ORB_HOME.x - 84, y: ORB_HOME.y - 72 };
 /** Your cursor idles low on your side of the board, out of her way. */
 const YOU_PARK: Point = { x: 388, y: 704 };
 
-const adaMoves: Move[] = [
+const msSmithMoves: Move[] = [
   // the recap: she points at each card as it lands
   ...BOARD_ITEMS.map((_, index) => {
     const lands = CUES.cardsFrom + index * CUES.cardStagger;
@@ -96,8 +96,8 @@ const adaMoves: Move[] = [
   }),
   // the bench: click to expand
   {
-    start: CUES.adaToBench[0],
-    end: CUES.adaToBench[1],
+    start: CUES.msSmithToBench[0],
+    end: CUES.msSmithToBench[1],
     to: (t: number) =>
       benchToPlate(
         Math.min(t, CUES.expandClick),
@@ -106,9 +106,9 @@ const adaMoves: Move[] = [
       ),
   },
   // run the canyon
-  { start: CUES.adaToRun1[0], end: CUES.adaToRun1[1], to: runButtonOnPlate },
+  { start: CUES.msSmithToRun1[0], end: CUES.msSmithToRun1[1], to: runButtonOnPlate },
   // push eta up, talking while dragging
-  { start: CUES.adaToEta[0], end: CUES.adaToEta[1], to: etaThumbOnPlate },
+  { start: CUES.msSmithToEta[0], end: CUES.msSmithToEta[1], to: etaThumbOnPlate },
   {
     start: CUES.etaDragMove[0],
     end: CUES.etaDragMove[1],
@@ -117,7 +117,7 @@ const adaMoves: Move[] = [
   },
   { start: CUES.runClick2 - 0.55, end: CUES.runClick2 - 0.05, to: runButtonOnPlate },
   // hand the board over
-  { start: CUES.adaRetreat[0], end: CUES.adaRetreat[1], to: ADA_PARK },
+  { start: CUES.msSmithRetreat[0], end: CUES.msSmithRetreat[1], to: MS_SMITH_PARK },
   // the rescue
   {
     start: CUES.presetOpen - 0.7,
@@ -132,7 +132,7 @@ const adaMoves: Move[] = [
       benchToPlate(t, BENCH_ANCHORS.presetOption.x, BENCH_ANCHORS.presetOption.y),
   },
   { start: CUES.runClick4 - 0.6, end: CUES.runClick4 - 0.05, to: runButtonOnPlate },
-  { start: CUES.runClick4 + 0.4, end: CUES.runClick4 + 1.5, to: ADA_PARK },
+  { start: CUES.runClick4 + 0.4, end: CUES.runClick4 + 1.5, to: MS_SMITH_PARK },
 ];
 
 const youMoves: Move[] = [
@@ -154,7 +154,7 @@ const youMoves: Move[] = [
   { start: CUES.breakFlash + 1.3, end: CUES.breakFlash + 2.7, to: YOU_PARK },
 ];
 
-const ADA_CLICKS = [
+const MS_SMITH_CLICKS = [
   CUES.expandClick,
   CUES.runClick1,
   CUES.runClick2,
@@ -249,18 +249,18 @@ const Ripple: React.FC<{ at: Point; color: string; strength: number }> = ({
 
 export const CursorLayer: React.FC<{ t: number }> = ({ t }) => {
   const fade = 1 - ramp(t, CUES.cursorsOut, [0, 1], { easing: EASE_OUT });
-  const adaIn = ramp(t, [CUES.adaCursorIn, CUES.adaCursorIn + 0.4]);
+  const msSmithIn = ramp(t, [CUES.msSmithCursorIn, CUES.msSmithCursorIn + 0.4]);
   const youIn = ramp(t, [CUES.youCursorIn, CUES.youCursorIn + 0.4]);
-  if (adaIn <= 0) return null;
+  if (msSmithIn <= 0) return null;
 
-  const adaBase = cursorAt(ADA_PARK, adaMoves, t);
+  const msSmithBase = cursorAt(MS_SMITH_PARK, msSmithMoves, t);
   const youBase = cursorAt(YOU_PARK, youMoves, t);
-  const adaJitter = drift(t, 1.7);
+  const msSmithJitter = drift(t, 1.7);
   const youJitter = drift(t, 4.2);
-  const ada = { x: adaBase.x + adaJitter.x, y: adaBase.y + adaJitter.y };
+  const msSmith = { x: msSmithBase.x + msSmithJitter.x, y: msSmithBase.y + msSmithJitter.y };
   const you = { x: youBase.x + youJitter.x, y: youBase.y + youJitter.y };
 
-  const adaPress = ADA_CLICKS.reduce(
+  const msSmithPress = MS_SMITH_CLICKS.reduce(
     (peak, at) => Math.max(peak, impulse(t, at - 0.02, 0.2)),
     0,
   );
@@ -280,11 +280,11 @@ export const CursorLayer: React.FC<{ t: number }> = ({ t }) => {
         width: PLATE.width,
       }}
     >
-      {ADA_CLICKS.filter((at) => t >= at && t < at + 0.62).map((at) => (
+      {MS_SMITH_CLICKS.filter((at) => t >= at && t < at + 0.62).map((at) => (
         <Ripple
           key={at}
-          at={ada}
-          color={ADA_COLOR}
+          at={msSmith}
+          color={MS_SMITH_COLOR}
           strength={1 - ramp(t, [at, at + 0.62])}
         />
       ))}
@@ -298,11 +298,11 @@ export const CursorLayer: React.FC<{ t: number }> = ({ t }) => {
       ))}
 
       <Pointer
-        at={ada}
-        color={ADA_COLOR}
-        name="Ada"
-        opacity={adaIn * fade}
-        press={adaPress}
+        at={msSmith}
+        color={MS_SMITH_COLOR}
+        name="Ms. Smith"
+        opacity={msSmithIn * fade}
+        press={msSmithPress}
       />
       {youIn > 0 ? (
         <Pointer

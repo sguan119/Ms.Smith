@@ -3,7 +3,7 @@
     {
       "id": "greeting",
       "scene": "greeting",
-      "text": "Hi. I'm Ada, and I'll be your teacher.",
+      "text": "Hi. I'm Ms. Smith, and I'll be your teacher.",
       "audio": null,
       "fallbackSeconds": 3,
       "holdAfterSeconds": 0.4

@@ -1,8 +1,8 @@
 import { CUES } from "./cues";
-import { ADA_COLOR, MONO, ORB_HOME } from "./theme";
+import { MS_SMITH_COLOR, MONO, ORB_HOME } from "./theme";
 import { EASE_POP, ramp, window0to1 } from "./timing";
 
-// Every time Ada changes the room, the actual tool call surfaces next to the
+// Every time Ms. Smith changes the room, the actual tool call surfaces next to the
 // orb for a beat. These are the real names from lib/director/tools.ts — the
 // same calls the live director makes — which is what makes b18's "through
 // semantic tools" checkable rather than a claim.
@@ -46,7 +46,7 @@ export const ToolBadge: React.FC<{ t: number }> = ({ t }) => {
       <span
         style={{
           background: "rgba(24, 20, 48, 0.9)",
-          border: `1px solid ${ADA_COLOR}`,
+          border: `1px solid ${MS_SMITH_COLOR}`,
           borderRadius: 6,
           color: "#ded9ff",
           display: "inline-block",

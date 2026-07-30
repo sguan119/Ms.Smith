@@ -671,6 +671,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`\n  concept-lab spike  ->  http://localhost:${PORT}`);
+  console.log(`\n  ms-smith spike  ->  http://localhost:${PORT}`);
   console.log(`  model: ${OPENAI_MODEL}   key: ${OPENAI_API_KEY ? "loaded" : "MISSING (add spike/.env.local)"}\n`);
 });

@@ -25,7 +25,7 @@ describe("Group O realtime acceptance safeguards", () => {
     );
   });
 
-  it("replays the already-recorded demo opening after the first real voice connection", () => {
+  it("reveals the demo bench after the first Actor opening finishes", () => {
     expect(classroomSource).toContain(
       "const demoVoiceOpeningInjectedRef = useRef(false);",
     );
@@ -34,6 +34,12 @@ describe("Group O realtime acceptance safeguards", () => {
     );
     expect(classroomSource).toContain(
       "manager.startDemoOpening();",
+    );
+    expect(classroomSource).toContain(
+      "manager.completeDemoOpening();",
+    );
+    expect(classroomSource).toContain(
+      'caption.text.trim() === DEMO_OPENING_LINE',
     );
   });
 

@@ -231,7 +231,7 @@ const TranscriptRail: React.FC<{ t: number }> = ({ t }) => {
                   }}
                 >
                   {beat.speaker === "teacher"
-                    ? "ada"
+                    ? "ms. smith"
                     : beat.speaker === "student"
                       ? "you"
                       : "narration"}
@@ -313,8 +313,8 @@ const ConversationStrip: React.FC<{ t: number }> = ({ t }) => {
         {floor === "student"
           ? "you · speaking"
           : floor === "teacher"
-            ? "ada · speaking"
-            : "ada · listening"}
+            ? "ms. smith · speaking"
+            : "ms. smith · listening"}
       </span>
 
       {/* composer */}
@@ -337,7 +337,7 @@ const ConversationStrip: React.FC<{ t: number }> = ({ t }) => {
           width: 520,
         }}
       >
-        ask Ada anything…
+        ask Ms. Smith anything…
       </div>
     </div>
   );

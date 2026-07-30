@@ -4,7 +4,7 @@ import { Orb } from "../Orb";
 import { useOrbLevel } from "../useOrbLevel";
 import { speakingAt, type Speaker } from "./narration";
 
-// The orb answers Ada's actual waveform — useOrbLevel is the product's own
+// The orb answers Ms. Smith's actual waveform — useOrbLevel is the product's own
 // envelope follower — while the memoji's mouth runs a deterministic envelope,
 // because at 90px across nobody can tell and it saves decoding a second clip.
 
@@ -39,7 +39,7 @@ export const SpeakingOrb: React.FC<{
 }> = ({ t, fps, radius, opacity = 1 }) => {
   const frame = Math.round(t * fps);
   const active = speakingAt(t);
-  // Only Ada moves the orb. The narrator is older Sam talking about the
+  // Only Ms. Smith moves the orb. The narrator is older Sam talking about the
   // product from outside it, so the orb idles under Act 6 rather than
   // lip-syncing a voice that is not its own.
   const hers = active?.speaker === "teacher";

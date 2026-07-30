@@ -14,7 +14,7 @@ import {
 import { CUES, STEP_SECONDS } from "../../remotion/film-v2/cues";
 
 // The demo film's dialogue is recorded audio: it cannot be edited to match the
-// bench. So the bench has to keep matching it. Each test here is one thing Ada
+// bench. So the bench has to keep matching it. Each test here is one thing Ms. Smith
 // or Sam says out loud, checked against what the bench actually does — if a
 // curvature or an eta is ever retuned for looks, this is what fails.
 
@@ -59,7 +59,7 @@ describe('"It\'s stable… just painfully slow"', () => {
 
   it("zigzags: the steep direction reverses across the valley", () => {
     // The zigzag lives along the steep eigendirection, not along screen x, so
-    // count reversals of the first eigen coordinate — that is the thing Ada is
+    // count reversals of the first eigen coordinate — that is the thing Ms. Smith is
     // pointing at, and the thing the projection then draws.
     const steep = snapshot.trajectory
       .slice(0, 6)
@@ -149,7 +149,7 @@ describe('"Momentum to the rescue"', () => {
 
 describe("the run schedule", () => {
   it("resets the plot whenever a control moves, as the product does", () => {
-    // Ada's drag wipes her own canyon run before the re-run draws.
+    // Ms. Smith's drag wipes her own canyon run before the re-run draws.
     const midDrag = benchSnapshotAt(CUES.etaDragMove[0] + 0.2);
     expect(midDrag.step).toBe(0);
     expect(midDrag.trajectory).toHaveLength(1);

@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The film opens inside Sam's head, so Ada's first call has to sound like it is
+// The film opens inside Sam's head, so Ms. Smith's first call has to sound like it is
 // heard through sleep: low-passed and a little quieter. The film crossfades from
 // this version to the clean one as his eyes open (see sound.ts), which needs
 // both files to exist.

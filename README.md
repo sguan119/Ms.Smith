@@ -1,10 +1,10 @@
-# Concept Lab — Prove Me Wrong
+# Ms. Smith — Prove Me Wrong
 
-> Instead of telling a student they are wrong, Concept Lab has AI assign a targeted experiment so the student can watch their own prediction fail and rebuild the idea from evidence.
+> Instead of telling a student they are wrong, Ms. Smith assigns a targeted experiment so the student can watch their own prediction fail and rebuild the idea from evidence.
 
-![Concept Lab demo: prediction, experiment, strategy recognition, and directed counterexample](public/demo.gif)
+![Ms. Smith demo: prediction, experiment, strategy recognition, and directed counterexample](public/demo.gif)
 
-Concept Lab is a browser lab for first- and second-year STEM students who can recite gradient descent but cannot yet see why the same learning rate converges on one surface and fails on another.
+Ms. Smith is an AI teacher for first- and second-year STEM students who can recite gradient descent but cannot yet see why the same learning rate converges on one surface and fails on another. The lesson runs in the browser, on a live whiteboard and a real optimization bench.
 
 ## Quickstart
 
@@ -20,11 +20,11 @@ Abstract optimization is usually taught as formulas followed by static plots. St
 
 The student predicts first, manipulates a real optimization bench, sees the prediction and result together, and then tries again. An append-only whiteboard preserves the causal trail: claim, experiment, result, counterexample, and updated understanding.
 
-Three roles keep the experience coherent:
+Three roles keep the experience coherent. The student meets one teacher; internally Ms. Smith is a Director and an Actor, held to deterministic state by a Stage Manager:
 
 - The Stage Manager owns deterministic state, validates every tool call, and judges challenges with local predicates.
-- The Director reads summarized student behavior, diagnoses only from a reviewed misconception menu, and selects the timing and parameters of the next counterexample.
-- The Actor presents the Director's conclusions while the student keeps their eyes on the board; keyboard captions remain available throughout.
+- The Director — Ms. Smith's judgement — reads summarized student behavior, diagnoses only from a reviewed misconception menu, and selects the timing and parameters of the next counterexample.
+- The Actor — Ms. Smith's voice — presents the Director's conclusions while the student keeps their eyes on the board; keyboard captions remain available throughout.
 
 ## Why AI/ML is core
 
