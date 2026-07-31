@@ -1060,15 +1060,19 @@
     padding: 0;
   }
 
+  /* One line while voice streams short utterances, but a keyboard class has
+     no speech: the caption carries the Director's full conclusion, so let it
+     wrap and scroll rather than ellipsis away the teaching. */
   .caption p {
     color: #f2f5f8;
-    font-size: 24px;
+    font-size: 19px;
     line-height: 1.35;
-    margin-top: 3px;
-    max-height: 1.35em;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    margin-top: 1px;
+    max-height: 2.7em;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    text-wrap: pretty;
   }
 
   .composer {
@@ -1255,7 +1259,7 @@
   .classroom[data-classroom-layout="recipe"] .caption p {
     color: #1b1917;
     font-size: 18px;
-    max-height: 1.4em;
+    max-height: 2.8em;
   }
 
   .classroom[data-classroom-layout="recipe"] .studentTranscript > button:first-child {

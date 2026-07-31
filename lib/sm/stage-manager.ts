@@ -752,6 +752,13 @@ export class StageManager {
         };
       }
       this.changed();
+      if (response.conclusions.length === 0 && response.toolCalls.length > 0) {
+        // A round that emits tool calls carries no text, so returning here
+        // would rearrange the board and change the bench without the learner
+        // being told anything. Spend one more round letting the Director say
+        // what it just did; the five-round cap still bounds the turn.
+        continue;
+      }
       return;
     }
     this.logError("Director tool loop exceeded five stateless rounds");
