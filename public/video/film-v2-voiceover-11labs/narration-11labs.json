@@ -1,0 +1,202 @@
+{
+  "model": "eleven_v3",
+  "voices": {
+    "teacher": {
+      "id": "cgSgspJ2msm6clMCkdW9",
+      "name": "Jessica"
+    },
+    "student": {
+      "id": "bIHbv24MWmeRgasZH58o",
+      "name": "Will"
+    },
+    "narrator": {
+      "id": "nPczCjzI2devNBz1zQrb",
+      "name": "Brian"
+    }
+  },
+  "speed": 1.12,
+  "beats": [
+    {
+      "id": "wake-call",
+      "scene": "wake",
+      "speaker": "teacher",
+      "startSeconds": 0,
+      "text": "[softly] …Sam? <break time=\"1.0s\" /> [warm, amused] Sam.",
+      "audio": "video/film-v2-voiceover-11labs/wake-call.mp3",
+      "durationSeconds": 2.534,
+      "openaiDurationSeconds": 2.534
+    },
+    {
+      "id": "wake-tease",
+      "scene": "wake",
+      "speaker": "teacher",
+      "startSeconds": 3.034,
+      "text": "[dry, playful] Morning. [teasing] …Good dream?",
+      "audio": "video/film-v2-voiceover-11labs/wake-tease.mp3",
+      "durationSeconds": 1.985,
+      "openaiDurationSeconds": 1.985
+    },
+    {
+      "id": "recap-q",
+      "scene": "recap",
+      "speaker": "student",
+      "startSeconds": 10.969,
+      "text": "[groggy, embarrassed] Wait... [more awake now] where were we?",
+      "audio": "video/film-v2-voiceover-11labs/recap-q.mp3",
+      "durationSeconds": 2.064,
+      "openaiDurationSeconds": 2.064
+    },
+    {
+      "id": "recap-a",
+      "scene": "recap",
+      "speaker": "teacher",
+      "startSeconds": 13.533,
+      "text": "[bright, warm] Learning rate — how big a step the model dares to take. [reassuring] …Here, I'll catch you up.",
+      "audio": "video/film-v2-voiceover-11labs/recap-a.mp3",
+      "durationSeconds": 5.538,
+      "openaiDurationSeconds": 5.538
+    },
+    {
+      "id": "bench-expand",
+      "scene": "bench",
+      "speaker": "teacher",
+      "startSeconds": 19.571,
+      "text": "[leaning in, conspiratorial] Words stop helping right about here. …Let me show you.",
+      "audio": "video/film-v2-voiceover-11labs/bench-expand.mp3",
+      "durationSeconds": 4.624,
+      "openaiDurationSeconds": 4.624
+    },
+    {
+      "id": "canyon-setup",
+      "scene": "bench",
+      "speaker": "teacher",
+      "startSeconds": 26.623,
+      "text": "[clear, demonstrating] Same step size. New terrain. [curious] Watch the ball.",
+      "audio": "video/film-v2-voiceover-11labs/canyon-setup.mp3",
+      "durationSeconds": 4.676,
+      "openaiDurationSeconds": 4.676
+    },
+    {
+      "id": "canyon-read",
+      "scene": "bench",
+      "speaker": "teacher",
+      "startSeconds": 32.481,
+      "text": "[amused] See the zigzag? Stable... [wry] but painfully slow.",
+      "audio": "video/film-v2-voiceover-11labs/canyon-read.mp3",
+      "durationSeconds": 4.101,
+      "openaiDurationSeconds": 4.101
+    },
+    {
+      "id": "eta-drag",
+      "scene": "bench",
+      "speaker": "teacher",
+      "startSeconds": 37.538,
+      "text": "[focused] Push the step size up a touch… [satisfied] and the path tightens.",
+      "audio": "video/film-v2-voiceover-11labs/eta-drag.mp3",
+      "durationSeconds": 4.049,
+      "openaiDurationSeconds": 4.049
+    },
+    {
+      "id": "handoff",
+      "scene": "bench",
+      "speaker": "teacher",
+      "startSeconds": 42.269,
+      "text": "[mischievous] Your turn. Push eta higher. [grinning] Go on — break something.",
+      "audio": "video/film-v2-voiceover-11labs/handoff.mp3",
+      "durationSeconds": 6.687,
+      "openaiDurationSeconds": 6.687
+    },
+    {
+      "id": "break-try",
+      "scene": "bench",
+      "speaker": "student",
+      "startSeconds": 50.02,
+      "text": "[quietly, absorbed] Okay... point one eight... point two two—",
+      "audio": "video/film-v2-voiceover-11labs/break-try.mp3",
+      "durationSeconds": 5.486,
+      "openaiDurationSeconds": 5.486
+    },
+    {
+      "id": "break-oops",
+      "scene": "bench",
+      "speaker": "student",
+      "startSeconds": 56.844,
+      "text": "[startled] Oh— [quietly, deflating] no.",
+      "audio": "video/film-v2-voiceover-11labs/break-oops.mp3",
+      "durationSeconds": 2.273,
+      "openaiDurationSeconds": 2.273
+    },
+    {
+      "id": "rescue-read",
+      "scene": "bench",
+      "speaker": "teacher",
+      "startSeconds": 60.129,
+      "text": "[delighted] There — you found the edge. [teacherly] Past point two, the steep direction can't hold.",
+      "audio": "video/film-v2-voiceover-11labs/rescue-read.mp3",
+      "durationSeconds": 5.564,
+      "openaiDurationSeconds": 5.564
+    },
+    {
+      "id": "rescue-fix",
+      "scene": "bench",
+      "speaker": "teacher",
+      "startSeconds": 67.779,
+      "text": "[calm] Momentum to the rescue... [warm] That edge you hit? The stability boundary. [quiet pride] You found it yourself.",
+      "audio": "video/film-v2-voiceover-11labs/rescue-fix.mp3",
+      "durationSeconds": 6.713,
+      "openaiDurationSeconds": 6.713
+    },
+    {
+      "id": "exit",
+      "scene": "exit",
+      "speaker": "teacher",
+      "startSeconds": 76.354,
+      "text": "[warm, sincere] Stuck again? …Just call me. <break time=\"0.6s\" /> I'm always here.",
+      "audio": "video/film-v2-voiceover-11labs/exit.mp3",
+      "durationSeconds": 4.127,
+      "openaiDurationSeconds": 4.127
+    },
+    {
+      "id": "outro-why",
+      "scene": "outro",
+      "speaker": "narrator",
+      "startSeconds": 86.175,
+      "text": "[measured, reflective] Based on the N C E S report, STEM Attrition — forty-eight percent of STEM undergraduates walk away, most in their first years. [quietly] …Not because they aren't smart. [with conviction] Because when they got stuck — nothing stopped for them.",
+      "audio": "video/film-v2-voiceover-11labs/outro-why.mp3",
+      "durationSeconds": 14.89,
+      "openaiDurationSeconds": 14.89
+    },
+    {
+      "id": "outro-tutor",
+      "scene": "outro",
+      "speaker": "narrator",
+      "startSeconds": 101.371,
+      "text": "[even, unhurried] The classic fix is one-on-one tutoring — [conceding] and it works: two full standard deviations. [turning] But it can't scale… [slowly] and even the best tutor can't make an abstraction move the moment you need to see it.",
+      "audio": "video/film-v2-voiceover-11labs/outro-tutor.mp3",
+      "durationSeconds": 11.964,
+      "openaiDurationSeconds": 11.964
+    },
+    {
+      "id": "outro-how",
+      "scene": "outro",
+      "speaker": "narrator",
+      "startSeconds": 113.655,
+      "text": "[matter-of-fact, confident] Everything you just watched is the real product: an AI teacher driving a live board and lab bench through semantic tools — [emphatic] reading every move you make.",
+      "audio": "video/film-v2-voiceover-11labs/outro-how.mp3",
+      "durationSeconds": 9.456,
+      "openaiDurationSeconds": 9.456
+    },
+    {
+      "id": "outro-vision",
+      "scene": "outro",
+      "speaker": "narrator",
+      "startSeconds": 123.331,
+      "text": "[quiet, sincere] Ms. Smith. A teacher who stops for you. …And for the classrooms that never had one — [warmly, a promise] we're bringing a teacher there.",
+      "audio": "video/film-v2-voiceover-11labs/outro-vision.mp3",
+      "durationSeconds": 7.393,
+      "openaiDurationSeconds": 7.393
+    }
+  ],
+  "durationSeconds": 133.474,
+  "finalAudio": "video/film-v2-voiceover-11labs/ms-smith-film-v2-voiceover-2m.mp3"
+}

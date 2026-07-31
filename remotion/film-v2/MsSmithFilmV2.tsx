@@ -23,7 +23,7 @@ import { OrbFlight } from "./OrbFlight";
 import { MUSIC, SFX, SNORE, type SoundCue, WAKE_CALL } from "./sound";
 import { Subtitles } from "./Subtitles";
 import { TeacherFigure } from "./TeacherFigure";
-import { PAPER, PLATE } from "./theme";
+import { PAPER, PLATE, WALL, WALL_DEEP, WALL_LIT } from "./theme";
 import { ToolBadge } from "./ToolBadge";
 import { EASE_OUT, impulse, ramp, useSeconds } from "./timing";
 
@@ -54,47 +54,86 @@ export const FILM_DEFAULTS: FilmProps = {
 };
 
 /**
- * The dark room the classroom turns out to be standing in. It only has to do
- * real work for ten seconds — from the pull-back until the boards field lights
- * up — so it is a wall, a floor line, and the spill of light off the plate.
+ * Plaster grain, as a seamlessly tiling noise bitmap rather than a filter over
+ * the whole frame. `feTurbulence` across 1920x1080 is re-rasterised per frame
+ * and costs more than the rest of the film put together; a 220px tile is
+ * rasterised once and repeated, and at this opacity nobody can find the seam.
+ * `stitchTiles` is what makes the edges line up.
+ */
+const PLASTER =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E\")";
+
+/**
+ * The room the classroom stands in: a painted plaster wall, a floor line, and
+ * the light falling across it. The film's only black is the opening, and that is
+ * Sam's eyelids rather than the room — so the wall is lit from the first frame
+ * and simply sits behind the curtain until he opens his eyes.
+ *
+ * It is on screen properly twice: in Act 1, where it is the wall around the
+ * chalkboard, and from the pull-back on, where it is the room the plate turns
+ * out to be a lit rectangle in. Then it goes: the last shot is not in a room at
+ * all, and the thousand boards only read as thousands if they have dark to come
+ * up out of, so the wall dissolves as the field lights.
  */
 const Room: React.FC<{ t: number }> = ({ t }) => {
   const out = ramp(t, CUES.pullBack, [0, 1]);
+  const gone = ramp(t, [CUES.fieldIn[0], CUES.fieldIn[0] + 1.6], [0, 1]);
   return (
     <AbsoluteFill style={{ backgroundColor: "#05070a" }}>
-      <div
-        style={{
-          background:
-            "radial-gradient(64% 52% at 50% 46%, rgba(126, 142, 136, 0.22) 0%, rgba(8, 11, 13, 0) 74%)",
-          inset: 0,
-          position: "absolute",
-        }}
-      />
-      {/* where the wall meets the floor, just visible in the spill */}
-      <div
-        style={{
-          background:
-            "linear-gradient(to bottom, rgba(9, 12, 14, 0) 0%, rgba(30, 25, 18, 0.5) 22%, rgba(14, 12, 9, 0.9) 100%)",
-          bottom: 0,
-          height: 264,
-          left: 0,
-          opacity: out,
-          position: "absolute",
-          width: "100%",
-        }}
-      />
-      <div
-        style={{
-          background:
-            "linear-gradient(to right, rgba(150, 140, 120, 0) 0%, rgba(150, 140, 120, 0.14) 34%, rgba(150, 140, 120, 0.14) 66%, rgba(150, 140, 120, 0) 100%)",
-          bottom: 264,
-          height: 1,
-          left: 0,
-          opacity: out,
-          position: "absolute",
-          width: "100%",
-        }}
-      />
+      <AbsoluteFill style={{ backgroundColor: WALL, opacity: 1 - gone }}>
+        {/* the light off the plate, pooled on the wall behind it */}
+        <div
+          style={{
+            background: `radial-gradient(64% 52% at 50% 46%, ${WALL_LIT} 0%, rgba(232, 220, 198, 0) 74%)`,
+            inset: 0,
+            opacity: 0.7,
+            position: "absolute",
+          }}
+        />
+        {/* plaster: fine grain, plus a coarse unevenness so it is a trowelled
+            surface rather than a screen of noise */}
+        <div
+          style={{
+            backgroundImage: PLASTER,
+            inset: 0,
+            mixBlendMode: "multiply",
+            opacity: 0.14,
+            position: "absolute",
+          }}
+        />
+        <div
+          style={{
+            background:
+              "radial-gradient(38% 46% at 22% 28%, rgba(255, 250, 238, 0.5), transparent 68%), radial-gradient(42% 38% at 78% 66%, rgba(122, 106, 84, 0.28), transparent 70%), radial-gradient(30% 52% at 62% 12%, rgba(122, 106, 84, 0.2), transparent 72%)",
+            inset: 0,
+            position: "absolute",
+          }}
+        />
+        {/* where the wall meets the floor, in shadow under the lit patch */}
+        <div
+          style={{
+            background: `linear-gradient(to bottom, rgba(127, 113, 96, 0) 0%, rgba(127, 113, 96, 0.5) 22%, ${WALL_DEEP} 100%)`,
+            bottom: 0,
+            height: 264,
+            left: 0,
+            opacity: out,
+            position: "absolute",
+            width: "100%",
+          }}
+        />
+        <div
+          style={{
+            background:
+              "linear-gradient(to right, rgba(255, 250, 238, 0) 0%, rgba(255, 250, 238, 0.42) 34%, rgba(255, 250, 238, 0.42) 66%, rgba(255, 250, 238, 0) 100%)",
+            bottom: 264,
+            height: 1,
+            left: 0,
+            opacity: out,
+            position: "absolute",
+            width: "100%",
+          }}
+        />
+      </AbsoluteFill>
     </AbsoluteFill>
   );
 };

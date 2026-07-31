@@ -92,8 +92,10 @@ export const MUSIC: SoundCue = {
  * breath, dying into Ms. Smith's first call — one is enough to say he is asleep, and a
  * second one only delays her. Unlike everything above this it is not gated behind
  * the `sound` prop: the opening is not the opening without it, so it plays with
- * the dialogue. Synthesised, and timed against wake-call.mp3, by
- * scripts/make-film-v2-snore.mjs.
+ * the dialogue. Cut from a recording, and timed against wake-call.mp3, by
+ * scripts/make-film-v2-snore.mjs — which is also where the note about its
+ * provenance lives. It used to be synthesised; that sounded like an idling
+ * engine, for reasons the script explains.
  */
 export const SNORE = { file: `${SFX_DIR}/snore.mp3`, volume: 0.52 } as const;
 

@@ -113,13 +113,16 @@ export const Logo: React.FC<{ t: number }> = ({ t }) => {
   if (presence <= 0) return null;
   return (
     <>
-      {/* A pool of dark under the type: the field behind it is busy. */}
+      {/* A pool of dark under the type: the field behind it is busy. It arrives
+          with the field rather than with the type, because the wordmark now
+          lands a clause earlier — while the room is still lit and there is
+          nothing to darken but the classroom itself. */}
       <div
         style={{
           background:
             "radial-gradient(52% 32% at 50% 66%, rgba(5, 7, 10, 0.88) 0%, rgba(5, 7, 10, 0.66) 46%, rgba(5, 7, 10, 0) 100%)",
           inset: 0,
-          opacity: presence,
+          opacity: presence * ramp(t, CUES.fieldIn, [0, 1], { easing: EASE_OUT }),
           position: "absolute",
           zIndex: 78,
         }}

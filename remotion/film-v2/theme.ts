@@ -74,6 +74,21 @@ export const CONVO_TAN = "#c99a6e";
 export const BENCH_BLUE = "#2f5d8a";
 export const BENCH_PANEL = "#faf8f4";
 
+/**
+ * The wall of the room the classroom stands in: painted plaster, not a void.
+ * The only black in the film is the first two and a half seconds, and that black
+ * is Sam's eyelids (see EyelidWipe) rather than the wall.
+ *
+ * Warmer and several steps darker than PAPER on purpose. The plate is a lit
+ * screen and the wall is a surface light falls on, so if they sit at the same
+ * value the app stops reading as a thing in a room and the shot goes flat.
+ */
+export const WALL = "#cdbfa8";
+/** Where the light off the plate falls on it. */
+export const WALL_LIT = "#e8dcc6";
+/** Below the wall line, out of the light. */
+export const WALL_DEEP = "#7f7160";
+
 /** Ms. Smith is the orb, so her cursor and her ripples carry the orb's violet. */
 export const MS_SMITH_COLOR = "#6257e6";
 /** You are the bench, so your cursor carries the bench's orange. */

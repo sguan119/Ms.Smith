@@ -8,15 +8,15 @@ import { EASE_OUT, ramp } from "./timing";
 // so the last thirty seconds still belong to the same room.
 
 export type OutroFigure = {
-  /** The STEM attrition figure. Pending verification, so it is a prop. */
+  /** The STEM attrition figure, per NCES 2014-001. */
   value: string;
-  /** Footnote under it. Replace with the real citation once confirmed. */
+  /** The citation under it. */
   note: string;
 };
 
 export const DEFAULT_OUTRO_FIGURE: OutroFigure = {
-  value: "≈50%",
-  note: "* figure pending verification",
+  value: "48%",
+  note: "* NCES 2014-001, “STEM Attrition” · U.S. Dept. of Education",
 };
 
 const Box: React.FC<{
@@ -106,7 +106,7 @@ export const ChalkOutro: React.FC<{
         <ChalkWriting
           id="why-sub"
           lines={["Not because they aren't smart —", "because nothing stopped for them."]}
-          progress={ramp(t, [CUES.whyFigure + 0.8, CUES.whyWrite[1]])}
+          progress={ramp(t, CUES.whySub)}
           x={58}
           y={252}
           fontSize={34}
