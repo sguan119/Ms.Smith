@@ -708,11 +708,14 @@ function ClassroomSession({
               </>
             ) : voiceState !== "connected" ? (
               <button
+                className={styles.voiceStartButton}
                 disabled={voiceState === "connecting"}
                 onClick={connectVoice}
                 type="button"
               >
-                {voiceState === "connecting" ? "Connecting…" : "Use voice"}
+                {voiceState === "connecting"
+                  ? "Connecting…"
+                  : "Use voice & start"}
               </button>
             ) : (
               <span className={styles.voiceLive}>

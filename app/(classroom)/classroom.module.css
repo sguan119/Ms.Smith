@@ -516,6 +516,16 @@
   color: white;
 }
 
+.conversationHeader .voiceStartButton {
+  background: #dff5df;
+  border-color: #9bcda3;
+  color: #255b2f;
+}
+
+.conversationHeader .voiceStartButton:hover {
+  background: #ceebd1;
+}
+
 .composer button:disabled,
 .composer input:disabled,
 .conversationHeader button:disabled {
