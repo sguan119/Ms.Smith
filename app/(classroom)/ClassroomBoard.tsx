@@ -432,9 +432,25 @@ function ClassroomSession({
       (entry) =>
         entry.kind === "fallback" && entry.name === "voice-to-text",
     )?.detail;
-  const latestCaption = [...state.conversation]
-    .reverse()
-    .find((entry) => entry.role === "director" || entry.role === "actor");
+  // A Director round returns its conclusions as several consecutive entries.
+  // Voice speaks them in order; without voice the caption is the only channel,
+  // so show the whole run instead of stranding all but the last one in state.
+  // The run still has to survive later student turns, so start from the last
+  // teacher entry anywhere in the log rather than from the end.
+  const isTeacher = (entry: (typeof state.conversation)[number]) =>
+    entry.role === "director" || entry.role === "actor";
+  const lastTeacherIndex = state.conversation.findLastIndex(isTeacher);
+  let firstOfTurn = lastTeacherIndex;
+  while (firstOfTurn > 0 && isTeacher(state.conversation[firstOfTurn - 1])) {
+    firstOfTurn -= 1;
+  }
+  const latestCaptionText =
+    lastTeacherIndex === -1
+      ? undefined
+      : state.conversation
+          .slice(firstOfTurn, lastTeacherIndex + 1)
+          .map((entry) => entry.text)
+          .join(" ");
   const latestStudent = [...state.conversation]
     .reverse()
     .find((entry) => entry.role === "student");
@@ -798,7 +814,7 @@ function ClassroomSession({
               ? liveCaption?.text ??
                 "The Director is checking the experiment; your teacher will continue shortly."
               : liveCaption?.text ??
-                latestCaption?.text ??
+                latestCaptionText ??
                 "Captions are always on."}
           </p>
         </div>

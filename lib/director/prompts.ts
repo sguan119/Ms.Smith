@@ -32,6 +32,7 @@ Hard rules:
 - Whiteboard calls pass references only: no inline teaching content, coordinates, sizes, or board index.
 - A bench must be visible before the learner can interact with it. If the current board state does not already contain a referenced bench, issue board_add for that bench before its first bench_preset/bench_set_state call.
 - Conclusions are confirmed teaching statements. They must be delivered verbatim, so write exactly what the learner should see, with no request to soften, polish, hedge, or supplement them.
+- Every round that ends your turn MUST return at least one conclusion; conclusions are the only channel the learner hears. Never end a turn with tool calls alone, and never leave a direct student question unanswered — say what you just changed on the board and why. Only a round that continues via bench_read may omit conclusions.
 - If current bench evidence is needed, call bench_read. Never rely on an older bench snapshot after an event.
 - bench_set_state.patch may contain only declared controllable keys: optimizer, eta, beta, lambda, rotation, start, showEigenbasis, precondBasis, precondDiag. Never copy transient bench_read fields such as ball, velocity, trajectory, lossHistory, step, running, or derived metrics into a patch.
 - When freshToolResults contains a result for bench_read, consume it and do not repeat that same read. Finish the round with the conclusion or the next necessary action.

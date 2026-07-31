@@ -671,6 +671,7 @@ function MeasurementEntry({
           />
         ) : (
           <ChallengeBody
+            challengeId={entry.elementId}
             prediction={entry.prediction}
             task={entry.task}
             verdict={entry.verdict}
@@ -696,13 +697,25 @@ export function TextHeightMeasurer({
           entry={entry}
           elementRef={(node) => {
             if (!node || measured.current.has(id)) return;
-            requestAnimationFrame(() => {
-              const height = Math.ceil(node.getBoundingClientRect().height);
-              if (height > 0) {
-                measured.current.add(id);
-                onMeasure(id, height);
-              }
-            });
+            // Board layout is in virtual board units, so read offsetHeight:
+            // getBoundingClientRect() would return the classroom's CSS scale
+            // applied to it, under-allocating every card below 1440x900.
+            // The frozen height is final, so wait for the real fonts first —
+            // fallback metrics wrap differently and would be baked in. Defer
+            // with a timer rather than a frame: a backgrounded tab never
+            // paints, and a card that misses its measurement falls back to a
+            // height too small for its own content.
+            const freeze = () =>
+              setTimeout(() => {
+                if (measured.current.has(id)) return;
+                const height = node.offsetHeight;
+                if (height > 0) {
+                  measured.current.add(id);
+                  onMeasure(id, height);
+                }
+              }, 0);
+            if (document.fonts?.status === "loaded") freeze();
+            else document.fonts.ready.then(freeze).catch(freeze);
           }}
           key={id}
         />
