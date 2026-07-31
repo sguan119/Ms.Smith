@@ -11,7 +11,10 @@ import {
   type DirectorResponse,
 } from "@/lib/director/types";
 import { openAiDirectorTools } from "@/lib/director/tools";
-import { completeDirectedCounterexample } from "@/lib/director/response-contracts";
+import {
+  completeDirectedCounterexample,
+  enforceVerbatimConfirmedPrediction,
+} from "@/lib/director/response-contracts";
 import { lessonPackSchema } from "@/lib/lesson/types";
 
 export const runtime = "nodejs";
@@ -168,9 +171,12 @@ ${buildDirectorLanguageInstruction(parsed.data.context.responseLanguage)}`,
   }
   try {
     return NextResponse.json(
-      completeDirectedCounterexample(
-        normalizeResponse(payload, parsed.data.context.currentBeatId),
-        parsed.data.context.board,
+      enforceVerbatimConfirmedPrediction(
+        completeDirectedCounterexample(
+          normalizeResponse(payload, parsed.data.context.currentBeatId),
+          parsed.data.context.board,
+        ),
+        parsed.data.context.conversationTail,
       ),
     );
   } catch (error) {

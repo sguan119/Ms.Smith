@@ -1,4 +1,5 @@
 import type {
+  ConversationEntry,
   DirectorResponse,
   DirectorToolCall,
 } from "./types";
@@ -7,6 +8,21 @@ function argumentsRecord(call: DirectorToolCall) {
   return typeof call.arguments === "object" && call.arguments !== null
     ? (call.arguments as Record<string, unknown>)
     : {};
+}
+
+export function enforceVerbatimConfirmedPrediction(
+  response: DirectorResponse,
+  conversationTail: ConversationEntry[],
+): DirectorResponse {
+  if (!response.confirmedPrediction) return response;
+  const latestStudent = [...conversationTail]
+    .reverse()
+    .find((entry) => entry.role === "student");
+  if (!latestStudent) return response;
+  return {
+    ...response,
+    confirmedPrediction: latestStudent.text,
+  };
 }
 
 export function completeDirectedCounterexample(

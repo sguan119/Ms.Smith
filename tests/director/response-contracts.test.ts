@@ -1,8 +1,34 @@
 import { describe, expect, it } from "vitest";
 
-import { completeDirectedCounterexample } from "@/lib/director/response-contracts";
+import {
+  completeDirectedCounterexample,
+  enforceVerbatimConfirmedPrediction,
+} from "@/lib/director/response-contracts";
 
 describe("Director response contracts", () => {
+  it("keeps a confirmed prediction byte-for-byte in the student's language", () => {
+    const response = enforceVerbatimConfirmedPrediction(
+      {
+        beatId: "beat-round-bowl",
+        toolCalls: [],
+        conclusions: ["I recorded your prediction."],
+        diagnosis: "m-small-always-safe",
+        confirmedPrediction: "越小越好",
+      },
+      [
+        {
+          role: "student",
+          text: "A smaller learning rate is always safer and better.",
+          timestamp: 1,
+        },
+      ],
+    );
+
+    expect(response.confirmedPrediction).toBe(
+      "A smaller learning rate is always safer and better.",
+    );
+  });
+
   it("completes the safe-learning-rate counterexample with its challenge", () => {
     const response = completeDirectedCounterexample(
       {
