@@ -4,6 +4,7 @@ import lessonPackJson from "@/content/lessons/ml-optimization.lesson-pack.json";
 import {
   ActorSession,
   ACTOR_ACKNOWLEDGEMENT,
+  INPUT_SPEECH_QUIET_MS,
   REALTIME_CALLS_URL,
   SESSION_UPDATE_TIMEOUT_MS,
   buildRealtimeSessionUpdate,
@@ -171,6 +172,19 @@ function connectedHarness(options?: {
     },
   });
   return { actor, peer, channel: peer.channel, media, fetchImpl };
+}
+
+function emitActorTranscript(
+  channel: FakeDataChannel,
+  itemId: string,
+  transcript: string,
+) {
+  channel.emit({
+    type: "response.output_audio_transcript.done",
+    item_id: itemId,
+    content_index: 0,
+    transcript,
+  });
 }
 
 describe("Actor Realtime GA session", () => {
@@ -400,6 +414,7 @@ describe("Actor Realtime GA session", () => {
       type: "response.created",
       response: { id: "ack-1" },
     });
+    emitActorTranscript(channel, "dedupe-ack-item", ACTOR_ACKNOWLEDGEMENT);
     channel.emit({
       type: "response.done",
       response: { id: "ack-1", status: "completed" },
@@ -445,10 +460,6 @@ describe("Actor Realtime GA session", () => {
     actor.setLanguage("ja");
     channel.sent.length = 0;
 
-    channel.emit({
-      type: "input_audio_buffer.speech_started",
-      item_id: "utterance-ja",
-    });
     actor.setLanguage("fr");
     channel.emit({
       type: "conversation.item.input_audio_transcription.completed",
@@ -483,6 +494,11 @@ describe("Actor Realtime GA session", () => {
       type: "response.created",
       response: { id: "ack-ja" },
     });
+    emitActorTranscript(
+      channel,
+      "language-ack-ja-item",
+      learnerCopy("ja").acknowledgement,
+    );
     channel.emit({
       type: "response.done",
       response: { id: "ack-ja", status: "completed" },
@@ -508,48 +524,120 @@ describe("Actor Realtime GA session", () => {
     );
   });
 
-  it("falls back to the speech-start item language when completed omits languages", async () => {
-    let resolveDisposition!: (
-      disposition: StudentTranscriptDisposition,
-    ) => void;
-    const disposition = new Promise<StudentTranscriptDisposition>(
-      (resolve) => {
-        resolveDisposition = resolve;
-      },
-    );
-    const onStudentTranscript = vi.fn(() => disposition);
-    const { actor, channel } = connectedHarness({ onStudentTranscript });
-    await actor.connect();
-    actor.setLanguage("ja");
-    channel.sent.length = 0;
+  it("waits for stable speech idle without dropping inter-gap transcripts", async () => {
+    vi.useFakeTimers();
+    try {
+      const onStudentTranscript = vi.fn(
+        (): StudentTranscriptDisposition => "accepted",
+      );
+      const { actor, channel } = connectedHarness({ onStudentTranscript });
+      await actor.connect();
+      actor.setLanguage("ja");
+      channel.sent.length = 0;
 
-    channel.emit({
-      type: "input_audio_buffer.speech_started",
-      item_id: "utterance-ja-without-languages",
-    });
-    actor.setLanguage("fr");
-    channel.emit({
-      type: "conversation.item.input_audio_transcription.completed",
-      item_id: "utterance-ja-without-languages",
-      transcript: "小さい学習率なら。",
-    });
+      channel.emit({
+        type: "input_audio_buffer.speech_started",
+        item_id: "utterance-ja",
+      });
+      actor.setLanguage("fr");
+      channel.emit({
+        type: "input_audio_buffer.speech_stopped",
+        item_id: "utterance-ja",
+      });
+      channel.emit({
+        type: "conversation.item.input_audio_transcription.completed",
+        item_id: "utterance-ja",
+        transcript: "小さい学習率なら。",
+      });
+      actor.injectConclusion("lesson conclusion");
 
-    expect(onStudentTranscript).toHaveBeenCalledWith(
-      "小さい学習率なら。",
-      "ja",
-    );
-    resolveDisposition("accepted");
-    await Promise.resolve();
-    await Promise.resolve();
-    const acknowledgementRequest = channel.sent.find(
-      (event) => event.type === "response.create",
-    );
-    expect(JSON.stringify(acknowledgementRequest)).toContain(
-      learnerCopy("ja").acknowledgement,
-    );
-    expect(JSON.stringify(acknowledgementRequest)).not.toContain(
-      learnerCopy("fr").acknowledgement,
-    );
+      expect(onStudentTranscript).toHaveBeenCalledWith(
+        "小さい学習率なら。",
+        "ja",
+      );
+      expect(
+        channel.sent.filter((event) => event.type === "response.create"),
+      ).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(INPUT_SPEECH_QUIET_MS - 200);
+      channel.emit({
+        type: "input_audio_buffer.speech_started",
+        item_id: "utterance-fr",
+      });
+      await vi.advanceTimersByTimeAsync(INPUT_SPEECH_QUIET_MS);
+      expect(
+        channel.sent.filter((event) => event.type === "response.create"),
+      ).toHaveLength(0);
+
+      channel.emit({
+        type: "input_audio_buffer.speech_stopped",
+        item_id: "utterance-fr",
+      });
+      channel.emit({
+        type: "conversation.item.input_audio_transcription.completed",
+        item_id: "utterance-fr",
+        transcript: "Pourquoi est-ce plus sûr ?",
+        languages: [{ code: "fr" }],
+      });
+      expect(onStudentTranscript).toHaveBeenLastCalledWith(
+        "Pourquoi est-ce plus sûr ?",
+        "fr",
+      );
+      expect(onStudentTranscript).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(INPUT_SPEECH_QUIET_MS - 1);
+      expect(
+        channel.sent.filter((event) => event.type === "response.create"),
+      ).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(
+        channel.sent.filter((event) => event.type === "response.create"),
+      ).toHaveLength(1);
+
+      channel.emit({
+        type: "response.created",
+        response: { id: "ack-ja" },
+      });
+      emitActorTranscript(
+        channel,
+        "quiet-ack-ja-item",
+        learnerCopy("ja").acknowledgement,
+      );
+      channel.emit({
+        type: "response.done",
+        response: { id: "ack-ja", status: "completed" },
+      });
+      await Promise.resolve();
+      channel.emit({
+        type: "response.created",
+        response: { id: "conclusion" },
+      });
+      emitActorTranscript(
+        channel,
+        "quiet-conclusion-item",
+        "lesson conclusion",
+      );
+      channel.emit({
+        type: "response.done",
+        response: { id: "conclusion", status: "completed" },
+      });
+      await Promise.resolve();
+
+      const items = channel.sent
+        .filter((event) => event.type === "conversation.item.create")
+        .map((event) => JSON.stringify(event));
+      expect(items).toHaveLength(3);
+      expect(items[0]).toContain(learnerCopy("ja").acknowledgement);
+      expect(items[1]).toContain(
+        "DIRECTOR_CONCLUSION_VERBATIM\\nlesson conclusion",
+      );
+      expect(items[2]).toContain(learnerCopy("fr").acknowledgement);
+      expect(
+        channel.sent.filter((event) => event.type === "response.cancel"),
+      ).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("serializes protected acknowledgements and conclusions without cancelling them", async () => {
@@ -579,6 +667,7 @@ describe("Actor Realtime GA session", () => {
       type: "response.created",
       response: { id: "ack-1" },
     });
+    emitActorTranscript(channel, "ack-1-item", ACTOR_ACKNOWLEDGEMENT);
     channel.emit({
       type: "response.done",
       response: { id: "ack-1", status: "completed" },
@@ -588,6 +677,11 @@ describe("Actor Realtime GA session", () => {
       type: "response.created",
       response: { id: "conclusion-1" },
     });
+    emitActorTranscript(
+      channel,
+      "conclusion-1-item",
+      "first conclusion",
+    );
     channel.emit({
       type: "response.done",
       response: { id: "conclusion-1", status: "completed" },
@@ -606,6 +700,156 @@ describe("Actor Realtime GA session", () => {
     expect(
       channel.sent.filter((event) => event.type === "response.cancel"),
     ).toHaveLength(0);
+  });
+
+  it("retries a partial verbatim response after quiet and preserves the queued turn", async () => {
+    vi.useFakeTimers();
+    try {
+      const captions: CaptionUpdate[] = [];
+      const onStudentTranscript = vi.fn(
+        (): StudentTranscriptDisposition => "accepted",
+      );
+      const { actor, channel } = connectedHarness({
+        captions,
+        onStudentTranscript,
+      });
+      await actor.connect();
+      actor.setLanguage("fr");
+      channel.sent.length = 0;
+      const conclusion =
+        "A complete protected conclusion must survive the next speech fragment.";
+
+      actor.injectConclusion(conclusion);
+      channel.emit({
+        type: "response.created",
+        response: { id: "conclusion-initial" },
+      });
+      channel.emit({
+        type: "input_audio_buffer.speech_started",
+        item_id: "queued-fr",
+      });
+      channel.emit({
+        type: "input_audio_buffer.speech_stopped",
+        item_id: "queued-fr",
+      });
+      channel.emit({
+        type: "conversation.item.input_audio_transcription.completed",
+        item_id: "queued-fr",
+        transcript: "Continuez.",
+        languages: [{ code: "fr" }],
+      });
+      emitActorTranscript(
+        channel,
+        "conclusion-partial-item",
+        "A complete protected conclusion",
+      );
+      channel.emit({
+        type: "response.done",
+        response: { id: "conclusion-initial", status: "completed" },
+      });
+
+      expect(onStudentTranscript).toHaveBeenCalledWith(
+        "Continuez.",
+        "fr",
+      );
+      expect(
+        captions.filter(
+          (caption) => caption.speaker === "actor" && caption.final,
+        ),
+      ).toHaveLength(0);
+      expect(
+        channel.sent.filter((event) => event.type === "response.create"),
+      ).toHaveLength(1);
+
+      await vi.advanceTimersByTimeAsync(INPUT_SPEECH_QUIET_MS);
+      expect(
+        channel.sent.filter((event) => event.type === "response.create"),
+      ).toHaveLength(2);
+      channel.emit({
+        type: "response.created",
+        response: { id: "conclusion-retry" },
+      });
+      emitActorTranscript(
+        channel,
+        "conclusion-full-item",
+        conclusion,
+      );
+      channel.emit({
+        type: "response.done",
+        response: { id: "conclusion-retry", status: "completed" },
+      });
+      await Promise.resolve();
+
+      const finalActorCaptions = captions.filter(
+        (caption) => caption.speaker === "actor" && caption.final,
+      );
+      expect(finalActorCaptions).toEqual([
+        { speaker: "actor", text: conclusion, final: true },
+      ]);
+      const responseCreates = channel.sent.filter(
+        (event) => event.type === "response.create",
+      );
+      expect(responseCreates).toHaveLength(3);
+      expect(JSON.stringify(responseCreates[1])).toContain(conclusion);
+      expect(JSON.stringify(responseCreates[2])).toContain(
+        learnerCopy("fr").acknowledgement,
+      );
+      expect(
+        channel.sent.filter((event) => event.type === "response.cancel"),
+      ).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("falls back honestly after bounded verbatim retries are exhausted", async () => {
+    vi.useFakeTimers();
+    try {
+      const captions: CaptionUpdate[] = [];
+      const fallback = vi.fn();
+      const { actor, channel } = connectedHarness({
+        captions,
+        onFallback: fallback,
+      });
+      await actor.connect();
+      channel.sent.length = 0;
+
+      actor.injectConclusion("The complete expected conclusion.");
+      channel.emit({
+        type: "response.created",
+        response: { id: "attempt-1" },
+      });
+      emitActorTranscript(channel, "attempt-1-item", "The complete");
+      channel.emit({
+        type: "response.done",
+        response: { id: "attempt-1", status: "completed" },
+      });
+      await vi.advanceTimersByTimeAsync(INPUT_SPEECH_QUIET_MS);
+      channel.emit({
+        type: "response.created",
+        response: { id: "attempt-2" },
+      });
+      emitActorTranscript(channel, "attempt-2-item", "The complete");
+      channel.emit({
+        type: "response.done",
+        response: { id: "attempt-2", status: "completed" },
+      });
+
+      expect(actor.getState()).toBe("fallback");
+      expect(fallback).toHaveBeenCalledWith(
+        "Realtime verbatim response was incomplete after 2 attempts",
+      );
+      expect(
+        channel.sent.filter((event) => event.type === "response.create"),
+      ).toHaveLength(2);
+      expect(
+        captions.filter(
+          (caption) => caption.speaker === "actor" && caption.final,
+        ),
+      ).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("uses GA session.update, server_vad, transcription, echo cancellation, and exactly five Actor tools", async () => {
@@ -738,6 +982,11 @@ describe("Actor Realtime GA session", () => {
       type: "response.created",
       response: { id: "keyboard-response" },
     });
+    emitActorTranscript(
+      channel,
+      "keyboard-response-item",
+      ACTOR_ACKNOWLEDGEMENT,
+    );
     channel.emit({
       type: "response.done",
       response: { id: "keyboard-response", status: "completed" },
@@ -778,7 +1027,8 @@ describe("Actor Realtime GA session", () => {
     await actor.connect();
     channel.sent.length = 0;
 
-    for (const conclusion of ["one", "two", "three", "four"]) {
+    const conclusions = ["one", "two", "three", "four"];
+    for (const conclusion of conclusions) {
       expect(actor.injectConclusion(conclusion)).toBe(true);
     }
 
@@ -790,6 +1040,11 @@ describe("Actor Realtime GA session", () => {
     for (let index = 0; index < 3; index += 1) {
       const id = `response-${index + 1}`;
       channel.emit({ type: "response.created", response: { id } });
+      emitActorTranscript(
+        channel,
+        `${id}-item`,
+        conclusions[index],
+      );
       channel.emit({
         type: "response.done",
         response: { id, status: "completed" },
@@ -1003,26 +1258,39 @@ describe("Actor Realtime GA session", () => {
   });
 
   it("clears queued responses when the data channel closes", async () => {
-    const fallback = vi.fn();
-    const { actor, channel } = connectedHarness({ onFallback: fallback });
-    await actor.connect();
-    channel.sent.length = 0;
-    actor.injectConclusion("first");
-    actor.injectConclusion("must be discarded");
+    vi.useFakeTimers();
+    try {
+      const fallback = vi.fn();
+      const { actor, channel } = connectedHarness({ onFallback: fallback });
+      await actor.connect();
+      channel.sent.length = 0;
+      channel.emit({
+        type: "input_audio_buffer.speech_started",
+        item_id: "closing-utterance",
+      });
+      actor.injectConclusion("first");
+      actor.injectConclusion("must be discarded");
+      channel.emit({
+        type: "input_audio_buffer.speech_stopped",
+        item_id: "closing-utterance",
+      });
 
-    channel.emitClose();
-    await Promise.resolve();
+      channel.emitClose();
+      await vi.advanceTimersByTimeAsync(INPUT_SPEECH_QUIET_MS);
 
-    expect(actor.getState()).toBe("fallback");
-    expect(fallback).toHaveBeenCalledWith("Realtime data channel closed");
-    expect(
-      channel.sent.filter(
-        (event) => event.type === "conversation.item.create",
-      ),
-    ).toHaveLength(1);
-    expect(
-      channel.sent.filter((event) => event.type === "response.create"),
-    ).toHaveLength(1);
+      expect(actor.getState()).toBe("fallback");
+      expect(fallback).toHaveBeenCalledWith("Realtime data channel closed");
+      expect(
+        channel.sent.filter(
+          (event) => event.type === "conversation.item.create",
+        ),
+      ).toHaveLength(0);
+      expect(
+        channel.sent.filter((event) => event.type === "response.create"),
+      ).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("forwards an over-privileged Actor command to the Stage Manager as a logged no-op", async () => {

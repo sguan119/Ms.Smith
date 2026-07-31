@@ -10,6 +10,8 @@ export const REALTIME_MODEL = "gpt-realtime";
 export const MAX_SDP_ATTEMPTS = 3;
 export const MICROPHONE_PERMISSION_TIMEOUT_MS = 10_000;
 export const SESSION_UPDATE_TIMEOUT_MS = 10_000;
+export const INPUT_SPEECH_QUIET_MS = 600;
+export const MAX_VERBATIM_RESPONSE_ATTEMPTS = 2;
 export const ACTOR_ACKNOWLEDGEMENT =
   learnerCopy("en").acknowledgement;
 
@@ -114,6 +116,9 @@ type PendingActorResponse = {
   itemEvent?: Record<string, unknown>;
   instructions?: string;
   interruptible: boolean;
+  expectedText?: string;
+  attempt: number;
+  transcriptVerified: boolean;
 };
 
 const defaultDependencies: ActorSessionDependencies = {
@@ -303,6 +308,8 @@ export class ActorSession {
   private actorTranscript = new Map<string, string>();
   private finalTranscripts = new Map<string, string>();
   private studentItemLanguages = new Map<string, RealtimeLanguage>();
+  private activeSpeechItems = new Set<string>();
+  private responseQuietTimer: ReturnType<typeof setTimeout> | null = null;
   private sessionUpdated: Promise<void> | null = null;
   private resolveSessionUpdated: (() => void) | null = null;
 
@@ -417,6 +424,7 @@ export class ActorSession {
       `Speak exactly this acknowledgement and nothing else:\n${acknowledgement}`,
       false,
       false,
+      acknowledgement,
     );
     return true;
   }
@@ -445,6 +453,7 @@ export class ActorSession {
       // Verbatim teaching conclusions must finish before a queued turn's
       // acknowledgement begins.
       options.interruptible ?? false,
+      text,
     );
     return true;
   }
@@ -567,8 +576,16 @@ export class ActorSession {
     instructions?: string,
     front = false,
     interruptible = true,
+    expectedText?: string,
   ) {
-    const pending = { itemEvent, instructions, interruptible };
+    const pending = {
+      itemEvent,
+      instructions,
+      interruptible,
+      expectedText,
+      attempt: 1,
+      transcriptVerified: false,
+    };
     if (front) {
       this.responseQueue.unshift(pending);
     } else {
@@ -582,7 +599,9 @@ export class ActorSession {
       !this.isConnected() ||
       this.responseRequestInFlight ||
       this.activeResponses.size > 0 ||
-      this.interruptionPending
+      this.interruptionPending ||
+      this.activeSpeechItems.size > 0 ||
+      this.responseQuietTimer !== null
     ) {
       return;
     }
@@ -616,8 +635,20 @@ export class ActorSession {
     }
 
     if (type === "input_audio_buffer.speech_started") {
-      if (typeof event.item_id === "string") {
-        this.studentItemLanguages.set(event.item_id, this.language);
+      const itemId =
+        typeof event.item_id === "string" ? event.item_id : "student-latest";
+      this.studentItemLanguages.set(itemId, this.language);
+      this.activeSpeechItems.add(itemId);
+      this.clearResponseQuietTimer();
+      return;
+    }
+
+    if (type === "input_audio_buffer.speech_stopped") {
+      const itemId =
+        typeof event.item_id === "string" ? event.item_id : "student-latest";
+      this.activeSpeechItems.delete(itemId);
+      if (this.activeSpeechItems.size === 0) {
+        this.scheduleResponsePumpAfterQuiet();
       }
       return;
     }
@@ -666,6 +697,7 @@ export class ActorSession {
     }
 
     if (type === "response.done") {
+      const completedResponse = this.currentResponse;
       const response = event.response;
       if (
         typeof response === "object" &&
@@ -699,6 +731,29 @@ export class ActorSession {
       }
       if (this.interruptionPending) {
         this.interruptionPending = false;
+      }
+      if (
+        status === "completed" &&
+        completedResponse?.expectedText &&
+        !completedResponse.transcriptVerified
+      ) {
+        if (
+          completedResponse.attempt <
+          MAX_VERBATIM_RESPONSE_ATTEMPTS
+        ) {
+          this.responseQueue.unshift({
+            ...completedResponse,
+            itemEvent: undefined,
+            attempt: completedResponse.attempt + 1,
+            transcriptVerified: false,
+          });
+          this.scheduleResponsePumpAfterQuiet();
+          return;
+        }
+        this.fallback(
+          `Realtime verbatim response was incomplete after ${MAX_VERBATIM_RESPONSE_ATTEMPTS} attempts`,
+        );
+        return;
       }
       this.scheduleToolFollowup();
       queueMicrotask(() => this.pumpResponseQueue());
@@ -749,7 +804,19 @@ export class ActorSession {
         typeof event.transcript === "string" && event.transcript.trim()
           ? event.transcript.trim()
           : buffered.trim();
-      if (transcript && !this.isDuplicateFinal(key, transcript)) {
+      const expectedText = this.currentResponse?.expectedText;
+      const verified =
+        !expectedText ||
+        (transcript.length > 0 &&
+          transcriptsEquivalent(transcript, expectedText));
+      if (this.currentResponse && expectedText) {
+        this.currentResponse.transcriptVerified = verified;
+      }
+      if (
+        transcript &&
+        verified &&
+        !this.isDuplicateFinal(key, transcript)
+      ) {
         this.finalTranscripts.set(key, transcript);
         this.callbacks.onCaption?.({
           speaker: "actor",
@@ -893,6 +960,7 @@ export class ActorSession {
       `Speak exactly this acknowledgement and nothing else:\n${acknowledgement}`,
       false,
       false,
+      acknowledgement,
     );
   }
 
@@ -917,6 +985,22 @@ export class ActorSession {
         this.enqueueResponse(undefined, undefined, true);
       }
     });
+  }
+
+  private scheduleResponsePumpAfterQuiet() {
+    this.clearResponseQuietTimer();
+    this.responseQuietTimer = setTimeout(() => {
+      this.responseQuietTimer = null;
+      if (this.activeSpeechItems.size === 0) {
+        this.pumpResponseQueue();
+      }
+    }, INPUT_SPEECH_QUIET_MS);
+  }
+
+  private clearResponseQuietTimer() {
+    if (this.responseQuietTimer === null) return;
+    clearTimeout(this.responseQuietTimer);
+    this.responseQuietTimer = null;
   }
 
   private traceServerEvent(event: RealtimeEvent) {
@@ -1045,6 +1129,8 @@ export class ActorSession {
     this.pendingToolFollowup = false;
     this.followupScheduled = false;
     this.studentItemLanguages.clear();
+    this.activeSpeechItems.clear();
+    this.clearResponseQuietTimer();
   }
 
   private setState(state: ActorConnectionState, detail?: string) {
