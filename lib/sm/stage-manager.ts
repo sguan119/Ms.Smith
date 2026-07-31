@@ -24,6 +24,7 @@ import {
   triggerFingerprint,
   type TriggerEvent,
 } from "@/lib/director/triggers";
+import { learnerCopy } from "@/lib/i18n/learner-copy";
 import type {
   JsonValue,
   LessonPack,
@@ -40,10 +41,9 @@ import type {
 export type ToolSource = "director" | "actor";
 
 export const DEMO_OPENING_LINE =
-  "Hi there! Since this is a hackathon demo and time is limited, let's start straight from the bench and see how the learning rate changes the training trajectory. You can interrupt me at any time; and if you'd rather learn from the beginning, I'll start from the top of the course right away.";
+  learnerCopy("en").demoOpening;
 export const NORMAL_OPENING_LINE =
   "Today's goal: first find a learning rate that clearly converges in a round bowl, then compare why the same eta oscillates in a canyon.";
-const DEMO_START_OVER_REPLY = "Sure, let's start from the beginning.";
 const VOICE_DEMO_START_OVER_TAIL_MS = 8_000;
 const MAX_DIRECTOR_ROUNDS = 7;
 const MAX_TRANSITION_REPAIR_ROUNDS = 3;
@@ -231,9 +231,16 @@ export class StageManager {
     this.changed();
   }
 
-  startDemoOpening(): boolean {
+  setResponseLanguage(language: DirectorResponseLanguage) {
+    this.responseLanguage = language;
+  }
+
+  startDemoOpening(
+    responseLanguage: DirectorResponseLanguage = this.responseLanguage,
+  ): boolean {
     if (this.mode !== "demo" || this.state.demoOpeningStarted) return false;
-    const opening = DEMO_OPENING_LINE;
+    this.responseLanguage = responseLanguage;
+    const opening = learnerCopy(responseLanguage).demoOpening;
     const timestamp = this.now();
     this.state = {
       ...this.state,
@@ -330,6 +337,7 @@ export class StageManager {
   degradeToText(reason: string) {
     if (this.state.channel === "fallback") return;
     const timestamp = this.now();
+    const message = learnerCopy(this.responseLanguage).voiceFallbackMessage;
     this.state = {
       ...this.state,
       channel: "fallback",
@@ -337,7 +345,7 @@ export class StageManager {
         ...this.state.conversation,
         {
           role: "system",
-          text: `Voice interrupted. Continuing in the same class by text. ${reason}`,
+          text: message,
           timestamp,
         },
       ],
@@ -593,9 +601,11 @@ export class StageManager {
   recordActorTranscript(text: string) {
     const trimmed = text.trim();
     if (!trimmed) return;
+    const demoStartOverReply =
+      learnerCopy(this.responseLanguage).demoStartOver;
     if (
       this.pendingDemoStartOverActorTranscript &&
-      trimmed.localeCompare(DEMO_START_OVER_REPLY, undefined, {
+      trimmed.localeCompare(demoStartOverReply, undefined, {
         sensitivity: "base",
         usage: "search",
       }) === 0
@@ -648,6 +658,8 @@ export class StageManager {
       requestsDemoStartOver(trimmed)
     ) {
       const timestamp = this.now();
+      const demoStartOverReply =
+        learnerCopy(responseLanguage).demoStartOver;
       if (source === "voice") {
         this.voiceDemoStartOverTailUntil =
           receivedAt + VOICE_DEMO_START_OVER_TAIL_MS;
@@ -661,7 +673,7 @@ export class StageManager {
           ...this.state.conversation,
           {
             role: "actor",
-            text: DEMO_START_OVER_REPLY,
+            text: demoStartOverReply,
             timestamp,
           },
         ],
@@ -674,7 +686,7 @@ export class StageManager {
         detail: `Returned to ${this.pack.plan[0].id}; hackathon opening is not repeated.`,
       });
       this.pendingDemoStartOverActorTranscript = source === "voice";
-      this.injectConclusion(DEMO_START_OVER_REPLY, {
+      this.injectConclusion(demoStartOverReply, {
         interruptible: false,
       });
       this.changed();
@@ -711,7 +723,7 @@ export class StageManager {
       const detail = error instanceof Error ? error.message : String(error);
       const timestamp = this.now();
       const message =
-        "The Director is temporarily unavailable. Your board, bench, and class history are safe; keep experimenting or retry with your next message.";
+        learnerCopy(this.responseLanguage).directorFallbackMessage;
       this.state = {
         ...this.state,
         directorFallback: { timestamp, message },

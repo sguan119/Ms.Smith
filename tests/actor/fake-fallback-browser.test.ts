@@ -45,6 +45,10 @@ describe("zero-network browser fallback hooks", () => {
       "app/(classroom)/ClassroomBoard.tsx",
       "utf8",
     );
+    const learnerCopy = readFileSync(
+      "lib/i18n/learner-copy.ts",
+      "utf8",
+    );
 
     expect(page).toContain('params.fallback === "rt-secret"');
     expect(page).toContain('params.fallback === "microphone-permission"');
@@ -52,9 +56,11 @@ describe("zero-network browser fallback hooks", () => {
     expect(classroom).toContain('data-testid="voice-fallback-notice"');
     expect(classroom).toContain('data-testid="channel-continuity"');
     expect(classroom).toContain(
+      "learnerCopy(realtimeLanguage).voiceFallbackContinuation",
+    );
+    expect(learnerCopy).toContain(
       "Continuing this same class by keyboard through the text Director",
     );
-    expect(classroom).toContain("(gpt-5.6 in live mode)");
     expect(classroom).toContain("Retry voice");
     expect(classroom).toContain("Retry voice connection");
   });

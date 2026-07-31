@@ -31,9 +31,12 @@ import type { BoardStore } from "@/lib/board/store";
 import {
   directorResponseSchema,
 } from "@/lib/director/types";
+import {
+  isDemoOpening,
+  learnerCopy,
+} from "@/lib/i18n/learner-copy";
 import { lessonPackSchema } from "@/lib/lesson/types";
 import {
-  DEMO_OPENING_LINE,
   StageManager,
   type DirectorClient,
 } from "@/lib/sm/stage-manager";
@@ -243,6 +246,7 @@ function ClassroomSession({
   const audioRef = useRef<HTMLAudioElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
   const demoVoiceOpeningInjectedRef = useRef(false);
+  const demoVoiceOpeningRef = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     const classroom = document.querySelector<HTMLElement>(
@@ -325,7 +329,7 @@ function ClassroomSession({
             manager.recordActorTranscript(caption.text);
             if (
               mode === "demo" &&
-              caption.text.trim() === DEMO_OPENING_LINE
+              caption.text.trim() === demoVoiceOpeningRef.current
             ) {
               manager.completeDemoOpening();
             }
@@ -518,9 +522,12 @@ function ClassroomSession({
       ) {
         // Voice connection starts the demo. The bench is revealed only after
         // the Actor finishes the opening line.
-        manager.startDemoOpening();
+        const opening =
+          learnerCopy(realtimeLanguageRef.current).demoOpening;
+        manager.startDemoOpening(realtimeLanguageRef.current);
+        demoVoiceOpeningRef.current = opening;
         const injected =
-          actorRef.current?.injectConclusion(DEMO_OPENING_LINE);
+          actorRef.current?.injectConclusion(opening);
         demoVoiceOpeningInjectedRef.current = injected !== false;
       }
       setChannelContinuity("pending");
@@ -675,6 +682,7 @@ function ClassroomSession({
                   const language = event.target.value as RealtimeLanguage;
                   setRealtimeLanguage(language);
                   realtimeLanguageRef.current = language;
+                  manager.setResponseLanguage(language);
                   if (actorRef.current instanceof ActorSession) {
                     actorRef.current.setLanguage(language);
                   }
@@ -830,18 +838,17 @@ function ClassroomSession({
             data-testid="voice-fallback-notice"
             role="status"
           >
-            <strong>Voice unavailable — text Director active</strong>
-            <p>{voiceFallbackDetail ?? "The voice channel was interrupted."}</p>
+            <strong>{learnerCopy(realtimeLanguage).voiceFallbackTitle}</strong>
             <p>
-              Continuing this same class by keyboard through the text Director
-              (gpt-5.6 in live mode); board, bench, and conversation are
-              preserved.
+              {voiceFallbackDetail ??
+                learnerCopy(realtimeLanguage).voiceFallbackMessage}
             </p>
+            <p>{learnerCopy(realtimeLanguage).voiceFallbackContinuation}</p>
           </div>
         ) : null}
         {state.directorFallback ? (
           <div className={styles.directorFallback} role="alert">
-            <strong>Director connection unavailable</strong>
+            <strong>{learnerCopy(realtimeLanguage).directorFallbackTitle}</strong>
             <p>{state.directorFallback.message}</p>
           </div>
         ) : null}
@@ -1102,8 +1109,9 @@ function AcceptanceHarness({
         JSON.stringify(entry.rects) ===
         JSON.stringify(layoutEvidence.at(-3)?.rects),
     );
-  const demoOpeningVerbatim =
-    snapshot.conversation[0]?.text === DEMO_OPENING_LINE;
+  const demoOpeningVerbatim = isDemoOpening(
+    snapshot.conversation[0]?.text,
+  );
   const latestExecution = snapshot.executionHistory.at(-1);
   const challengeEvidence = board.boards
     .flatMap((item) => item.elements)

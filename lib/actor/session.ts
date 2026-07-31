@@ -1,3 +1,4 @@
+import { learnerCopy } from "@/lib/i18n/learner-copy";
 import type { Brief, JsonValue } from "@/lib/lesson/types";
 
 import { buildActorInstructions } from "./prompt";
@@ -10,11 +11,7 @@ export const MAX_SDP_ATTEMPTS = 3;
 export const MICROPHONE_PERMISSION_TIMEOUT_MS = 10_000;
 export const SESSION_UPDATE_TIMEOUT_MS = 10_000;
 export const ACTOR_ACKNOWLEDGEMENT =
-  "I hear you. Let me connect that to the lesson.";
-const ACTOR_ACKNOWLEDGEMENT_MARKER =
-  `ACKNOWLEDGEMENT_VERBATIM\n${ACTOR_ACKNOWLEDGEMENT}`;
-const ACTOR_ACKNOWLEDGEMENT_INSTRUCTIONS =
-  `Speak exactly this acknowledgement and nothing else:\n${ACTOR_ACKNOWLEDGEMENT}`;
+  learnerCopy("en").acknowledgement;
 
 export const REALTIME_LANGUAGES = [
   { code: "en", label: "English", instructionName: "English" },
@@ -373,6 +370,7 @@ export class ActorSession {
   sendKeyboardText(text: string): boolean {
     const trimmed = text.trim();
     if (!trimmed || !this.isConnected()) return false;
+    const acknowledgement = learnerCopy(this.language).acknowledgement;
     this.enqueueResponse(
       {
         type: "conversation.item.create",
@@ -383,12 +381,12 @@ export class ActorSession {
             { type: "input_text", text: trimmed },
             {
               type: "input_text",
-              text: ACTOR_ACKNOWLEDGEMENT_MARKER,
+              text: `ACKNOWLEDGEMENT_VERBATIM\n${acknowledgement}`,
             },
           ],
         },
       },
-      ACTOR_ACKNOWLEDGEMENT_INSTRUCTIONS,
+      `Speak exactly this acknowledgement and nothing else:\n${acknowledgement}`,
     );
     return true;
   }
@@ -823,6 +821,7 @@ export class ActorSession {
       this.interruptionPending = true;
       this.send({ type: "response.cancel" });
     }
+    const acknowledgement = learnerCopy(this.language).acknowledgement;
     this.enqueueResponse(
       {
         type: "conversation.item.create",
@@ -832,12 +831,12 @@ export class ActorSession {
           content: [
             {
               type: "input_text",
-              text: ACTOR_ACKNOWLEDGEMENT_MARKER,
+              text: `ACKNOWLEDGEMENT_VERBATIM\n${acknowledgement}`,
             },
           ],
         },
       },
-      ACTOR_ACKNOWLEDGEMENT_INSTRUCTIONS,
+      `Speak exactly this acknowledgement and nothing else:\n${acknowledgement}`,
     );
   }
 

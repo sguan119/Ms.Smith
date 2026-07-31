@@ -12,6 +12,7 @@ import type {
   DirectorRoundRequest,
 } from "@/lib/director/types";
 import { parseToolArguments } from "@/lib/director/tools";
+import { learnerCopy } from "@/lib/i18n/learner-copy";
 import { lessonPackSchema } from "@/lib/lesson/types";
 import { StageManager, type DirectorClient } from "@/lib/sm/stage-manager";
 import { summarizeOptimizerEvents } from "@/lib/summarizer/optimizer";
@@ -863,6 +864,82 @@ describe("Step 6 demo and zero-network fake Actor", () => {
     ).toMatchObject({ presetId: "round-bowl" });
     expect(manager.startDemoOpening()).toBe(false);
     expect(manager.completeDemoOpening()).toBe(false);
+  });
+
+  it("H1 localizes the validated opening before the Actor reveals the bench", () => {
+    const { board, manager } = setup({ mode: "demo" });
+    expect(manager.startDemoOpening("es")).toBe(true);
+    expect(manager.getSnapshot().conversation[0].text).toBe(
+      learnerCopy("es").demoOpening,
+    );
+    expect(manager.getSnapshot().conversation[0].text).not.toBe(
+      learnerCopy("en").demoOpening,
+    );
+    expect(
+      board
+        .getState()
+        .boards.flatMap((item) => item.elements)
+        .find((item) => item.elementId === "quadratic-optimizer"),
+    ).toBeUndefined();
+
+    expect(manager.completeDemoOpening()).toBe(true);
+    expect(
+      board
+        .getState()
+        .boards.flatMap((item) => item.elements)
+        .find((item) => item.elementId === "quadratic-optimizer"),
+    ).toMatchObject({ presetId: "round-bowl" });
+  });
+
+  it("localizes demo start-over and both Stage fallbacks", async () => {
+    const injectConclusion = vi.fn();
+    const { manager } = setup({
+      mode: "demo",
+      injectConclusion,
+    });
+    manager.startDemoOpening("es");
+    manager.setChannel("voice");
+
+    expect(
+      manager.submitVoiceTranscript(
+        "Quiero empezar desde el principio.",
+        "es",
+      ),
+    ).toBe("handled");
+    expect(manager.getSnapshot().conversation.at(-1)?.text).toBe(
+      learnerCopy("es").demoStartOver,
+    );
+    expect(injectConclusion).toHaveBeenCalledWith(
+      learnerCopy("es").demoStartOver,
+      { interruptible: false },
+    );
+
+    manager.recordActorTranscript(learnerCopy("es").demoStartOver);
+    expect(
+      manager
+        .getSnapshot()
+        .conversation.filter(
+          (entry) => entry.text === learnerCopy("es").demoStartOver,
+        ),
+    ).toHaveLength(1);
+
+    manager.degradeToText("safe technical detail");
+    expect(manager.getSnapshot().conversation.at(-1)?.text).toBe(
+      learnerCopy("es").voiceFallbackMessage,
+    );
+    expect(
+      manager
+        .getSnapshot()
+        .executionHistory.findLast(
+          (entry) => entry.name === "voice-to-text",
+        )?.detail,
+    ).toBe("safe technical detail");
+
+    const failing = setup();
+    await failing.manager.submitText("Continúa.", "es");
+    expect(failing.manager.getSnapshot().directorFallback?.message).toBe(
+      learnerCopy("es").directorFallbackMessage,
+    );
   });
 
   it("H2 exits the shortcut exactly and does not repeat the hackathon line", async () => {

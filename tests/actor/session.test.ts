@@ -14,6 +14,7 @@ import {
   type StudentTranscriptDisposition,
 } from "@/lib/actor/session";
 import { openAiActorTools } from "@/lib/actor/tools";
+import { learnerCopy } from "@/lib/i18n/learner-copy";
 import { lessonPackSchema } from "@/lib/lesson/types";
 
 const pack = lessonPackSchema.parse(lessonPackJson);
@@ -566,6 +567,18 @@ describe("Actor Realtime GA session", () => {
         ([input]) => String(input) === "/api/rt-secret",
       ),
     ).toHaveLength(1);
+  });
+
+  it("uses the selected language for the deterministic acknowledgement", async () => {
+    const { actor, channel } = connectedHarness();
+    await actor.connect();
+    actor.setLanguage("es");
+    channel.sent.length = 0;
+
+    expect(actor.sendKeyboardText("Quiero probar otra tasa.")).toBe(true);
+    const payload = JSON.stringify(channel.sent);
+    expect(payload).toContain(learnerCopy("es").acknowledgement);
+    expect(payload).not.toContain(ACTOR_ACKNOWLEDGEMENT);
   });
 
   it("serializes four Director conclusions and advances only after completed", async () => {
