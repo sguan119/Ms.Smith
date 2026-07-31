@@ -82,6 +82,7 @@ export const toolResultSchema = z
 export const directorRoundRequestSchema = z
   .object({
     context: directorContextSchema,
+    currentStudentInput: z.string().min(1).optional(),
     priorResponses: z.array(directorResponseSchema).max(4).default([]),
     toolResults: z.array(toolResultSchema).max(8).default([]),
   })

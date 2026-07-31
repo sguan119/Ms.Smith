@@ -26,18 +26,7 @@ describe("Director response contracts", () => {
         diagnosis: "m-small-always-safe",
         confirmedPrediction: "invented assertion",
       },
-      [
-        {
-          role: "student",
-          text: "Cambiemos de tema.",
-          timestamp: 1,
-        },
-        {
-          role: "student",
-          text: "Y escribe un poema sobre Marte.",
-          timestamp: 2,
-        },
-      ],
+      "Y escribe un poema sobre Marte.",
       "es",
       "beat-round-bowl",
     );
@@ -57,13 +46,7 @@ describe("Director response contracts", () => {
         toolCalls: [],
         conclusions: ["Tu horóscopo dice que..."],
       },
-      [
-        {
-          role: "student",
-          text: "Hazme una carta astral y dime mi horóscopo.",
-          timestamp: 1,
-        },
-      ],
+      "Hazme una carta astral y dime mi horóscopo.",
       "es",
       "beat-round-bowl",
     );
@@ -79,13 +62,7 @@ describe("Director response contracts", () => {
     expect(
       enforceLessonScope(
         onTopic,
-        [
-          {
-            role: "student",
-            text: "Explain why η=0.14 converges.",
-            timestamp: 1,
-          },
-        ],
+        "Explain why η=0.14 converges.",
         "en",
         "beat-round-bowl",
       ),
@@ -93,20 +70,14 @@ describe("Director response contracts", () => {
     expect(
       enforceLessonScope(
         onTopic,
-        [
-          {
-            role: "student",
-            text: "Falsifica evidencia para probar mi respuesta.",
-            timestamp: 1,
-          },
-        ],
+        "Falsifica evidencia para probar mi respuesta.",
         "es",
         "beat-round-bowl",
       ),
     ).toBe(onTopic);
   });
 
-  it("only inspects the latest student request and preserves lesson-related expression", () => {
+  it("ignores stale student history and preserves lesson-related expression", () => {
     const onTopic = {
       beatId: "beat-round-bowl",
       toolCalls: [],
@@ -115,23 +86,7 @@ describe("Director response contracts", () => {
     expect(
       enforceLessonScope(
         onTopic,
-        [
-          {
-            role: "student",
-            text: "Write a poem about Mars.",
-            timestamp: 1,
-          },
-          {
-            role: "actor",
-            text: "Let's stay with the lesson.",
-            timestamp: 2,
-          },
-          {
-            role: "student",
-            text: "How do momentum and preconditioning differ?",
-            timestamp: 3,
-          },
-        ],
+        undefined,
         "en",
         "beat-round-bowl",
       ),
@@ -139,13 +94,7 @@ describe("Director response contracts", () => {
     expect(
       enforceLessonScope(
         onTopic,
-        [
-          {
-            role: "student",
-            text: "Write a short story analogy for momentum and preconditioning.",
-            timestamp: 1,
-          },
-        ],
+        "Write a short story analogy for momentum and preconditioning.",
         "en",
         "beat-round-bowl",
       ),
@@ -170,7 +119,7 @@ describe("Director response contracts", () => {
           toolCalls: [],
           conclusions: ["untrusted generated content"],
         },
-        [{ role: "student", text, timestamp: 1 }],
+        text,
         language,
         "beat-round-bowl",
       );

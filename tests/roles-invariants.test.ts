@@ -63,6 +63,12 @@ describe("Director prompt contracts", () => {
     expect(prompt).toContain(
       "creative writing (poems, stories, songs, jokes, roleplay, or recipes) or astrology/horoscopes/tarot",
     );
+    expect(prompt).toContain(
+      "Apply the off-topic rule only when currentTrigger.type is student-input",
+    );
+    expect(prompt).toContain(
+      "never reuse an older off-topic request from conversationTail",
+    );
   });
 });
 
@@ -152,6 +158,55 @@ describe("roles.md §7 contract invariants", () => {
         .boards.flatMap((board) => board.elements)
         .some((element) => element.elementId === "condition-number"),
     ).toBe(false);
+  });
+
+  it("does not reuse a stale off-topic request for later semantic or challenge rounds", async () => {
+    const poemRequest = "Y escribe un poema sobre Marte.";
+    const semanticConclusion =
+      "La nueva ejecución converge; compara ahora la dinámica precondicionada.";
+    const challengeConclusion =
+      "El reto pasó con la evidencia actual, así que continúa al siguiente objetivo.";
+    const injected = vi.fn();
+    const { manager, requests } = setup(
+      [
+        response({
+          conclusions: ["Marte rojo, polvo y frío."],
+        }),
+        response({
+          conclusions: [semanticConclusion],
+        }),
+        response({
+          conclusions: [challengeConclusion],
+        }),
+      ],
+      injected,
+    );
+
+    await manager.submitText(poemRequest, "es");
+    await manager.handleTrigger({
+      type: "semantic-event",
+      event: {
+        type: "run-complete",
+        message: "Preconditioned run reduced loss without divergence.",
+        timestamp: 201,
+      },
+    });
+    await manager.handleTrigger({
+      type: "challenge-verdict",
+      challengeId: "ch-fix-the-canyon",
+      verdict: "pass",
+    });
+
+    expect(requests.map((request) => request.currentStudentInput)).toEqual([
+      poemRequest,
+      undefined,
+      undefined,
+    ]);
+    expect(injected.mock.calls.map(([text]) => text)).toEqual([
+      learnerCopy("es").offTopicRedirect,
+      semanticConclusion,
+      challengeConclusion,
+    ]);
   });
 
   it("routes the same voice answer again after a later teacher prompt", async () => {

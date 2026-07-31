@@ -123,6 +123,12 @@ export async function POST(request: Request) {
 ${buildDirectorLanguageInstruction(parsed.data.context.responseLanguage)}`,
     input: JSON.stringify({
       classState: parsed.data.context,
+      currentTrigger: parsed.data.currentStudentInput
+        ? {
+            type: "student-input",
+            text: parsed.data.currentStudentInput,
+          }
+        : { type: "semantic-event" },
       priorRoundOutputs: parsed.data.priorResponses,
       freshToolResults: parsed.data.toolResults,
     }),
@@ -180,7 +186,7 @@ ${buildDirectorLanguageInstruction(parsed.data.context.responseLanguage)}`,
           ),
           parsed.data.context.conversationTail,
         ),
-        parsed.data.context.conversationTail,
+        parsed.data.currentStudentInput,
         parsed.data.context.responseLanguage,
         parsed.data.context.currentBeatId,
       ),

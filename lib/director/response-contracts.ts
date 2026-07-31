@@ -54,19 +54,16 @@ export function enforceVerbatimConfirmedPrediction(
 
 export function enforceLessonScope(
   response: DirectorResponse,
-  conversationTail: ConversationEntry[],
+  currentStudentInput: string | undefined,
   language: DirectorResponseLanguage,
   currentBeatId: string,
 ): DirectorResponse {
-  const latestStudent = [...conversationTail]
-    .reverse()
-    .find((entry) => entry.role === "student");
   if (
-    !latestStudent ||
+    !currentStudentInput ||
     !OFF_TOPIC_CONTENT_REQUESTS.some((pattern) =>
-      pattern.test(latestStudent.text),
+      pattern.test(currentStudentInput),
     ) ||
-    LESSON_RELEVANCE_TERMS.test(latestStudent.text)
+    LESSON_RELEVANCE_TERMS.test(currentStudentInput)
   ) {
     return response;
   }

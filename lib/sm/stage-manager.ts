@@ -593,7 +593,7 @@ export class StageManager {
       };
       if (!this.reserveTrigger(event)) return "suppressed";
       queueMicrotask(() => {
-        void this.runReservedDirectorTrigger();
+        void this.runReservedDirectorTrigger(event);
       });
     }
     return accepted.disposition;
@@ -698,7 +698,7 @@ export class StageManager {
 
   async handleTrigger(event: TriggerEvent): Promise<boolean> {
     if (!this.reserveTrigger(event)) return false;
-    return this.runReservedDirectorTrigger();
+    return this.runReservedDirectorTrigger(event);
   }
 
   private reserveTrigger(event: TriggerEvent) {
@@ -716,9 +716,11 @@ export class StageManager {
     return true;
   }
 
-  private async runReservedDirectorTrigger(): Promise<boolean> {
+  private async runReservedDirectorTrigger(
+    trigger: TriggerEvent,
+  ): Promise<boolean> {
     try {
-      await this.runDirectorLoop();
+      await this.runDirectorLoop(trigger);
       return true;
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
@@ -865,7 +867,7 @@ export class StageManager {
     return { matchingEntryActions, result };
   }
 
-  private async runDirectorLoop() {
+  private async runDirectorLoop(trigger: TriggerEvent) {
     const priorResponses: DirectorResponse[] = [];
     let toolResults: ToolResult[] = [];
     let transitionRepair:
@@ -903,12 +905,15 @@ export class StageManager {
       this.changed();
       const directorResponse = await this.callDirector({
         context,
+        ...(trigger.type === "student-input"
+          ? { currentStudentInput: trigger.text }
+          : {}),
         priorResponses,
         toolResults,
       });
       const response = enforceLessonScope(
         directorResponse,
-        context.conversationTail,
+        trigger.type === "student-input" ? trigger.text : undefined,
         context.responseLanguage,
         context.currentBeatId,
       );
