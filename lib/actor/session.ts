@@ -168,6 +168,37 @@ function realtimeLanguageName(language: RealtimeLanguage): string {
   );
 }
 
+function buildTranscriptionPrompt(
+  brief: Brief,
+  language: RealtimeLanguage,
+): string {
+  return [
+    `A student is speaking ${realtimeLanguageName(language)} in a live classroom discussion.`,
+    `The lesson concerns: ${brief.coreIdea.slice(0, 1_200)}`,
+  ].join(" ");
+}
+
+function buildTranscriptionKeywords(brief: Brief): string[] {
+  const spokenMathSymbols = [
+    ["η", "eta"],
+    ["λ", "lambda"],
+    ["κ", "kappa"],
+    ["β", "beta"],
+    ["θ", "theta"],
+  ] as const;
+  const keywords = brief.notation.flatMap(({ symbol, means }) => [
+    means.split(":", 1)[0]?.trim(),
+    ...spokenMathSymbols
+      .filter(([character]) => symbol.includes(character))
+      .map(([, name]) => name),
+  ]);
+
+  return [...new Set(keywords)].filter(
+    (keyword): keyword is string =>
+      Boolean(keyword) && !/[<>\r\n]/.test(keyword),
+  );
+}
+
 export function buildRealtimeSessionUpdate(
   brief: Brief,
   language: RealtimeLanguage = "en",
@@ -187,8 +218,10 @@ export function buildRealtimeSessionUpdate(
       audio: {
         input: {
           transcription: {
-            model: "gpt-4o-mini-transcribe",
-            language,
+            model: "gpt-transcribe",
+            languages: [language],
+            prompt: buildTranscriptionPrompt(brief, language),
+            keywords: buildTranscriptionKeywords(brief),
           },
           turn_detection: {
             type: "server_vad",

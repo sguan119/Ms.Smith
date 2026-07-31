@@ -381,7 +381,22 @@ describe("Actor Realtime GA session", () => {
       interrupt_response: true,
     });
     expect(update.session.audio.input.transcription).toBeDefined();
-    expect(update.session.audio.input.transcription.language).toBe("en");
+    expect(update.session.audio.input.transcription).toMatchObject({
+      model: "gpt-transcribe",
+      languages: ["en"],
+      prompt: expect.stringContaining(
+        "A student is speaking English in a live classroom discussion.",
+      ),
+      keywords: expect.arrayContaining([
+        "eta",
+        "lambda",
+        "kappa",
+        "Global learning rate",
+      ]),
+    });
+    expect(update.session.audio.input.transcription).not.toHaveProperty(
+      "language",
+    );
     expect(update.session.instructions).toContain(pack.brief.coreIdea);
     expect(openAiActorTools.map((tool) => tool.name)).toEqual([
       "board_highlight",
@@ -405,9 +420,15 @@ describe("Actor Realtime GA session", () => {
     >;
     expect(update.type).toBe("session.update");
     expect(update.session.audio.input.transcription).toMatchObject({
-      model: "gpt-4o-mini-transcribe",
-      language: "zh",
+      model: "gpt-transcribe",
+      languages: ["zh"],
+      prompt: expect.stringContaining(
+        "A student is speaking Mandarin Chinese in a live classroom discussion.",
+      ),
     });
+    expect(update.session.audio.input.transcription).not.toHaveProperty(
+      "language",
+    );
     expect(update.session.instructions).toContain(
       "Use Mandarin Chinese for your live spoken",
     );
