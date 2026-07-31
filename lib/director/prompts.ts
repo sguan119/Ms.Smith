@@ -1,4 +1,5 @@
 import type { DirectorResponseLanguage } from "@/lib/director/types";
+import { lessonCompletionDeclaration } from "@/lib/i18n/lesson-completion";
 import type { LessonPack } from "@/lib/lesson/types";
 
 const RESPONSE_LANGUAGE_NAMES: Record<DirectorResponseLanguage, string> = {
@@ -16,7 +17,8 @@ export function buildDirectorLanguageInstruction(
   language: DirectorResponseLanguage,
 ): string {
   return `CURRENT_RESPONSE_LANGUAGE: ${RESPONSE_LANGUAGE_NAMES[language]} (${language}).
-For this round, write every conclusion and confirmedPrediction in ${RESPONSE_LANGUAGE_NAMES[language]}. This explicit language overrides the language of earlier Actor or Director messages. Keep structured identifiers and formulas unchanged.`;
+For this round, write every conclusion and confirmedPrediction in ${RESPONSE_LANGUAGE_NAMES[language]}. This explicit language overrides the language of earlier Actor or Director messages. Keep structured identifiers and formulas unchanged.
+If and only if the current beat is the final lesson beat and its evidence is satisfied, end the final conclusion with exactly: "${lessonCompletionDeclaration(language)}" Never use this completion sentence before the final beat or without completion evidence.`;
 }
 
 export const DIRECTOR_RESPONSE_FORMAT = `When no more tool result is needed, output only JSON:

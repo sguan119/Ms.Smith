@@ -109,6 +109,28 @@ describe("classroom session coherence", () => {
     });
   });
 
+  it("records the live-equivalent Spanish completion at the final beat", async () => {
+    const { manager } = managerFor([
+      {
+        beatId: pack.plan.at(-1)!.id,
+        toolCalls: finalBeatEntryCalls,
+        conclusions: [
+          "Exacto: reducir η durante pocos pasos es un experimento mínimo y reversible. Si la oscilación se amortigua, respalda que cambió la curvatura local y la η original cruzó el límite de estabilidad. Esta conclusión es local: el modelo cuadrático no constituye una garantía global. Lección completada.",
+        ],
+      },
+    ]);
+
+    await manager.submitText(
+      "Eso confirmaría un cambio de curvatura local que cruzó el límite.",
+      "es",
+    );
+
+    expect(manager.getSnapshot().currentBeatId).toBe(
+      "beat-transfer-incident",
+    );
+    expect(manager.getSnapshot().lessonComplete).toBe(true);
+  });
+
   it("ignores student completion claims and Director completion wording off the final beat", async () => {
     const finalWithoutDirectorCompletion = managerFor([
       {
@@ -139,5 +161,34 @@ describe("classroom session coherence", () => {
     expect(nonFinalWithCompletionWording.getSnapshot().lessonComplete).toBe(
       false,
     );
+
+    const nonFinalSpanishCompletion = managerFor([
+      {
+        beatId: "beat-round-bowl",
+        toolCalls: [],
+        conclusions: ["Lección completada."],
+      },
+    ]).manager;
+
+    await nonFinalSpanishCompletion.submitText("Continúa.", "es");
+    expect(nonFinalSpanishCompletion.getSnapshot().lessonComplete).toBe(
+      false,
+    );
+  });
+
+  it("does not complete the final beat without affirmative completion semantics", async () => {
+    const { manager } = managerFor([
+      {
+        beatId: pack.plan.at(-1)!.id,
+        toolCalls: finalBeatEntryCalls,
+        conclusions: ["La lección no está completada."],
+      },
+    ]);
+
+    await manager.submitText("Revisa si queda algo pendiente.", "es");
+    expect(manager.getSnapshot().currentBeatId).toBe(
+      "beat-transfer-incident",
+    );
+    expect(manager.getSnapshot().lessonComplete).toBe(false);
   });
 });

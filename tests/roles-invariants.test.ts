@@ -49,6 +49,12 @@ describe("Director prompt contracts", () => {
     expect(buildDirectorLanguageInstruction("zh")).toContain(
       "CURRENT_RESPONSE_LANGUAGE: Chinese (zh)",
     );
+    expect(buildDirectorLanguageInstruction("es")).toContain(
+      'end the final conclusion with exactly: "Lección completada."',
+    );
+    expect(buildDirectorLanguageInstruction("es")).toContain(
+      "Never use this completion sentence before the final beat or without completion evidence",
+    );
   });
 
   it("forbids generating unrelated content before redirecting", () => {

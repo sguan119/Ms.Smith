@@ -26,6 +26,7 @@ import {
 } from "@/lib/director/triggers";
 import { enforceLessonScope } from "@/lib/director/response-contracts";
 import { learnerCopy } from "@/lib/i18n/learner-copy";
+import { declaresLessonCompletion } from "@/lib/i18n/lesson-completion";
 import type {
   JsonValue,
   LessonPack,
@@ -68,15 +69,6 @@ function isDemoStartOverVoiceTail(text: string): boolean {
       text,
     )
   );
-}
-
-function declaresLessonCompletion(text: string): boolean {
-  return [
-    /\b(?:course|lesson)\s+(?:(?:is|is now|has been|was)\s+)?complete\b/i,
-    /\b(?:you|we|the student|the learner)\s+(?:(?:have|has|had)\s+)?(?:successfully\s+)?completed\s+(?:the\s+)?(?:course|lesson)\b/i,
-    /^\s*(?:successfully\s+)?completed\s+(?:the\s+)?(?:course|lesson)\b/i,
-    /\b(?:(?:course|lesson)\s+completion|completion of (?:the\s+)?(?:course|lesson))\s+(?:(?:is|has been)\s+)?(?:confirmed|recorded)\b/i,
-  ].some((pattern) => pattern.test(text));
 }
 
 export type DirectorClient = (
@@ -1183,7 +1175,12 @@ export class StageManager {
       const finalBeatId = this.pack.plan.at(-1)?.id;
       const completesLesson =
         response.beatId === finalBeatId &&
-        response.conclusions.some(declaresLessonCompletion);
+        response.conclusions.some((conclusion) =>
+          declaresLessonCompletion(
+            conclusion,
+            context.responseLanguage,
+          ),
+        );
       this.state = {
         ...this.state,
         currentBeatId: response.beatId,
