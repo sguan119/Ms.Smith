@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 
 import lessonPackJson from "@/content/lessons/ml-optimization.lesson-pack.json";
-import { buildDirectorPrompt } from "@/lib/director/prompts";
+import {
+  buildDirectorLanguageInstruction,
+  buildDirectorPrompt,
+} from "@/lib/director/prompts";
 import {
   directorResponseSchema,
   directorRoundRequestSchema,
@@ -111,7 +114,9 @@ export async function POST(request: Request) {
   const body = {
     model: "gpt-5.6",
     store: false,
-    instructions: buildDirectorPrompt(pack),
+    instructions: `${buildDirectorPrompt(pack)}
+
+${buildDirectorLanguageInstruction(parsed.data.context.responseLanguage)}`,
     input: JSON.stringify({
       classState: parsed.data.context,
       priorRoundOutputs: parsed.data.priorResponses,

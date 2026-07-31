@@ -65,6 +65,7 @@ export function trimDirectorContext(input: {
   currentBeatId: string;
   board: DirectorContext["board"];
   benches: DirectorContext["benches"];
+  responseLanguage: DirectorContext["responseLanguage"];
   semanticEvents: SemanticEvent[];
   conversation: ConversationEntry[];
   predictions: PredictionRecord[];
@@ -74,6 +75,7 @@ export function trimDirectorContext(input: {
     currentBeatId: input.currentBeatId,
     board: input.board,
     benches: input.benches,
+    responseLanguage: input.responseLanguage,
     semanticEvents: input.semanticEvents.slice(-CONTEXT_LIMITS.semanticEvents),
     conversationTail: input.conversation.slice(
       -CONTEXT_LIMITS.conversationTail,

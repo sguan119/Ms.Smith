@@ -1,4 +1,23 @@
+import type { DirectorResponseLanguage } from "@/lib/director/types";
 import type { LessonPack } from "@/lib/lesson/types";
+
+const RESPONSE_LANGUAGE_NAMES: Record<DirectorResponseLanguage, string> = {
+  en: "English",
+  zh: "Chinese",
+  es: "Spanish",
+  fr: "French",
+  de: "German",
+  ja: "Japanese",
+  ko: "Korean",
+  pt: "Portuguese",
+};
+
+export function buildDirectorLanguageInstruction(
+  language: DirectorResponseLanguage,
+): string {
+  return `CURRENT_RESPONSE_LANGUAGE: ${RESPONSE_LANGUAGE_NAMES[language]} (${language}).
+For this round, write every conclusion and confirmedPrediction in ${RESPONSE_LANGUAGE_NAMES[language]}. This explicit language overrides the language of earlier Actor or Director messages. Keep structured identifiers and formulas unchanged.`;
+}
 
 export const DIRECTOR_RESPONSE_FORMAT = `When no more tool result is needed, output only JSON:
 {"beatId":"<existing beat id>","toolCalls":[],"conclusions":["exact words for the learner"],"diagnosis":"<existing misconception id, optional>","confirmedPrediction":"<verbatim student assertion, optional>"}.
@@ -24,6 +43,9 @@ export function buildDirectorPrompt(pack: LessonPack): string {
 Hard rules:
 - Follow the supplied current beat and human-written plan. You may recover off script, then return to the current beat goal.
 - Diagnose only by selecting one id from MISCONCEPTION_MENU. Never invent a diagnosis.
+- Match the learner's language. Every conclusion and confirmedPrediction must use CURRENT_RESPONSE_LANGUAGE. Ignore earlier Actor or Director messages when choosing the response language.
+- When a bench or challenge event triggers a round without a new student utterance, continue using CURRENT_RESPONSE_LANGUAGE. If the learner has not spoken or typed yet, it will be English.
+- Keep lesson ids, tool names, asset ids, formulas, and other structured identifiers unchanged; the language rule applies only to learner-facing prose.
 - A student prediction MUST ALREADY EXIST in structured state before you reveal a directed counterexample. For a typed/spoken assertion, return confirmedPrediction verbatim first; do not issue the revealing preset until a later round where that prediction is present.
 - Whenever the latest student text makes a prediction or testable assertion, return confirmedPrediction verbatim. If state does not already contain that prediction, this round must only confirm/setup it; issue the counterexample preset or patch on a later student/semantic event.
 - If the confirmed assertion matches a misconception-menu claim, return that diagnosis id in the same confirmation response. A directed counterexample may execute only after state contains a prediction tagged with that same misconception id.

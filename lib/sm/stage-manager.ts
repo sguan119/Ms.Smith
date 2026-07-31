@@ -7,6 +7,7 @@ import type { BoardCatalog } from "@/lib/board/types";
 import {
   type ConversationEntry,
   type DirectorResponse,
+  type DirectorResponseLanguage,
   type DirectorRoundRequest,
   type PredictionRecord,
   type SemanticEvent,
@@ -71,6 +72,7 @@ export class StageManager {
   private readonly listeners = new Set<Listener>();
   private inFlight = false;
   private lastFingerprint: string | undefined;
+  private responseLanguage: DirectorResponseLanguage = "en";
 
   private state: StageManagerSnapshot;
   readonly executionTrace: string[] = [];
@@ -474,13 +476,19 @@ export class StageManager {
     return evaluated;
   }
 
-  async submitText(text: string): Promise<void> {
-    await this.submitStudentInput(text);
+  async submitText(
+    text: string,
+    responseLanguage: DirectorResponseLanguage = "en",
+  ): Promise<void> {
+    await this.submitStudentInput(text, responseLanguage);
   }
 
-  async submitVoiceTranscript(text: string): Promise<void> {
+  async submitVoiceTranscript(
+    text: string,
+    responseLanguage: DirectorResponseLanguage = "en",
+  ): Promise<void> {
     if (this.state.channel !== "voice") return;
-    await this.submitStudentInput(text);
+    await this.submitStudentInput(text, responseLanguage);
   }
 
   recordActorTranscript(text: string) {
@@ -506,9 +514,13 @@ export class StageManager {
     this.changed();
   }
 
-  private async submitStudentInput(text: string): Promise<void> {
+  private async submitStudentInput(
+    text: string,
+    responseLanguage: DirectorResponseLanguage,
+  ): Promise<void> {
     const trimmed = text.trim();
     if (!trimmed) return;
+    this.responseLanguage = responseLanguage;
     this.state = {
       ...this.state,
       conversation: [
@@ -610,6 +622,7 @@ export class StageManager {
       currentBeatId: this.state.currentBeatId,
       board: asJson(boardSnapshot(this.boardStore.getState())),
       benches,
+      responseLanguage: this.responseLanguage,
       semanticEvents: this.state.semanticEvents,
       conversation: this.state.conversation,
       predictions: this.state.predictions,

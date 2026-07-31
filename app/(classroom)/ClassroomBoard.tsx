@@ -234,6 +234,7 @@ function ClassroomSession({
     useState<ActorConnectionState>("idle");
   const [realtimeLanguage, setRealtimeLanguage] =
     useState<RealtimeLanguage>("en");
+  const realtimeLanguageRef = useRef<RealtimeLanguage>("en");
   const [voiceElapsed, setVoiceElapsed] = useState(0);
   const [channelContinuity, setChannelContinuity] = useState<
     "pending" | "preserved" | "changed"
@@ -334,7 +335,10 @@ function ClassroomSession({
           pendingDirectorCaptionRef.current = null;
           setDirectorCaption(null);
           setLiveCaption(null);
-          return manager.submitVoiceTranscript(text);
+          return manager.submitVoiceTranscript(
+            text,
+            realtimeLanguageRef.current,
+          );
         },
         onActorTool: async (name, arguments_) => {
           const result = manager.executeTool(name, arguments_, "actor");
@@ -499,7 +503,7 @@ function ClassroomSession({
     const text = draft;
     setDraft("");
     actorRef.current?.sendKeyboardText(text);
-    await manager.submitText(text);
+    await manager.submitText(text, realtimeLanguageRef.current);
   };
 
   const connectVoice = async () => {
@@ -670,11 +674,12 @@ function ClassroomSession({
                 onChange={(event) => {
                   const language = event.target.value as RealtimeLanguage;
                   setRealtimeLanguage(language);
+                  realtimeLanguageRef.current = language;
                   if (actorRef.current instanceof ActorSession) {
                     actorRef.current.setLanguage(language);
                   }
                 }}
-                title="Changes Realtime voice and speech recognition only"
+                title="Changes Realtime voice, speech recognition, and Director conclusions"
                 value={realtimeLanguage}
               >
                 {REALTIME_LANGUAGES.map((language) => (
