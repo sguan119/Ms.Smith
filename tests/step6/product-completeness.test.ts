@@ -1083,7 +1083,7 @@ describe("Step 6 demo and zero-network fake Actor", () => {
     ).toHaveLength(1);
   });
 
-  it("fake session covers transcript, response race, tool boundary, and fallback with zero network", async () => {
+  it("fake session covers transcript, protected response queue, tool boundary, and fallback with zero network", async () => {
     const captions: string[] = [];
     const fallbacks: string[] = [];
     const tools = vi.fn(async () => ({ ok: false as const }));
@@ -1106,8 +1106,11 @@ describe("Step 6 demo and zero-network fake Actor", () => {
     actor.interrupt("local cut");
     expect(actor.networkCalls).toBe(0);
     expect(transcripts).toHaveBeenCalledWith("spoken locally");
-    expect(captions).toContain("latest");
-    expect(captions).not.toContain("superseded");
+    expect(captions).toEqual([
+      "spoken locally",
+      "superseded",
+      "latest",
+    ]);
     expect(tools).toHaveBeenCalledWith(
       "bench_preset",
       expect.objectContaining({ presetId: "round-bowl" }),

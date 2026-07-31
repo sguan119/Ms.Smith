@@ -305,7 +305,10 @@ function ClassroomSession({
 
   useEffect(() => {
     const callbacks: ActorSessionCallbacks = {
-        onStateChange: (next) => setVoiceState(next),
+        onStateChange: (next) => {
+          setVoiceState(next);
+          if (next === "closed") manager.setChannel("text");
+        },
         onCaption: (caption) => {
           // Student speech arrives on this channel too, but this caption is
           // labelled as the teacher and already has the transcript rail of its

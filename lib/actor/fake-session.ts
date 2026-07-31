@@ -87,7 +87,7 @@ export class FakeActorSession {
       id: this.nextId++,
       text,
       interrupted: false,
-      interruptible: options.interruptible ?? true,
+      interruptible: options.interruptible ?? false,
     };
     if (this.active && !this.active.interruptible) {
       this.queued.push(response);

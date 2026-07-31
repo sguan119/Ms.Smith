@@ -78,6 +78,9 @@ export type VoiceTranscriptDisposition =
   | "accepted"
   | "handled"
   | "suppressed";
+export type VoiceTranscriptSubmission =
+  | VoiceTranscriptDisposition
+  | Promise<VoiceTranscriptDisposition>;
 export type ConclusionInjectionOptions = {
   interruptible?: boolean;
 };
@@ -97,6 +100,13 @@ export type StageManagerOptions = {
 };
 
 type Listener = () => void;
+
+type PendingVoiceTranscript = {
+  text: string;
+  responseLanguage: DirectorResponseLanguage;
+  receivedAt: number;
+  resolve: (disposition: VoiceTranscriptDisposition) => void;
+};
 
 function asJson(value: unknown): JsonValue {
   return JSON.parse(JSON.stringify(value)) as JsonValue;
@@ -120,6 +130,7 @@ export class StageManager {
   private responseLanguage: DirectorResponseLanguage = "en";
   private voiceDemoStartOverTailUntil: number | undefined;
   private pendingDemoStartOverActorTranscript = false;
+  private pendingVoiceTranscripts: PendingVoiceTranscript[] = [];
   private validatedLessonEntryPreset:
     | { benchId: string; presetId: string }
     | undefined;
@@ -209,6 +220,7 @@ export class StageManager {
   setChannel(channel: StageManagerSnapshot["channel"]) {
     if (channel !== "voice") {
       this.voiceDemoStartOverTailUntil = undefined;
+      this.clearPendingVoiceTranscripts();
     }
     this.state = {
       ...this.state,
@@ -329,6 +341,7 @@ export class StageManager {
 
   degradeToText(reason: string) {
     if (this.state.channel === "fallback") return;
+    this.clearPendingVoiceTranscripts();
     const timestamp = this.now();
     const message = learnerCopy(this.responseLanguage).voiceFallbackMessage;
     this.state = {
@@ -541,6 +554,7 @@ export class StageManager {
     text: string,
     responseLanguage: DirectorResponseLanguage = "en",
   ): Promise<void> {
+    this.responseLanguage = responseLanguage;
     const accepted = this.acceptStudentInput(text, responseLanguage);
     if (accepted.disposition === "accepted") {
       await this.handleTrigger({
@@ -553,8 +567,11 @@ export class StageManager {
   submitVoiceTranscript(
     text: string,
     responseLanguage: DirectorResponseLanguage = "en",
-  ): VoiceTranscriptDisposition {
-    if (this.state.channel !== "voice") return "suppressed";
+  ): VoiceTranscriptSubmission {
+    if (this.state.channel !== "voice" || this.state.lessonComplete) {
+      return "suppressed";
+    }
+    this.responseLanguage = responseLanguage;
     const receivedAt = this.now();
     if (this.voiceDemoStartOverTailUntil !== undefined) {
       if (
@@ -571,7 +588,31 @@ export class StageManager {
       this.mode === "demo" &&
       this.state.demoShortcutActive &&
       requestsDemoStartOver(text.trim());
-    if (this.inFlight && !demoStartOver) return "suppressed";
+    if (demoStartOver) {
+      this.clearPendingVoiceTranscripts();
+    } else if (this.inFlight) {
+      // Actor waits for this disposition before speaking its acknowledgement.
+      // Settle it only after this item owns the next Stage turn.
+      return new Promise<VoiceTranscriptDisposition>((resolve) => {
+        this.pendingVoiceTranscripts.push({
+          text,
+          responseLanguage,
+          receivedAt,
+          resolve,
+        });
+      });
+    }
+    return this.startVoiceTranscriptTurn(text, responseLanguage, receivedAt);
+  }
+
+  private startVoiceTranscriptTurn(
+    text: string,
+    responseLanguage: DirectorResponseLanguage,
+    receivedAt: number,
+  ): VoiceTranscriptDisposition {
+    if (this.state.channel !== "voice" || this.state.lessonComplete) {
+      return "suppressed";
+    }
     const accepted = this.acceptStudentInput(
       text,
       responseLanguage,
@@ -585,10 +626,44 @@ export class StageManager {
       };
       if (!this.reserveTrigger(event)) return "suppressed";
       queueMicrotask(() => {
-        void this.runReservedDirectorTrigger(event);
+        void this.runReservedDirectorTrigger(event, responseLanguage);
       });
     }
     return accepted.disposition;
+  }
+
+  private startNextVoiceTranscript() {
+    if (
+      this.inFlight ||
+      this.state.channel !== "voice" ||
+      this.state.lessonComplete
+    ) {
+      if (
+        this.state.channel !== "voice" ||
+        this.state.lessonComplete
+      ) {
+        this.clearPendingVoiceTranscripts();
+      }
+      return;
+    }
+    const pending = this.pendingVoiceTranscripts.shift();
+    if (!pending) return;
+    const disposition = this.startVoiceTranscriptTurn(
+      pending.text,
+      pending.responseLanguage,
+      pending.receivedAt,
+    );
+    pending.resolve(disposition);
+    if (disposition !== "accepted") {
+      queueMicrotask(() => this.startNextVoiceTranscript());
+    }
+  }
+
+  private clearPendingVoiceTranscripts() {
+    const pending = this.pendingVoiceTranscripts.splice(0);
+    for (const transcript of pending) {
+      transcript.resolve("suppressed");
+    }
   }
 
   recordActorTranscript(text: string) {
@@ -636,7 +711,6 @@ export class StageManager {
     | { disposition: "handled" | "suppressed" } {
     const trimmed = text.trim();
     if (!trimmed) return { disposition: "suppressed" };
-    this.responseLanguage = responseLanguage;
     this.state = {
       ...this.state,
       conversation: [
@@ -690,7 +764,7 @@ export class StageManager {
 
   async handleTrigger(event: TriggerEvent): Promise<boolean> {
     if (!this.reserveTrigger(event)) return false;
-    return this.runReservedDirectorTrigger(event);
+    return this.runReservedDirectorTrigger(event, this.responseLanguage);
   }
 
   private reserveTrigger(event: TriggerEvent) {
@@ -710,15 +784,16 @@ export class StageManager {
 
   private async runReservedDirectorTrigger(
     trigger: TriggerEvent,
+    responseLanguage: DirectorResponseLanguage,
   ): Promise<boolean> {
     try {
-      await this.runDirectorLoop(trigger);
+      await this.runDirectorLoop(trigger, responseLanguage);
       return true;
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       const timestamp = this.now();
       const message =
-        learnerCopy(this.responseLanguage).directorFallbackMessage;
+        learnerCopy(responseLanguage).directorFallbackMessage;
       this.state = {
         ...this.state,
         directorFallback: { timestamp, message },
@@ -738,6 +813,9 @@ export class StageManager {
     } finally {
       this.inFlight = false;
       this.changed();
+      // Conclusions are injected before this point, so the next accepted
+      // transcript queues its acknowledgement behind the prior conclusion.
+      queueMicrotask(() => this.startNextVoiceTranscript());
     }
   }
 
@@ -745,7 +823,7 @@ export class StageManager {
     return this.inFlight;
   }
 
-  private context() {
+  private context(responseLanguage: DirectorResponseLanguage) {
     const benches: Record<string, JsonValue> = {};
     for (const benchRef of this.pack.benches) {
       const runtime = this.benches.get(benchRef.id)?.getState();
@@ -758,7 +836,7 @@ export class StageManager {
       currentBeatId: this.state.currentBeatId,
       board: asJson(boardSnapshot(this.boardStore.getState())),
       benches,
-      responseLanguage: this.responseLanguage,
+      responseLanguage,
       semanticEvents: this.state.semanticEvents,
       conversation: this.state.conversation,
       predictions: this.state.predictions,
@@ -859,7 +937,10 @@ export class StageManager {
     return { matchingEntryActions, result };
   }
 
-  private async runDirectorLoop(trigger: TriggerEvent) {
+  private async runDirectorLoop(
+    trigger: TriggerEvent,
+    responseLanguage: DirectorResponseLanguage,
+  ) {
     const priorResponses: DirectorResponse[] = [];
     let toolResults: ToolResult[] = [];
     let transitionRepair:
@@ -871,7 +952,7 @@ export class StageManager {
         }
       | undefined;
     for (let round = 0; round < MAX_DIRECTOR_ROUNDS; round += 1) {
-      const context = this.context();
+      const context = this.context(responseLanguage);
       const serializedContext = JSON.stringify(context);
       const inputRecord = {
         timestamp: this.now(),
@@ -1191,6 +1272,9 @@ export class StageManager {
             !error.message.startsWith("Director unavailable:"),
         ),
       };
+      if (completesLesson) {
+        this.clearPendingVoiceTranscripts();
+      }
       if (transitionRepair?.targetBeatId === response.beatId) {
         transitionRepair = undefined;
       }

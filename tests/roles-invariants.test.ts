@@ -261,32 +261,240 @@ describe("roles.md §7 contract invariants", () => {
     ).toHaveLength(2);
   });
 
-  it("does not accept and acknowledge a voice turn while Stage cannot reserve it", async () => {
+  it("queues voice turns FIFO and binds each turn to its received language", async () => {
     let resolveDirector!: (response: DirectorResponse) => void;
     const pendingDirector = new Promise<DirectorResponse>((resolve) => {
       resolveDirector = resolve;
     });
     const requests: DirectorRoundRequest[] = [];
-    const { manager } = setup([], vi.fn(), async (request) => {
+    const events: string[] = [];
+    const injectConclusion = vi.fn((text: string) => {
+      events.push(`conclusion:${text}`);
+    });
+    const { manager } = setup([], injectConclusion, async (request) => {
       requests.push(request);
-      return pendingDirector;
+      events.push(`director:${request.currentStudentInput}`);
+      if (requests.length === 1) return pendingDirector;
+      return response({
+        conclusions: [`reply-${requests.length}`],
+      });
     });
     manager.setChannel("voice");
 
-    expect(manager.submitVoiceTranscript("first utterance")).toBe("accepted");
-    expect(manager.isDirectorInFlight()).toBe(true);
-    expect(manager.submitVoiceTranscript("second utterance")).toBe(
-      "suppressed",
+    expect(manager.submitVoiceTranscript("first utterance", "en")).toBe(
+      "accepted",
     );
+    expect(manager.isDirectorInFlight()).toBe(true);
+    const second = manager.submitVoiceTranscript("second utterance", "ja");
+    manager.setResponseLanguage("fr");
+    const third = manager.submitVoiceTranscript("third utterance", "fr");
+    expect(second).toBeInstanceOf(Promise);
+    expect(third).toBeInstanceOf(Promise);
+    void Promise.resolve(second).then((disposition) => {
+      events.push(`ready:second:${disposition}`);
+    });
+    void Promise.resolve(third).then((disposition) => {
+      events.push(`ready:third:${disposition}`);
+    });
+
     expect(
       manager
         .getSnapshot()
         .conversation.filter((entry) => entry.role === "student"),
     ).toHaveLength(1);
 
+    resolveDirector(
+      response({
+        conclusions: ["reply-1"],
+      }),
+    );
+    await expect(second).resolves.toBe("accepted");
+    await expect(third).resolves.toBe("accepted");
+    await vi.waitFor(() => expect(requests).toHaveLength(3));
+    await vi.waitFor(() => expect(injectConclusion).toHaveBeenCalledTimes(3));
+
+    expect(
+      requests.map((request) => request.currentStudentInput),
+    ).toEqual(["first utterance", "second utterance", "third utterance"]);
+    expect(
+      requests.map((request) => request.context.responseLanguage),
+    ).toEqual(["en", "ja", "fr"]);
+    expect(
+      manager
+        .getSnapshot()
+        .conversation.filter((entry) => entry.role === "student"),
+    ).toHaveLength(3);
+    expect(events).toEqual([
+      "director:first utterance",
+      "conclusion:reply-1",
+      "director:second utterance",
+      "ready:second:accepted",
+      "conclusion:reply-2",
+      "director:third utterance",
+      "ready:third:accepted",
+      "conclusion:reply-3",
+    ]);
+  });
+
+  it("continues the queued voice turn after a Director failure", async () => {
+    const requests: DirectorRoundRequest[] = [];
+    const { manager, injectConclusion } = setup(
+      [],
+      vi.fn(),
+      async (request) => {
+        requests.push(request);
+        if (requests.length === 1) {
+          throw new Error("Director unavailable");
+        }
+        return response({ conclusions: ["Recovered in Japanese."] });
+      },
+    );
+    manager.setChannel("voice");
+
+    expect(manager.submitVoiceTranscript("first utterance", "en")).toBe(
+      "accepted",
+    );
+    const queued = manager.submitVoiceTranscript("second utterance", "ja");
+
+    await expect(queued).resolves.toBe("accepted");
+    await vi.waitFor(() => expect(manager.isDirectorInFlight()).toBe(false));
+    expect(requests).toHaveLength(2);
+    expect(requests[1].context.responseLanguage).toBe("ja");
+    expect(injectConclusion).toHaveBeenCalledWith("Recovered in Japanese.");
+    expect(manager.getSnapshot().directorFallback).toBeNull();
+  });
+
+  it("does not let a queued language rewrite the active turn's off-topic redirect", async () => {
+    let resolveFirst!: (response: DirectorResponse) => void;
+    const firstResponse = new Promise<DirectorResponse>((resolve) => {
+      resolveFirst = resolve;
+    });
+    const requests: DirectorRoundRequest[] = [];
+    const { manager, injectConclusion } = setup(
+      [],
+      vi.fn(),
+      async (request) => {
+        requests.push(request);
+        if (requests.length === 1) return firstResponse;
+        return response({ conclusions: ["Revenons à l'expérience."] });
+      },
+    );
+    manager.setChannel("voice");
+
+    expect(
+      manager.submitVoiceTranscript(
+        "火星について詩を書いてください。",
+        "ja",
+      ),
+    ).toBe("accepted");
+    const queuedFrench = manager.submitVoiceTranscript(
+      "Pourquoi ce taux converge-t-il ?",
+      "fr",
+    );
+    resolveFirst(
+      response({
+        conclusions: ["火星の赤い砂についての詩です。"],
+      }),
+    );
+
+    await expect(queuedFrench).resolves.toBe("accepted");
+    await vi.waitFor(() => expect(injectConclusion).toHaveBeenCalledTimes(2));
+    expect(requests[0].context.responseLanguage).toBe("ja");
+    expect(injectConclusion.mock.calls[0][0]).toBe(
+      learnerCopy("ja").offTopicRedirect,
+    );
+    expect(requests[1].context.responseLanguage).toBe("fr");
+  });
+
+  it("keeps an active completion localized and clears queued voice turns", async () => {
+    const boardStore = createBoardStore(catalog);
+    const seed = new StageManager({
+      pack,
+      catalog,
+      boardStore,
+      callDirector: async () => {
+        throw new Error("unused");
+      },
+    }).getSnapshot();
+    let resolveCompletion!: (response: DirectorResponse) => void;
+    const completion = new Promise<DirectorResponse>((resolve) => {
+      resolveCompletion = resolve;
+    });
+    const requests: DirectorRoundRequest[] = [];
+    const injectConclusion = vi.fn();
+    const finalBeatId = pack.plan.at(-1)?.id;
+    expect(finalBeatId).toBeDefined();
+    const manager = new StageManager({
+      pack,
+      catalog,
+      boardStore,
+      restored: {
+        ...seed,
+        currentBeatId: finalBeatId!,
+      },
+      injectConclusion,
+      callDirector: async (request) => {
+        requests.push(request);
+        return completion;
+      },
+    });
+    manager.setChannel("voice");
+
+    expect(
+      manager.submitVoiceTranscript("学んだことをまとめます。", "ja"),
+    ).toBe("accepted");
+    const queuedFrench = manager.submitVoiceTranscript(
+      "Expliquez encore la fin.",
+      "fr",
+    );
+    const japaneseCompletion =
+      "安定性と形状の関係を説明できました。レッスン完了。";
+    resolveCompletion(
+      response({
+        beatId: finalBeatId!,
+        conclusions: [japaneseCompletion],
+      }),
+    );
+
+    await expect(queuedFrench).resolves.toBe("suppressed");
+    await vi.waitFor(() =>
+      expect(manager.getSnapshot().lessonComplete).toBe(true),
+    );
+    expect(requests).toHaveLength(1);
+    expect(requests[0].context.responseLanguage).toBe("ja");
+    expect(injectConclusion).toHaveBeenCalledWith(japaneseCompletion);
+    expect(
+      manager
+        .getSnapshot()
+        .conversation.some((entry) => entry.text === "Expliquez encore la fin."),
+    ).toBe(false);
+  });
+
+  it("clears queued voice turns when voice closes", async () => {
+    let resolveDirector!: (response: DirectorResponse) => void;
+    const firstDirector = new Promise<DirectorResponse>((resolve) => {
+      resolveDirector = resolve;
+    });
+    const requests: DirectorRoundRequest[] = [];
+    const { manager } = setup([], vi.fn(), async (request) => {
+      requests.push(request);
+      return firstDirector;
+    });
+    manager.setChannel("voice");
+
+    expect(manager.submitVoiceTranscript("first utterance")).toBe("accepted");
+    const queued = manager.submitVoiceTranscript("stale queued utterance");
+    manager.setChannel("text");
+
+    await expect(queued).resolves.toBe("suppressed");
     resolveDirector(response());
     await vi.waitFor(() => expect(manager.isDirectorInFlight()).toBe(false));
     expect(requests).toHaveLength(1);
+    expect(
+      manager
+        .getSnapshot()
+        .conversation.some((entry) => entry.text === "stale queued utterance"),
+    ).toBe(false);
   });
 
   it.each([

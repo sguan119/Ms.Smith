@@ -130,7 +130,10 @@ function connectedHarness(options?: {
   onFallback?: (reason: string) => void;
   onStudentTranscript?: (
     text: string,
-  ) => StudentTranscriptDisposition | void;
+  ) =>
+    | StudentTranscriptDisposition
+    | void
+    | Promise<StudentTranscriptDisposition | void>;
   traces?: RealtimeTraceEntry[];
   autoSessionUpdated?: boolean;
 }) {
@@ -414,6 +417,98 @@ describe("Actor Realtime GA session", () => {
     expect(
       channel.sent.filter((event) => event.type === "response.create"),
     ).toHaveLength(2);
+  });
+
+  it("uses the completed item's language when a queued transcript is accepted later", async () => {
+    let resolveDisposition!: (
+      disposition: StudentTranscriptDisposition,
+    ) => void;
+    const disposition = new Promise<StudentTranscriptDisposition>(
+      (resolve) => {
+        resolveDisposition = resolve;
+      },
+    );
+    const onStudentTranscript = vi.fn(() => disposition);
+    const { actor, channel } = connectedHarness({ onStudentTranscript });
+    await actor.connect();
+    actor.setLanguage("ja");
+    channel.sent.length = 0;
+
+    channel.emit({
+      type: "conversation.item.input_audio_transcription.completed",
+      item_id: "utterance-ja",
+      transcript: "小さい学習率なら。",
+    });
+    actor.setLanguage("fr");
+    resolveDisposition("accepted");
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const acknowledgementRequest = channel.sent.find(
+      (event) => event.type === "response.create",
+    );
+    expect(JSON.stringify(acknowledgementRequest)).toContain(
+      learnerCopy("ja").acknowledgement,
+    );
+    expect(JSON.stringify(acknowledgementRequest)).not.toContain(
+      learnerCopy("fr").acknowledgement,
+    );
+  });
+
+  it("serializes protected acknowledgements and conclusions without cancelling them", async () => {
+    const onStudentTranscript = vi.fn(
+      (): StudentTranscriptDisposition => "accepted",
+    );
+    const { actor, channel } = connectedHarness({ onStudentTranscript });
+    await actor.connect();
+    channel.sent.length = 0;
+
+    channel.emit({
+      type: "conversation.item.input_audio_transcription.completed",
+      item_id: "utterance-1",
+      transcript: "first",
+    });
+    actor.injectConclusion("first conclusion");
+    channel.emit({
+      type: "conversation.item.input_audio_transcription.completed",
+      item_id: "utterance-2",
+      transcript: "second",
+    });
+
+    expect(
+      channel.sent.filter((event) => event.type === "response.cancel"),
+    ).toHaveLength(0);
+    channel.emit({
+      type: "response.created",
+      response: { id: "ack-1" },
+    });
+    channel.emit({
+      type: "response.done",
+      response: { id: "ack-1", status: "completed" },
+    });
+    await Promise.resolve();
+    channel.emit({
+      type: "response.created",
+      response: { id: "conclusion-1" },
+    });
+    channel.emit({
+      type: "response.done",
+      response: { id: "conclusion-1", status: "completed" },
+    });
+    await Promise.resolve();
+
+    const items = channel.sent
+      .filter((event) => event.type === "conversation.item.create")
+      .map((event) => JSON.stringify(event));
+    expect(items).toHaveLength(3);
+    expect(items[0]).toContain("ACKNOWLEDGEMENT_VERBATIM");
+    expect(items[1]).toContain(
+      "DIRECTOR_CONCLUSION_VERBATIM\\nfirst conclusion",
+    );
+    expect(items[2]).toContain("ACKNOWLEDGEMENT_VERBATIM");
+    expect(
+      channel.sent.filter((event) => event.type === "response.cancel"),
+    ).toHaveLength(0);
   });
 
   it("uses GA session.update, server_vad, transcription, echo cancellation, and exactly five Actor tools", async () => {

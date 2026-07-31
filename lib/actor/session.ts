@@ -387,6 +387,8 @@ export class ActorSession {
         },
       },
       `Speak exactly this acknowledgement and nothing else:\n${acknowledgement}`,
+      false,
+      false,
     );
     return true;
   }
@@ -412,7 +414,9 @@ export class ActorSession {
       },
       `Speak exactly this conclusion and nothing else:\n${text}`,
       false,
-      options.interruptible ?? true,
+      // Verbatim teaching conclusions must finish before a queued turn's
+      // acknowledgement begins.
+      options.interruptible ?? false,
     );
     return true;
   }
@@ -678,7 +682,7 @@ export class ActorSession {
           text: transcript,
           final: true,
         });
-        this.dispatchStudentTranscript(transcript);
+        this.dispatchStudentTranscript(transcript, this.language);
       }
       return;
     }
@@ -782,7 +786,10 @@ export class ActorSession {
     this.scheduleToolFollowup();
   }
 
-  private dispatchStudentTranscript(transcript: string) {
+  private dispatchStudentTranscript(
+    transcript: string,
+    responseLanguage: RealtimeLanguage,
+  ) {
     let result:
       | StudentTranscriptDisposition
       | void
@@ -796,7 +803,10 @@ export class ActorSession {
     if (result instanceof Promise) {
       void result
         .then((disposition) =>
-          this.handleStudentDisposition(disposition ?? "accepted"),
+          this.handleStudentDisposition(
+            disposition ?? "accepted",
+            responseLanguage,
+          ),
         )
         .catch((error) =>
           this.fallback(
@@ -805,11 +815,12 @@ export class ActorSession {
         );
       return;
     }
-    this.handleStudentDisposition(result ?? "accepted");
+    this.handleStudentDisposition(result ?? "accepted", responseLanguage);
   }
 
   private handleStudentDisposition(
     disposition: StudentTranscriptDisposition,
+    responseLanguage: RealtimeLanguage,
   ) {
     if (disposition !== "accepted" || !this.isConnected()) return;
     // With automatic VAD interruption disabled, a semantically accepted turn
@@ -821,7 +832,7 @@ export class ActorSession {
       this.interruptionPending = true;
       this.send({ type: "response.cancel" });
     }
-    const acknowledgement = learnerCopy(this.language).acknowledgement;
+    const acknowledgement = learnerCopy(responseLanguage).acknowledgement;
     this.enqueueResponse(
       {
         type: "conversation.item.create",
@@ -837,6 +848,8 @@ export class ActorSession {
         },
       },
       `Speak exactly this acknowledgement and nothing else:\n${acknowledgement}`,
+      false,
+      false,
     );
   }
 
