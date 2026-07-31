@@ -515,6 +515,10 @@ function ClassroomSession({
       className={styles.classShell}
       data-classroom-layout={recipeOpen ? "recipe" : "recording"}
     >
+      <div className={styles.voiceReminder} role="note">
+        <span aria-hidden="true">🎧</span>
+        <span>Wear headphones in voice mode, or Ms.Smith will hear an echo.</span>
+      </div>
       <div className={styles.boardColumn}>
         <BoardSurface
           catalog={catalog}
