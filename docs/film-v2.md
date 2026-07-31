@@ -74,7 +74,9 @@ remotion/film-v2/
   Board.tsx              chalk sketch → cards → bench → eraser
   board-content.ts       which lesson cards are on the board, and where
   ChalkOutro.tsx         Act 6's board: the figure, the lines, the architecture sketch
-  Chrome.tsx             header, rails, live transcript, conversation strip
+  Chrome.tsx             header, thumbnail rail, verdict rail, conversation
+                         strip — including the live caption, which is where the
+                         dialogue is written once the app is up
   TeacherFigure.tsx      the teacher standing in the room, and the dust she becomes
   EyelidWipe.tsx         waking up, from the inside: two eye-shaped holes in a black frame
   CursorLayer.tsx        two cursors, name flags, click ripples
@@ -142,7 +144,7 @@ npm run film:render              # out/ms-smith-film-v2.mp4
 npm run film:still               # a single frame, for checking a shot
 npm run voiceover:film-v2        # (re)generate voiceover + rewrite the manifest's timings
 npm run voiceover:film-v2:muffle # the muffled take of Ms. Smith's first call
-npm run sfx:film-v2:snore        # re-synthesise the snore the film opens on
+npm run sfx:film-v2:snore        # re-cut the snore the film opens on (needs the source recording)
 ```
 
 Render with `--concurrency=3 --timeout=120000`. Two things about long renders are worth knowing,
@@ -183,8 +185,9 @@ readout is computed by `lib/sim/quadratic.ts` at render time — there are no ha
 - **Ambience, effects and score are not cut yet.** `sound.ts` already has the full cue sheet with
   timings; drop the mp3s into `public/video/film-v2-sfx/` under the filenames listed there and set
   the composition's `sound` prop to `true`. The one exception is the opening snore, which is part of
-  the shot rather than ambience: it is synthesised by `npm run sfx:film-v2:snore` and plays with the
-  dialogue, ungated. Until the rest lands there is dead air from the second "Sam." to "Morning." —
+  the shot rather than ambience: it is cut by `npm run sfx:film-v2:snore` and plays with the
+  dialogue, ungated. That one is sampled from a local screen recording and has no licence on record —
+  see the note at the top of the script before the film goes anywhere public. Until the rest lands there is dead air from the second "Sam." to "Morning." —
   about 2.8 seconds over the blinks, which the classroom ambience cue is already timed to cover.
 - **The optional Chinese beats** (`zh-ask` / `zh-answer`) are not staged. They belong in Act 4 after
   `rescue-fix`; adding them means two beats in the manifest and one cue block in `cues.ts`.

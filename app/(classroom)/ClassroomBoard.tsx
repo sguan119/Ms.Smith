@@ -296,7 +296,11 @@ function ClassroomSession({
     const callbacks: ActorSessionCallbacks = {
         onStateChange: (next) => setVoiceState(next),
         onCaption: (caption) => {
-          setLiveCaption(caption);
+          // Student speech arrives on this channel too, but this caption is
+          // labelled as the teacher and already has the transcript rail of its
+          // own — showing it here puts the learner's words in Ms. Smith's
+          // mouth and cuts off whatever she was mid-sentence saying.
+          if (caption.speaker === "actor") setLiveCaption(caption);
           if (caption.final && caption.speaker === "actor") {
             manager.recordActorTranscript(caption.text);
             if (

@@ -1,12 +1,14 @@
+import { BOARD_ITEMS } from "./board-content";
 import { CUES } from "./cues";
 import { MemojiWindow } from "./Memoji";
 import { VOICED_BEATS } from "./narration";
 import { floorAt, scriptedLevel } from "./Speech";
 import {
+  BENCH_BLUE,
   CONVO_HEIGHT,
   CONVO_NAVY,
-  CONVO_TAN,
   HEADER_HEIGHT,
+  INK,
   MEMOJI,
   MONO,
   MUTED,
@@ -19,7 +21,7 @@ import {
 } from "./theme";
 import { EASE_OUT, EASE_POP, ramp } from "./timing";
 
-// The product's chrome: thumbnail rail, header, transcript rail, conversation
+// The product's chrome: thumbnail rail, header, verdict rail, conversation
 // strip. It fades up around the board in Act 2 — the room does not cut to the
 // app, the app grows out of the room.
 
@@ -153,24 +155,41 @@ const ThumbnailRail: React.FC = () => (
 );
 
 /**
- * The transcript rail: the conversation, as it happens. Bottom-anchored, both
- * because that is how a live transcript behaves and because the first-person
- * framing crops the top of the plate — anything anchored up there gets cut.
+ * The right rail. The conversation used to live here, which was wrong: in the
+ * product the transcript is a caption inside the conversation strip, and this
+ * rail is the verdict rail — what the class has claimed and what the bench has
+ * since proven wrong. The film now matches, so this is evidence, not dialogue.
+ *
+ * It stays mostly empty through Act 1–3 because it honestly is: the counters are
+ * the live ones, and they only start moving once she fills the board.
  */
-const TRANSCRIPT = { top: 118, bottom: PLATE.height - CONVO_HEIGHT - 34 };
+const VerdictRail: React.FC<{ t: number }> = ({ t }) => {
+  const onBoard = BOARD_ITEMS.filter(
+    (_, index) => t >= CUES.cardsFrom + index * CUES.cardStagger,
+  ).length;
 
-const TranscriptRail: React.FC<{ t: number }> = ({ t }) => {
-  const said = VOICED_BEATS.filter((beat) => t >= beat.startSeconds);
-  // Top-anchored while it fits — an empty rail with two lines pinned to the
-  // floor looks broken — then scrolled up once it overflows. The height has to
-  // be estimated rather than measured, because Remotion renders each frame
-  // without a layout pass it can read back.
-  const viewport = TRANSCRIPT.bottom - TRANSCRIPT.top - 10;
-  const estimated = said.reduce(
-    (total, beat) => total + 15 + Math.ceil(beat.text.length / 37) * 15 + 14,
-    0,
+  const counter = (label: string, value: string, index: number) => (
+    <div
+      key={label}
+      style={{
+        borderTop: "1px solid rgba(27, 25, 23, 0.09)",
+        color: "#6f6a63",
+        display: "flex",
+        fontFamily: MONO,
+        fontSize: 10,
+        justifyContent: "space-between",
+        left: 18,
+        letterSpacing: "0.02em",
+        padding: "7px 0",
+        position: "absolute",
+        top: PLATE.height - CONVO_HEIGHT - 92 + index * 25,
+        width: RAIL_RIGHT - 36,
+      }}
+    >
+      <span>{label}</span>
+      <span style={{ color: "#4a463f", fontWeight: 600 }}>{value}</span>
+    </div>
   );
-  const offset = Math.max(0, estimated - viewport);
 
   return (
     <div
@@ -186,72 +205,63 @@ const TranscriptRail: React.FC<{ t: number }> = ({ t }) => {
         width: RAIL_RIGHT,
       }}
     >
-      <span
-        style={{
-          color: "#6f6a63",
-          fontFamily: MONO,
-          fontSize: 10,
-          left: 18,
-          letterSpacing: "0.08em",
-          position: "absolute",
-          textTransform: "uppercase",
-          top: TRANSCRIPT.top - 26,
-        }}
-      >
-        transcript
-      </span>
+      {/* Kept below the top crop, like the thumbnail rail: at this framing
+          anything above plate y ≈ 74 is off-frame. */}
       <div
         style={{
-          borderTop: "1px solid rgba(27, 25, 23, 0.1)",
-          height: TRANSCRIPT.bottom - TRANSCRIPT.top,
+          alignItems: "flex-start",
+          display: "flex",
+          justifyContent: "space-between",
           left: 18,
-          overflow: "hidden",
           position: "absolute",
-          top: TRANSCRIPT.top,
+          top: 88,
           width: RAIL_RIGHT - 36,
         }}
       >
-        <div style={{ paddingTop: 10, translate: `0px ${-offset}px` }}>
-          {said.map((beat) => {
-            const fresh = ramp(t, [beat.startSeconds, beat.startSeconds + 0.35]);
-            return (
-              <div
-                key={beat.id}
-                style={{ marginBottom: 14, opacity: 0.5 + fresh * 0.5 }}
-              >
-                <span
-                  style={{
-                    color: beat.speaker === "teacher" ? CONVO_TAN : ORANGE,
-                    display: "block",
-                    fontFamily: MONO,
-                    fontSize: 9,
-                    fontWeight: 600,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  {beat.speaker === "teacher"
-                    ? "ms. smith"
-                    : beat.speaker === "student"
-                      ? "you"
-                      : "narration"}
-                </span>
-                <p
-                  style={{
-                    color: "#4a463f",
-                    fontFamily: MONO,
-                    fontSize: 11,
-                    lineHeight: 1.36,
-                    margin: "3px 0 0",
-                  }}
-                >
-                  {beat.text}
-                </p>
-              </div>
-            );
-          })}
+        <div>
+          <span
+            style={{
+              color: "#6f6a63",
+              display: "block",
+              fontFamily: MONO,
+              fontSize: 10,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+            }}
+          >
+            learning evidence
+          </span>
+          <strong
+            style={{
+              color: INK,
+              display: "block",
+              fontFamily: SANS,
+              fontSize: 17,
+              fontWeight: 600,
+              letterSpacing: "-0.01em",
+              marginTop: 3,
+            }}
+          >
+            Verdict rail
+          </strong>
         </div>
+        <span
+          style={{
+            border: "1px solid rgba(27, 25, 23, 0.18)",
+            borderRadius: 7,
+            color: "#4a463f",
+            fontFamily: SANS,
+            fontSize: 11,
+            padding: "5px 9px",
+          }}
+        >
+          Recipes
+        </span>
       </div>
+
+      {counter("elements on board", String(onBoard), 0)}
+      {counter("student predictions", t >= CUES.run3 ? "1" : "0", 1)}
+      {counter("snapshot", "saved", 2)}
     </div>
   );
 };
@@ -263,6 +273,12 @@ const TranscriptRail: React.FC<{ t: number }> = ({ t }) => {
 const ConversationStrip: React.FC<{ t: number }> = ({ t }) => {
   const floor = floorAt(t);
   const youLevel = scriptedLevel(t, "student");
+  // Whoever is speaking, or whoever spoke last. Narration is skipped: in Act 6
+  // that is older Sam talking about the product from outside it, and putting his
+  // voice-over in the room's caption would make it something said in the room.
+  const said = VOICED_BEATS.filter(
+    (beat) => t >= beat.startSeconds && beat.speaker !== "narrator",
+  ).at(-1);
   const memojiIn = ramp(t, [CUES.memojiIn, CUES.memojiIn + 0.5], [0, 1], {
     easing: EASE_POP,
   });
@@ -296,48 +312,87 @@ const ConversationStrip: React.FC<{ t: number }> = ({ t }) => {
         <MemojiWindow width={104} height={78} level={youLevel} t={t} />
       </div>
 
-      {/* who has the floor; the subtitle lands directly under this */}
-      <span
-        style={{
-          color: floor === "student" ? ORANGE : CONVO_TAN,
-          fontFamily: MONO,
-          fontSize: 10,
-          fontWeight: 600,
-          left: 168,
-          letterSpacing: "0.08em",
-          position: "absolute",
-          textTransform: "uppercase",
-          top: 26,
-        }}
-      >
-        {floor === "student"
-          ? "you · speaking"
-          : floor === "teacher"
-            ? "ms. smith · speaking"
-            : "ms. smith · listening"}
-      </span>
+      {/* The live caption — the product's transcript, in the product's place.
+          This carries every word of Acts 2–5, so the film's own subtitle stands
+          down while it is up (see Subtitles.tsx). It holds the last line after a
+          speaker stops rather than clearing, because that is what a caption does
+          and because a strip that empties between beats flickers. */}
+      <div style={{ left: 168, position: "absolute", top: 26, width: 480 }}>
+        <span
+          style={{
+            background: said?.speaker === "student" ? ORANGE : BENCH_BLUE,
+            borderRadius: 999,
+            color: "#ffffff",
+            display: "inline-block",
+            fontFamily: MONO,
+            fontSize: 10,
+            fontWeight: 600,
+            letterSpacing: "0.08em",
+            padding: "3px 8px",
+            textTransform: "uppercase",
+          }}
+        >
+          {said?.speaker === "student" ? "you" : "ms.smith"}
+        </span>
+        <p
+          style={{
+            color: "#f2f5f8",
+            fontFamily: SANS,
+            // The product sets 19px. This is a shade larger because in the film
+            // it is the only place the dialogue is written down — the subtitle
+            // that used to carry it is off — and 19px at this scale is a label
+            // rather than a caption.
+            fontSize: 22,
+            lineHeight: 1.34,
+            margin: "7px 0 0",
+            textShadow: "0 1px 3px rgba(0, 0, 0, 0.45)",
+          }}
+        >
+          {said?.text ?? "Captions are always on."}
+        </p>
+      </div>
 
-      {/* composer */}
+      {/* the voice controls, tucked left of the orb */}
       <div
         style={{
           alignItems: "center",
-          background: "rgba(255, 255, 255, 0.07)",
-          border: "1px solid rgba(242, 245, 248, 0.16)",
-          borderRadius: 8,
-          boxSizing: "border-box",
-          color: "rgba(242, 245, 248, 0.42)",
           display: "flex",
-          fontFamily: SANS,
-          fontSize: 13,
-          height: 32,
-          left: 168,
-          padding: "0 12px",
+          gap: 3,
+          height: 28,
+          left: 672,
           position: "absolute",
-          top: 112,
-          width: 520,
+          top: 30,
         }}
       >
-        ask Ms. Smith anything…
+        {[8, 17, 25, 13, 7].map((height, index) => (
+          <i
+            key={index}
+            style={{
+              background: ORANGE,
+              borderRadius: 2,
+              display: "block",
+              height: floor === "student" ? height : height * 0.45,
+              width: 3,
+            }}
+          />
+        ))}
+      </div>
+      <div
+        style={{
+          border: "1px solid rgba(247, 244, 239, 0.34)",
+          borderRadius: 8,
+          boxSizing: "border-box",
+          color: "rgba(247, 244, 239, 0.78)",
+          fontFamily: MONO,
+          fontSize: 10,
+          left: 706,
+          padding: "8px 10px",
+          position: "absolute",
+          top: 30,
+          whiteSpace: "nowrap",
+        }}
+      >
+        ⌨ type instead
       </div>
     </div>
   );
@@ -353,7 +408,7 @@ export const Chrome: React.FC<{ t: number }> = ({ t }) => {
     <div style={{ opacity: arrival }}>
       <ThumbnailRail />
       <Header />
-      <TranscriptRail t={t} />
+      <VerdictRail t={t} />
       <ConversationStrip t={t} />
     </div>
   );

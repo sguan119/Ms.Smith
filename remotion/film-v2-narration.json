@@ -1,11 +1,11 @@
 {
   "source": "vedio design/ms-smith-film-v2.md",
-  "durationSeconds": 113.2,
-  "model": "gpt-4o-mini-tts",
+  "durationSeconds": 133.474,
+  "model": "eleven_v3",
   "voices": {
-    "teacher": "alloy",
-    "student": "cedar",
-    "narrator": "ash"
+    "teacher": "cgSgspJ2msm6clMCkdW9",
+    "student": "bIHbv24MWmeRgasZH58o",
+    "narrator": "nPczCjzI2devNBz1zQrb"
   },
   "beats": [
     {
@@ -15,25 +15,25 @@
       "startSeconds": 0,
       "text": "…Sam? … Sam.",
       "direction": "A teacher gently waking a dozing student from across a quiet classroom. Soft, amused, unhurried. A long pause between the two calls; a smile in the second one.",
-      "audio": "video/film-v2-voiceover/wake-call.mp3",
-      "durationSeconds": 2.904
+      "audio": "video/film-v2-voiceover-11labs/wake-call.mp3",
+      "durationSeconds": 2.534
     },
     {
       "id": "wake-tease",
       "scene": "wake",
       "speaker": "teacher",
-      "startSeconds": 5,
+      "startSeconds": 3.034,
       "speed": 1.12,
       "text": "Morning. …Good dream?",
       "direction": "Dry, playful, very warm. A clear pause before 'Good dream?', one eyebrow raised in the voice.",
-      "audio": "video/film-v2-voiceover/wake-tease.mp3",
-      "durationSeconds": 1.128
+      "audio": "video/film-v2-voiceover-11labs/wake-tease.mp3",
+      "durationSeconds": 1.985
     },
     {
       "id": "morph",
       "scene": "wake",
       "speaker": "none",
-      "startSeconds": 6.65,
+      "startSeconds": 5.519,
       "text": "",
       "direction": ""
     },
@@ -41,7 +41,7 @@
       "id": "reveal",
       "scene": "reveal",
       "speaker": "none",
-      "startSeconds": 9.5,
+      "startSeconds": 7.569,
       "text": "",
       "direction": ""
     },
@@ -49,167 +49,178 @@
       "id": "recap-q",
       "scene": "recap",
       "speaker": "student",
-      "startSeconds": 15.2,
+      "startSeconds": 10.969,
       "speed": 1.12,
       "text": "Wait... where were we?",
       "direction": "A young student who has just woken up. Groggy and embarrassed at first, then more alert by the question. Casual everyday speech in one natural thought.",
-      "audio": "video/film-v2-voiceover/recap-q.mp3",
-      "durationSeconds": 2.088
+      "audio": "video/film-v2-voiceover-11labs/recap-q.mp3",
+      "durationSeconds": 2.064
     },
     {
       "id": "recap-a",
       "scene": "recap",
       "speaker": "teacher",
-      "startSeconds": 18.3,
+      "startSeconds": 13.533,
       "speed": 1.12,
       "text": "Learning rate — how big a step the model dares to take. …Here, I'll catch you up.",
       "direction": "Warm, brisk, completely forgiving. Light emphasis on 'dares'. Short pause before 'Here'.",
-      "audio": "video/film-v2-voiceover/recap-a.mp3",
-      "durationSeconds": 5.256
+      "audio": "video/film-v2-voiceover-11labs/recap-a.mp3",
+      "durationSeconds": 5.538
     },
     {
       "id": "bench-expand",
       "scene": "bench",
       "speaker": "teacher",
-      "startSeconds": 27.2,
+      "startSeconds": 19.571,
       "speed": 1.12,
       "text": "Words stop helping right about here. …Let me show you.",
       "direction": "Leaning in. A conspiratorial pause before 'Let me show you.'",
-      "audio": "video/film-v2-voiceover/bench-expand.mp3",
-      "durationSeconds": 2.472
+      "audio": "video/film-v2-voiceover-11labs/bench-expand.mp3",
+      "durationSeconds": 4.624
     },
     {
       "id": "canyon-setup",
       "scene": "bench",
       "speaker": "teacher",
-      "startSeconds": 32.1,
+      "startSeconds": 26.623,
       "speed": 1.12,
       "text": "Same step size. New terrain. Watch the ball.",
       "direction": "Clear classroom demonstration. Build mild curiosity toward 'Watch the ball,' while keeping a steady natural pace.",
-      "audio": "video/film-v2-voiceover/canyon-setup.mp3",
-      "durationSeconds": 3.768
+      "audio": "video/film-v2-voiceover-11labs/canyon-setup.mp3",
+      "durationSeconds": 4.676
     },
     {
       "id": "canyon-read",
       "scene": "bench",
       "speaker": "teacher",
-      "startSeconds": 37.05,
+      "startSeconds": 32.481,
       "speed": 1.12,
       "text": "See the zigzag? Stable... but painfully slow.",
       "direction": "Warm, lightly amused observation in a full speaking voice. Give 'painfully slow' a little character without dragging the pace.",
-      "audio": "video/film-v2-voiceover/canyon-read.mp3",
-      "durationSeconds": 4.344
+      "audio": "video/film-v2-voiceover-11labs/canyon-read.mp3",
+      "durationSeconds": 4.101
     },
     {
       "id": "eta-drag",
       "scene": "bench",
       "speaker": "teacher",
-      "startSeconds": 42.35,
+      "startSeconds": 37.538,
       "speed": 1.12,
       "text": "Push the step size up a touch… and the path tightens.",
       "direction": "Speaking while doing; the ellipsis is the drag itself — leave real space there.",
-      "audio": "video/film-v2-voiceover/eta-drag.mp3",
-      "durationSeconds": 4.368
+      "audio": "video/film-v2-voiceover-11labs/eta-drag.mp3",
+      "durationSeconds": 4.049
     },
     {
       "id": "handoff",
       "scene": "bench",
       "speaker": "teacher",
-      "startSeconds": 47.4,
+      "startSeconds": 42.269,
       "speed": 1.12,
       "text": "Your turn. Push eta higher. Go on—break something.",
       "direction": "Mischievous and inviting, with a natural grin on 'break something.' Keep a steady classroom pace. Pronounce eta as AY-tuh.",
-      "audio": "video/film-v2-voiceover/handoff.mp3",
-      "durationSeconds": 4.536
+      "audio": "video/film-v2-voiceover-11labs/handoff.mp3",
+      "durationSeconds": 6.687
     },
     {
       "id": "break-try",
       "scene": "bench",
       "speaker": "student",
-      "startSeconds": 53,
+      "startSeconds": 50.02,
       "speed": 1.12,
       "text": "Okay... point one eight... point two two—",
       "direction": "A young student quietly counting while dragging a control. Focused and absorbed, not acting for an audience. The last number is cut off by the experiment.",
-      "audio": "video/film-v2-voiceover/break-try.mp3",
-      "durationSeconds": 3.312
+      "audio": "video/film-v2-voiceover-11labs/break-try.mp3",
+      "durationSeconds": 5.486
     },
     {
       "id": "break-oops",
       "scene": "bench",
       "speaker": "student",
-      "startSeconds": 57.65,
+      "startSeconds": 56.844,
       "speed": 1.12,
       "text": "Oh— no.",
       "direction": "One involuntary reaction in a single breath: quick surprise followed by a quieter realization. It escapes naturally; it is not a line reading and it is not comedic.",
-      "audio": "video/film-v2-voiceover/break-oops.mp3",
-      "durationSeconds": 2.088
+      "audio": "video/film-v2-voiceover-11labs/break-oops.mp3",
+      "durationSeconds": 2.273
     },
     {
       "id": "rescue-read",
       "scene": "bench",
       "speaker": "teacher",
-      "startSeconds": 60.75,
+      "startSeconds": 60.129,
       "speed": 1.12,
       "text": "There—you found the edge. Past point two, the steep direction can't hold.",
       "direction": "Delighted and quick to catch what happened, with zero blame. Clear teacherly emphasis on 'you found the edge.' Full speaking voice and steady pace.",
-      "audio": "video/film-v2-voiceover/rescue-read.mp3",
-      "durationSeconds": 4.464
+      "audio": "video/film-v2-voiceover-11labs/rescue-read.mp3",
+      "durationSeconds": 5.564
     },
     {
       "id": "rescue-fix",
       "scene": "bench",
       "speaker": "teacher",
-      "startSeconds": 67.3,
+      "startSeconds": 67.779,
       "speed": 1.12,
       "text": "Momentum to the rescue... That edge you hit? The stability boundary. You found it yourself.",
       "direction": "Calm classroom explanation with quiet pride in the last sentence. Keep a consistent pace, then land 'yourself' gently without becoming breathy.",
-      "audio": "video/film-v2-voiceover/rescue-fix.mp3",
-      "durationSeconds": 6.288
+      "audio": "video/film-v2-voiceover-11labs/rescue-fix.mp3",
+      "durationSeconds": 6.713
     },
     {
       "id": "exit",
       "scene": "exit",
       "speaker": "teacher",
-      "startSeconds": 75.45,
+      "startSeconds": 76.354,
       "speed": 1.12,
       "text": "Stuck again? …Just call me. — I'm always here.",
       "direction": "Warm, grounded, and slightly slower than the lesson. A real pause before 'Just call me.' Keep a full natural voice through 'I'm always here'; sincere, not breathy and not whispered.",
-      "audio": "video/film-v2-voiceover/exit.mp3",
-      "durationSeconds": 4.056
+      "audio": "video/film-v2-voiceover-11labs/exit.mp3",
+      "durationSeconds": 4.127
     },
     {
       "id": "outro-why",
       "scene": "outro",
       "speaker": "narrator",
-      "startSeconds": 85.2,
+      "startSeconds": 86.175,
       "speed": 1.08,
-      "text": "Nearly half of STEM students walk away in their first years. …Not because they aren't smart. Because when they got stuck — nothing stopped for them.",
-      "direction": "This is an older Sam looking back, not the classroom student. Measured, personal, quiet conviction. Deliberate pauses at the ellipsis and the dash. Not salesy — this is a memory.",
-      "audio": "video/film-v2-voiceover/outro-why.mp3",
-      "durationSeconds": 9.048
+      "text": "Based on the NCES report, STEM Attrition — forty-eight percent of STEM undergraduates walk away, most in their first years. …Not because they aren't smart. Because when they got stuck — nothing stopped for them.",
+      "direction": "This is an older Sam looking back, not the classroom student. Measured, personal, quiet conviction. Read NCES as separate letters: N, C, E, S. Deliberate pauses at the ellipsis and the dash. Not salesy — this is a memory.",
+      "audio": "video/film-v2-voiceover-11labs/outro-why.mp3",
+      "durationSeconds": 14.89
+    },
+    {
+      "id": "outro-tutor",
+      "scene": "outro",
+      "speaker": "narrator",
+      "startSeconds": 101.371,
+      "speed": 1.12,
+      "text": "The classic fix is one-on-one tutoring — and it works: two full standard deviations. But it can't scale… and even the best tutor can't make an abstraction move the moment you need to see it.",
+      "direction": "This is an older Sam conceding a point before turning it. Even and unhurried; a small lift on 'and it works', then the turn lands on 'But'. The final clause slows slightly, word by word — it is the reason the product exists.",
+      "audio": "video/film-v2-voiceover-11labs/outro-tutor.mp3",
+      "durationSeconds": 11.964
     },
     {
       "id": "outro-how",
       "scene": "outro",
       "speaker": "narrator",
-      "startSeconds": 94.5,
+      "startSeconds": 113.655,
       "speed": 1.22,
       "text": "Everything you just watched is the real product: an AI teacher driving a live board and lab bench through semantic tools — reading every move you make.",
       "direction": "This is an older Sam speaking. Matter-of-fact and a touch faster. Clear technical confidence; this is the engineer speaking, not an advertisement.",
-      "audio": "video/film-v2-voiceover/outro-how.mp3",
-      "durationSeconds": 8.88
+      "audio": "video/film-v2-voiceover-11labs/outro-how.mp3",
+      "durationSeconds": 9.456
     },
     {
       "id": "outro-vision",
       "scene": "outro",
       "speaker": "narrator",
-      "startSeconds": 103.55,
+      "startSeconds": 123.331,
       "speed": 1.18,
-      "text": "Ms. Smith. A teacher who stops for you. …And for the places that never had one — we're bringing a teacher there.",
-      "direction": "This is an older Sam making a quiet promise. Slow emotional shape, while still fitting the film. Let the ellipsis breathe. The last clause is a promise, not a slogan, and should land by one minute fifty-one seconds.",
-      "audio": "video/film-v2-voiceover/outro-vision.mp3",
-      "durationSeconds": 6.888
+      "text": "Ms. Smith. A teacher who stops for you. …And for the classrooms that never had one — we're bringing a teacher there.",
+      "direction": "This is an older Sam making a quiet promise. Slow emotional shape, while still fitting the film. Let the ellipsis breathe. The last clause is a promise, not a slogan.",
+      "audio": "video/film-v2-voiceover-11labs/outro-vision.mp3",
+      "durationSeconds": 7.393
     }
   ],
-  "finalAudio": "video/film-v2-voiceover/ms-smith-film-v2-voiceover-2m.mp3"
+  "finalAudio": "video/film-v2-voiceover-11labs/ms-smith-film-v2-voiceover-2m.mp3"
 }
