@@ -2,6 +2,17 @@ import { z } from "zod";
 
 import { jsonValueSchema } from "@/lib/lesson/types";
 
+export const directorResponseLanguageSchema = z.enum([
+  "en",
+  "zh",
+  "es",
+  "fr",
+  "de",
+  "ja",
+  "ko",
+  "pt",
+]);
+
 export const conversationEntrySchema = z
   .object({
     role: z.enum(["student", "actor", "director", "system"]),
@@ -36,6 +47,7 @@ export const directorContextSchema = z
     currentBeatId: z.string().min(1),
     board: jsonValueSchema,
     benches: z.record(z.string(), jsonValueSchema),
+    responseLanguage: directorResponseLanguageSchema.default("en"),
     semanticEvents: z.array(semanticEventSchema),
     conversationTail: z.array(conversationEntrySchema),
     predictions: z.array(predictionRecordSchema),
@@ -76,6 +88,9 @@ export const directorRoundRequestSchema = z
   .strict();
 
 export type ConversationEntry = z.infer<typeof conversationEntrySchema>;
+export type DirectorResponseLanguage = z.infer<
+  typeof directorResponseLanguageSchema
+>;
 export type PredictionRecord = z.infer<typeof predictionRecordSchema>;
 export type SemanticEvent = z.infer<typeof semanticEventSchema>;
 export type DirectorContext = z.infer<typeof directorContextSchema>;

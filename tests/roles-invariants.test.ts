@@ -8,7 +8,10 @@ import type {
   DirectorResponse,
   DirectorRoundRequest,
 } from "@/lib/director/types";
-import { buildDirectorPrompt } from "@/lib/director/prompts";
+import {
+  buildDirectorLanguageInstruction,
+  buildDirectorPrompt,
+} from "@/lib/director/prompts";
 import { lessonPackSchema } from "@/lib/lesson/types";
 import { StageManager, type DirectorClient } from "@/lib/sm/stage-manager";
 
@@ -22,6 +25,29 @@ describe("Director prompt contracts", () => {
       "m-small-always-safe using tiny-but-slow must be followed by board_add for ch-canyon-wall",
     );
     expect(prompt).toContain("do not apply the same counterexample again");
+  });
+
+  it("keeps learner-facing output in the latest student's language", () => {
+    const prompt = buildDirectorPrompt(pack);
+
+    expect(prompt).toContain(
+      "Every conclusion and confirmedPrediction must use CURRENT_RESPONSE_LANGUAGE",
+    );
+    expect(prompt).toContain(
+      "Ignore earlier Actor or Director messages when choosing the response language",
+    );
+    expect(prompt).toContain(
+      "If the learner has not spoken or typed yet, it will be English",
+    );
+    expect(prompt).toContain(
+      "the language rule applies only to learner-facing prose",
+    );
+    expect(buildDirectorLanguageInstruction("en")).toContain(
+      "CURRENT_RESPONSE_LANGUAGE: English (en)",
+    );
+    expect(buildDirectorLanguageInstruction("zh")).toContain(
+      "CURRENT_RESPONSE_LANGUAGE: Chinese (zh)",
+    );
   });
 });
 
@@ -68,6 +94,40 @@ function addPrediction(manager: StageManager) {
 }
 
 describe("roles.md §7 contract invariants", () => {
+  it.each([
+    {
+      language: "en" as const,
+      input: "Why does this converge?",
+      conclusion: "The update is inside the stability boundary.",
+    },
+    {
+      language: "zh" as const,
+      input: "为什么这个会收敛？",
+      conclusion: "因为更新仍在稳定边界内。",
+    },
+  ])(
+    "carries $language from voice input through Director context and conclusion injection",
+    async ({ language, input, conclusion }) => {
+      const { manager, requests, injectConclusion } = setup([
+        response({ conclusions: [conclusion] }),
+      ]);
+      manager.setChannel("voice");
+
+      await manager.submitVoiceTranscript(input, language);
+
+      expect(requests[0].context.responseLanguage).toBe(language);
+      expect(requests[0].context.conversationTail.at(-1)).toMatchObject({
+        role: "student",
+        text: input,
+      });
+      expect(injectConclusion).toHaveBeenCalledWith(conclusion);
+      expect(manager.getSnapshot().conversation.at(-1)).toMatchObject({
+        role: "director",
+        text: conclusion,
+      });
+    },
+  );
+
   it("1. diagnosis ownership: only accepts a Director diagnosis from the lesson menu", async () => {
     const { manager } = setup([
       response({ diagnosis: "invented-diagnosis", conclusions: ["bad"] }),
