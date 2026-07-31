@@ -110,12 +110,11 @@ Conventions:
 | UI4 | P2 | auto-style | Sidebar stat rows: "elements on board / misconceptions overturned (or student predictions) / snapshot", gray labels with ink values, mono. |
 | UI5 | P1 | visual-diff | Drawer open and closed states each match baseline (the board-elements-don't-move behavior is asserted in e2e D3). |
 
-## J. Beat Progress (per chosen arrangement: 2b chips or 2d progress bars)
+## J. Beat Progress
 
 | ID | P | Method | Case |
 |---|---|---|---|
-| UJ1 | P1 | auto-style | Three beat states are mutually distinct: done (green `A ✓`), in progress (solid blue with white text / orange partially filled bar + orange "in progress" label), not started (dashed outline gray / gray bar). |
-| UJ2 | P2 | auto-style | In the progress-bar arrangement, beat widths are weighted and the in-progress beat shows a partial fill. |
+| UJ1 | P1 | auto-style | The retired beat progress bar is not rendered and has no remaining CSS rules. |
 
 ## K. Global States and Copy
 

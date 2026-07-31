@@ -454,14 +454,6 @@ function ClassroomSession({
   const latestStudent = [...state.conversation]
     .reverse()
     .find((entry) => entry.role === "student");
-  const beatIndex = Math.max(
-    0,
-    pack.plan.findIndex((beat) => beat.id === state.currentBeatId),
-  );
-  const beatWindowStart = Math.max(
-    0,
-    Math.min(beatIndex - 1, pack.plan.length - 3),
-  );
   const boardState = store.getState();
   const boardElements = boardState.boards.flatMap((board) =>
     board.elements.map((element) => ({ ...element, board: board.index + 1 })),
@@ -523,39 +515,6 @@ function ClassroomSession({
       className={styles.classShell}
       data-classroom-layout={recipeOpen ? "recipe" : "recording"}
     >
-      <div className={styles.beatProgress} aria-label="Beat progress">
-        {pack.plan
-          .slice(beatWindowStart, beatWindowStart + 3)
-          .map((beat, index) => {
-            const absoluteIndex = beatWindowStart + index;
-            const status =
-              absoluteIndex < beatIndex
-                ? "done"
-                : absoluteIndex === beatIndex
-                  ? "in-progress"
-                  : "not-started";
-            return (
-              <div
-                data-beat-state={status}
-                key={beat.id}
-                style={{ flexGrow: index + 1 }}
-              >
-                <span>
-                  {String.fromCharCode(65 + index)}
-                  {status === "done" ? " ✓" : ""}
-                </span>
-                <i />
-                <small>
-                  {status === "in-progress"
-                    ? "in progress"
-                    : status === "done"
-                      ? "done"
-                      : "not started"}
-                </small>
-              </div>
-            );
-          })}
-      </div>
       <div className={styles.boardColumn}>
         <BoardSurface
           catalog={catalog}
