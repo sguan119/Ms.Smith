@@ -22,6 +22,8 @@ const catalog = buildBoardCatalog(pack);
 function setup(options?: {
   responses?: DirectorResponse[];
   mode?: "normal" | "demo" | "test";
+  now?: () => number;
+  injectConclusion?: (text: string) => void;
 }) {
   const board = createBoardStore(catalog);
   const requests: DirectorRoundRequest[] = [];
@@ -39,7 +41,8 @@ function setup(options?: {
     boardStore: board,
     callDirector,
     mode: options?.mode,
-    now: () => ++clock,
+    now: options?.now ?? (() => ++clock),
+    injectConclusion: options?.injectConclusion,
   });
   return { board, manager, requests };
 }
@@ -181,14 +184,14 @@ describe("Step 6 product states and fixed-path evidence", () => {
   it("records assertion before the directed canyon preset and recipe", async () => {
     const responses: DirectorResponse[] = [
       {
-        beatId: "beat-condition-number",
+        beatId: "beat-round-bowl",
         toolCalls: [],
         conclusions: ["Let's test the claim."],
         diagnosis: "m-small-always-safe",
         confirmedPrediction: "Small learning rates are always safe",
       },
       {
-        beatId: "beat-condition-number",
+        beatId: "beat-round-bowl",
         toolCalls: [
           {
             callId: "canyon",
@@ -243,21 +246,576 @@ describe("Step 6 product states and fixed-path evidence", () => {
     expect(manager.getSnapshot().recipes).toHaveLength(0);
   });
 
-  it("does not advance a beat whose entry preset was rejected or omitted", async () => {
-    const { manager } = setup({
+  it("repairs a missing entry preset once without applying the rejected response", async () => {
+    const injectConclusion = vi.fn();
+    const { manager, requests } = setup({
       responses: [
         {
           beatId: "beat-same-eta-canyon",
           toolCalls: [],
+          conclusions: ["This premature conclusion must not be spoken."],
+        },
+        {
+          beatId: "beat-round-bowl",
+          toolCalls: [
+            {
+              callId: "repair-preset",
+              name: "bench_preset",
+              arguments: {
+                benchId: "quadratic-optimizer",
+                presetId: "same-eta-canyon",
+              },
+            },
+            {
+              callId: "repair-figure",
+              name: "board_add",
+              arguments: { elementId: "fig-eigen-direction" },
+            },
+            {
+              callId: "repair-key-point",
+              name: "board_add",
+              arguments: { elementId: "kp-oscillation-has-structure" },
+            },
+          ],
           conclusions: [],
         },
+        {
+          beatId: "beat-same-eta-canyon",
+          toolCalls: [],
+          conclusions: ["Now predict which direction will oscillate."],
+        },
       ],
+      injectConclusion,
     });
-    await manager.submitText("Move on without applying the terrain.");
-    expect(manager.getSnapshot().currentBeatId).toBe("beat-round-bowl");
-    expect(manager.getSnapshot().errors.at(-1)?.message).toContain(
-      "entry preset same-eta-canyon was not applied",
+    await manager.submitText(
+      "The run converged directly to the center in eight steps.",
     );
+
+    expect(requests).toHaveLength(3);
+    expect(requests[1].toolResults[0]).toMatchObject({
+      output: {
+        status: "rejected",
+        reason: "missing-required-entry-actions",
+        requiredToolCall: {
+          name: "bench_preset",
+          arguments: {
+            benchId: "quadratic-optimizer",
+            presetId: "same-eta-canyon",
+          },
+        },
+        requiredToolCalls: [
+          {
+            name: "bench_preset",
+            arguments: {
+              benchId: "quadratic-optimizer",
+              presetId: "same-eta-canyon",
+            },
+          },
+          {
+            name: "board_add",
+            arguments: { elementId: "fig-eigen-direction" },
+          },
+          {
+            name: "board_add",
+            arguments: { elementId: "kp-oscillation-has-structure" },
+          },
+        ],
+        requiredEntryActions: [
+          {
+            do: "preset",
+            benchId: "quadratic-optimizer",
+            presetId: "same-eta-canyon",
+          },
+          { do: "add", id: "fig-eigen-direction" },
+          { do: "add", id: "kp-oscillation-has-structure" },
+        ],
+      },
+    });
+    expect(manager.getSnapshot().currentBeatId).toBe(
+      "beat-same-eta-canyon",
+    );
+    expect(requests[2].toolResults).toHaveLength(4);
+    expect(requests[2].toolResults).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ callId: "repair-preset" }),
+        expect.objectContaining({ callId: "repair-figure" }),
+        expect.objectContaining({ callId: "repair-key-point" }),
+      ]),
+    );
+    expect(manager.executionTrace).toEqual([
+      "tool:bench_preset",
+      "tool:board_add",
+      "tool:board_add",
+      "conclusion:Now predict which direction will oscillate.",
+    ]);
+    expect(injectConclusion).toHaveBeenCalledTimes(1);
+    expect(injectConclusion).toHaveBeenCalledWith(
+      "Now predict which direction will oscillate.",
+    );
+    expect(
+      manager
+        .getSnapshot()
+        .conversation.some(
+          (entry) =>
+            entry.text === "This premature conclusion must not be spoken.",
+        ),
+    ).toBe(false);
+    expect(manager.getSnapshot().errors).toHaveLength(0);
+  });
+
+  it("atomically repairs every entry action before a conclusion-only implicit advance", async () => {
+    const injectConclusion = vi.fn();
+    const { board, manager, requests } = setup({
+      responses: [
+        {
+          beatId: "beat-same-eta-canyon",
+          toolCalls: [
+            {
+              callId: "seed-canyon",
+              name: "bench_preset",
+              arguments: {
+                benchId: "quadratic-optimizer",
+                presetId: "same-eta-canyon",
+              },
+            },
+            {
+              callId: "seed-direction",
+              name: "board_add",
+              arguments: { elementId: "fig-eigen-direction" },
+            },
+            {
+              callId: "seed-structure",
+              name: "board_add",
+              arguments: { elementId: "kp-oscillation-has-structure" },
+            },
+          ],
+          conclusions: ["The canyon setup is ready."],
+        },
+        {
+          beatId: "beat-multiplier-stability",
+          toolCalls: [],
+          conclusions: ["Premature multiplier conclusion."],
+        },
+        {
+          beatId: "beat-same-eta-canyon",
+          toolCalls: [
+            {
+              callId: "repair-eigen-update",
+              name: "board_add",
+              arguments: { elementId: "eigen-update" },
+            },
+            {
+              callId: "repair-regime",
+              name: "board_add",
+              arguments: { elementId: "fig-multiplier-regime" },
+            },
+            {
+              callId: "repair-stability",
+              name: "board_add",
+              arguments: { elementId: "stability" },
+            },
+            {
+              callId: "repair-knife-edge",
+              name: "bench_preset",
+              arguments: {
+                benchId: "quadratic-optimizer",
+                presetId: "knife-edge",
+              },
+            },
+            {
+              callId: "repair-challenge",
+              name: "board_add",
+              arguments: { elementId: "ch-find-max-eta" },
+            },
+          ],
+          conclusions: [],
+        },
+        {
+          beatId: "beat-multiplier-stability",
+          toolCalls: [],
+          conclusions: ["Now derive the stable multiplier range."],
+        },
+      ],
+      injectConclusion,
+    });
+    manager.executeTool("board_add", {
+      elementId: "quadratic-optimizer",
+    });
+
+    await manager.submitText("The canyon oscillates in the steep direction.");
+    expect(manager.getSnapshot().currentBeatId).toBe("beat-same-eta-canyon");
+    const traceBeforeMultiplier = manager.executionTrace.length;
+
+    await manager.submitText(
+      "At eta 0.2, the steep multiplier is minus one, causing constant alternating oscillation.",
+    );
+
+    expect(requests).toHaveLength(4);
+    expect(requests[2].toolResults[0]).toMatchObject({
+      output: {
+        status: "rejected",
+        reason: "missing-required-entry-actions",
+        targetBeatId: "beat-multiplier-stability",
+        requiredToolCalls: [
+          {
+            name: "board_add",
+            arguments: { elementId: "eigen-update" },
+          },
+          {
+            name: "board_add",
+            arguments: { elementId: "fig-multiplier-regime" },
+          },
+          {
+            name: "board_add",
+            arguments: { elementId: "stability" },
+          },
+          {
+            name: "bench_preset",
+            arguments: {
+              benchId: "quadratic-optimizer",
+              presetId: "knife-edge",
+            },
+          },
+          {
+            name: "board_add",
+            arguments: { elementId: "ch-find-max-eta" },
+          },
+        ],
+      },
+    });
+    expect(requests[3].toolResults).toHaveLength(6);
+    expect(manager.getSnapshot().currentBeatId).toBe(
+      "beat-multiplier-stability",
+    );
+    expect(manager.executionTrace.slice(traceBeforeMultiplier)).toEqual([
+      "tool:board_add",
+      "tool:board_add",
+      "tool:board_add",
+      "tool:bench_preset",
+      "tool:board_add",
+      "conclusion:Now derive the stable multiplier range.",
+    ]);
+    expect(
+      board
+        .getState()
+        .boards.flatMap((item) => item.elements)
+        .map((element) => element.elementId),
+    ).toEqual(
+      expect.arrayContaining([
+        "eigen-update",
+        "fig-multiplier-regime",
+        "stability",
+        "ch-find-max-eta",
+      ]),
+    );
+    expect(
+      board
+        .getState()
+        .boards.flatMap((item) => item.elements)
+        .find((element) => element.elementId === "quadratic-optimizer"),
+    ).toMatchObject({ presetId: "knife-edge" });
+    expect(
+      manager
+        .getSnapshot()
+        .conversation.some(
+          (entry) => entry.text === "Premature multiplier conclusion.",
+        ),
+    ).toBe(false);
+    expect(injectConclusion).toHaveBeenCalledTimes(2);
+    expect(manager.getSnapshot().errors).toHaveLength(0);
+  });
+
+  it("accumulates seven entry actions across three restricted repair rounds", async () => {
+    const injectConclusion = vi.fn();
+    const { board, manager, requests } = setup({
+      responses: [
+        {
+          beatId: "beat-fix-dynamics",
+          toolCalls: [],
+          conclusions: ["premature transition"],
+        },
+        {
+          beatId: "beat-round-bowl",
+          toolCalls: [
+            {
+              callId: "add-momentum",
+              name: "board_add",
+              arguments: { elementId: "momentum" },
+            },
+            {
+              callId: "preset-momentum",
+              name: "bench_preset",
+              arguments: {
+                benchId: "quadratic-optimizer",
+                presetId: "momentum-rescue",
+              },
+            },
+            {
+              callId: "duplicate-momentum",
+              name: "board_add",
+              arguments: { elementId: "momentum" },
+            },
+            {
+              callId: "unrelated-formula",
+              name: "board_add",
+              arguments: { elementId: "gd-update" },
+            },
+          ],
+          conclusions: ["ignore this partial conclusion"],
+        },
+        {
+          beatId: "beat-round-bowl",
+          toolCalls: [
+            {
+              callId: "add-momentum-keypoint",
+              name: "board_add",
+              arguments: { elementId: "kp-momentum-mechanism" },
+            },
+            {
+              callId: "add-preconditioned",
+              name: "board_add",
+              arguments: { elementId: "preconditioned" },
+            },
+            {
+              callId: "add-preconditioning-figure",
+              name: "board_add",
+              arguments: { elementId: "fig-preconditioning-geometry" },
+            },
+          ],
+          conclusions: [],
+        },
+        {
+          beatId: "beat-round-bowl",
+          toolCalls: [
+            {
+              callId: "preset-preconditioned",
+              name: "bench_preset",
+              arguments: {
+                benchId: "quadratic-optimizer",
+                presetId: "diag-preconditioned",
+              },
+            },
+            {
+              callId: "add-fix-challenge",
+              name: "board_add",
+              arguments: { elementId: "ch-fix-the-canyon" },
+            },
+          ],
+          conclusions: [],
+        },
+        {
+          beatId: "beat-fix-dynamics",
+          toolCalls: [],
+          conclusions: ["Compare what each repair changed."],
+        },
+      ],
+      injectConclusion,
+    });
+    manager.executeTool("board_add", {
+      elementId: "quadratic-optimizer",
+    });
+    const traceBeforeTransition = manager.executionTrace.length;
+
+    await manager.submitText("Show me both repair strategies.");
+
+    expect(requests).toHaveLength(5);
+    expect(requests[2].toolResults).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          callId: "duplicate-momentum",
+          output: expect.objectContaining({ status: "rejected" }),
+        }),
+        expect.objectContaining({
+          callId: "unrelated-formula",
+          output: expect.objectContaining({ status: "rejected" }),
+        }),
+      ]),
+    );
+    expect(manager.getSnapshot().currentBeatId).toBe("beat-fix-dynamics");
+    expect(manager.executionTrace.slice(traceBeforeTransition)).toEqual([
+      "tool:board_add",
+      "tool:bench_preset",
+      "tool:board_add",
+      "tool:board_add",
+      "tool:board_add",
+      "tool:bench_preset",
+      "tool:board_add",
+      "conclusion:Compare what each repair changed.",
+    ]);
+    expect(
+      board
+        .getState()
+        .boards.flatMap((item) => item.elements)
+        .filter((element) => element.elementId === "momentum"),
+    ).toHaveLength(1);
+    expect(
+      board
+        .getState()
+        .boards.flatMap((item) => item.elements)
+        .some((element) => element.elementId === "gd-update"),
+    ).toBe(false);
+    expect(
+      board
+        .getState()
+        .boards.flatMap((item) => item.elements)
+        .find((element) => element.elementId === "quadratic-optimizer"),
+    ).toMatchObject({ presetId: "diag-preconditioned" });
+    expect(injectConclusion).toHaveBeenCalledTimes(1);
+    expect(
+      manager
+        .getSnapshot()
+        .conversation.some(
+          (entry) =>
+            entry.text === "premature transition" ||
+            entry.text === "ignore this partial conclusion",
+        ),
+    ).toBe(false);
+    expect(manager.getSnapshot().errors).toHaveLength(0);
+  });
+
+  it("falls back safely after one failed repair and allows the next turn to transition", async () => {
+    const injectConclusion = vi.fn();
+    const { manager, requests } = setup({
+      responses: [
+        {
+          beatId: "beat-fix-dynamics",
+          toolCalls: [],
+          conclusions: ["premature"],
+        },
+        {
+          beatId: "beat-fix-dynamics",
+          toolCalls: [],
+          conclusions: ["still premature"],
+        },
+        {
+          beatId: "beat-fix-dynamics",
+          toolCalls: [],
+          conclusions: ["still premature again"],
+        },
+        {
+          beatId: "beat-fix-dynamics",
+          toolCalls: [],
+          conclusions: ["repair budget exhausted"],
+        },
+        {
+          beatId: "beat-fix-dynamics",
+          toolCalls: [
+            {
+              callId: "retry-momentum",
+              name: "board_add",
+              arguments: { elementId: "momentum" },
+            },
+            {
+              callId: "retry-momentum-preset",
+              name: "bench_preset",
+              arguments: {
+                benchId: "quadratic-optimizer",
+                presetId: "momentum-rescue",
+              },
+            },
+            {
+              callId: "retry-momentum-keypoint",
+              name: "board_add",
+              arguments: { elementId: "kp-momentum-mechanism" },
+            },
+            {
+              callId: "retry-preconditioned",
+              name: "board_add",
+              arguments: { elementId: "preconditioned" },
+            },
+            {
+              callId: "retry-preconditioning-figure",
+              name: "board_add",
+              arguments: { elementId: "fig-preconditioning-geometry" },
+            },
+            {
+              callId: "retry-preconditioned-preset",
+              name: "bench_preset",
+              arguments: {
+                benchId: "quadratic-optimizer",
+                presetId: "diag-preconditioned",
+              },
+            },
+            {
+              callId: "retry-fix-challenge",
+              name: "board_add",
+              arguments: { elementId: "ch-fix-the-canyon" },
+            },
+          ],
+          conclusions: ["Now compare the two repair mechanisms."],
+        },
+      ],
+      injectConclusion,
+    });
+    manager.setChannel("voice");
+
+    expect(
+      manager.submitVoiceTranscript(
+        "Momentum changes dynamics while preconditioning changes effective geometry.",
+      ),
+    ).toBe("accepted");
+    await vi.waitFor(() => expect(requests).toHaveLength(4));
+    await vi.waitFor(() =>
+      expect(manager.getSnapshot().directorFallback).not.toBeNull(),
+    );
+
+    expect(requests).toHaveLength(4);
+    expect(requests[1].toolResults[0]).toMatchObject({
+      output: {
+        status: "rejected",
+        reason: "missing-required-entry-actions",
+        targetBeatId: "beat-fix-dynamics",
+        requiredToolCall: {
+          name: "board_add",
+          arguments: { elementId: "momentum" },
+        },
+      },
+    });
+    expect(manager.getSnapshot().currentBeatId).toBe("beat-round-bowl");
+    expect(manager.getSnapshot().directorFallback?.message).toContain(
+      "board, bench, and class history are safe",
+    );
+    expect(
+      manager
+        .getSnapshot()
+        .conversation.some(
+          (entry) =>
+            entry.role === "system" &&
+            entry.text.includes("keep experimenting or retry"),
+        ),
+    ).toBe(true);
+    expect(manager.getSnapshot().errors).toHaveLength(0);
+    expect(JSON.stringify(manager.getSnapshot().conversation)).not.toContain(
+      "transition repair exhausted",
+    );
+    expect(injectConclusion).not.toHaveBeenCalled();
+    expect(manager.executionTrace).toEqual([]);
+
+    expect(manager.submitVoiceTranscript("Please retry that transition.")).toBe(
+      "accepted",
+    );
+    await vi.waitFor(() =>
+      expect(manager.getSnapshot().currentBeatId).toBe("beat-fix-dynamics"),
+    );
+
+    expect(requests).toHaveLength(5);
+    expect(manager.getSnapshot().currentBeatId).toBe("beat-fix-dynamics");
+    expect(manager.getSnapshot().directorFallback).toBeNull();
+    expect(manager.getSnapshot().errors).toHaveLength(0);
+    expect(injectConclusion).toHaveBeenCalledTimes(1);
+    expect(injectConclusion).toHaveBeenCalledWith(
+      "Now compare the two repair mechanisms.",
+    );
+    expect(manager.executionTrace).toEqual([
+      "tool:board_add",
+      "tool:bench_preset",
+      "tool:board_add",
+      "tool:board_add",
+      "tool:board_add",
+      "tool:bench_preset",
+      "tool:board_add",
+      "conclusion:Now compare the two repair mechanisms.",
+    ]);
   });
 
   it("G4 shows honest Director fallback while preserving operable class state", async () => {
@@ -319,6 +877,132 @@ describe("Step 6 demo and zero-network fake Actor", () => {
     );
     expect(
       snapshot.conversation.filter((item) => item.text.includes("hackathon")),
+    ).toHaveLength(1);
+  });
+
+  it("H2 exits from a Chinese voice request and ignores only its split VAD tail", async () => {
+    let now = 1_000;
+    const injectConclusion = vi.fn();
+    const { manager, requests } = setup({
+      mode: "demo",
+      now: () => now,
+      injectConclusion,
+      responses: [
+        {
+          beatId: "beat-round-bowl",
+          toolCalls: [],
+          conclusions: ["The first lesson turn continues normally."],
+        },
+      ],
+    });
+    manager.startDemoOpening();
+    manager.completeDemoOpening();
+    manager.setChannel("voice");
+
+    expect(manager.submitVoiceTranscript("我想从头开始学。", "en")).toBe(
+      "handled",
+    );
+    now += 1_800;
+    expect(
+      manager.submitVoiceTranscript("步骤 Hackathon 流程。", "en"),
+    ).toBe("suppressed");
+    now += 2_329;
+    expect(
+      manager.submitVoiceTranscript("请从课程第一步开始。", "en"),
+    ).toBe("suppressed");
+    now += 100;
+    expect(
+      manager.submitVoiceTranscript("请从课程第一部开始。", "en"),
+    ).toBe("suppressed");
+
+    let snapshot = manager.getSnapshot();
+    expect(snapshot.demoShortcutActive).toBe(false);
+    expect(snapshot.currentBeatId).toBe(pack.plan[0].id);
+    expect(snapshot.conversation.at(-1)?.text).toBe(
+      "Sure, let's start from the beginning.",
+    );
+    expect(
+      snapshot.conversation.some(
+        (entry) =>
+          entry.text === "步骤 Hackathon 流程。" ||
+          entry.text === "请从课程第一步开始。" ||
+          entry.text === "请从课程第一部开始。",
+      ),
+    ).toBe(false);
+    expect(requests).toHaveLength(0);
+    expect(snapshot.errors).toHaveLength(0);
+    expect(injectConclusion).toHaveBeenCalledWith(
+      "Sure, let's start from the beginning.",
+      { interruptible: false },
+    );
+
+    now += 1;
+    expect(
+      manager.submitVoiceTranscript(
+        "Why do we begin with the round bowl?",
+        "en",
+      ),
+    ).toBe("accepted");
+    now += 100;
+    expect(
+      manager.submitVoiceTranscript("请从课程第一步开始。", "en"),
+    ).toBe("suppressed");
+
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    snapshot = manager.getSnapshot();
+    expect(requests[0].context.conversationTail.at(-1)).toMatchObject({
+      role: "student",
+      text: "Why do we begin with the round bowl?",
+    });
+    await vi.waitFor(() =>
+      expect(manager.getSnapshot().conversation.at(-1)?.text).toBe(
+        "The first lesson turn continues normally.",
+      ),
+    );
+    snapshot = manager.getSnapshot();
+    expect(snapshot.conversation.at(-1)?.text).toBe(
+      "The first lesson turn continues normally.",
+    );
+  });
+
+  it("H2 accepts a legitimate fast voice turn and de-duplicates the delayed Actor confirmation", async () => {
+    let now = 1_000;
+    const { manager, requests } = setup({
+      mode: "demo",
+      now: () => now,
+      responses: [
+        {
+          beatId: "beat-round-bowl",
+          toolCalls: [],
+          conclusions: ["Let's examine the round bowl first."],
+        },
+      ],
+    });
+    manager.startDemoOpening();
+    manager.setChannel("voice");
+
+    await manager.submitVoiceTranscript("我想从头开始学。", "en");
+    now += 1_800;
+    await manager.submitVoiceTranscript(
+      "Why do we begin with the round bowl?",
+      "en",
+    );
+    manager.recordActorTranscript("Sure, let's start from the beginning.");
+
+    const snapshot = manager.getSnapshot();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].context.conversationTail).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          role: "student",
+          text: "Why do we begin with the round bowl?",
+        }),
+      ]),
+    );
+    expect(
+      snapshot.conversation.filter(
+        (entry) => entry.text === "Sure, let's start from the beginning.",
+      ),
     ).toHaveLength(1);
   });
 

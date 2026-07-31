@@ -24,7 +24,11 @@ import {
   triggerFingerprint,
   type TriggerEvent,
 } from "@/lib/director/triggers";
-import type { JsonValue, LessonPack } from "@/lib/lesson/types";
+import type {
+  JsonValue,
+  LessonPack,
+  PlannedAction,
+} from "@/lib/lesson/types";
 
 import type {
   ExecutionRecord,
@@ -39,9 +43,51 @@ export const DEMO_OPENING_LINE =
   "Hi there! Since this is a hackathon demo and time is limited, let's start straight from the bench and see how the learning rate changes the training trajectory. You can interrupt me at any time; and if you'd rather learn from the beginning, I'll start from the top of the course right away.";
 export const NORMAL_OPENING_LINE =
   "Today's goal: first find a learning rate that clearly converges in a round bowl, then compare why the same eta oscillates in a canyon.";
+const DEMO_START_OVER_REPLY = "Sure, let's start from the beginning.";
+const VOICE_DEMO_START_OVER_TAIL_MS = 8_000;
+const MAX_DIRECTOR_ROUNDS = 7;
+const MAX_TRANSITION_REPAIR_ROUNDS = 3;
+
+function requestsDemoStartOver(text: string): boolean {
+  return [
+    /(?:start|begin|restart|learn).*(?:beginning|basics|top|scratch)|cover the basics|go back to (?:the )?(?:beginning|start|top)/i,
+    /(?:从头|重头|重新|从(?:课程)?第(?:一|1)[步部]|从基础|从开头)(?:开始)?(?:学习?|讲|上课|课程)?|课程.{0,4}第(?:一|1)[步部].{0,4}开始/,
+    /(?:empezar|comenzar|reiniciar).*(?:principio|cero|básic)/i,
+    /(?:commencer|reprendre|repartir).*(?:début|zéro|bases?)/i,
+    /(?:von vorne|von anfang|neu beginnen)/i,
+    /(?:最初|初め|一から).*(?:始|学)/,
+    /(?:처음부터|기초부터|처음으로).*(?:시작|배우)/,
+  ].some((pattern) => pattern.test(text));
+}
+
+function isDemoStartOverVoiceTail(text: string): boolean {
+  return (
+    requestsDemoStartOver(text) ||
+    /hackathon.*(?:flow|process|流程|过程)|(?:flow|process|流程|过程).*hackathon/i.test(
+      text,
+    )
+  );
+}
+
+function declaresLessonCompletion(text: string): boolean {
+  return [
+    /\b(?:course|lesson)\s+(?:(?:is|is now|has been|was)\s+)?complete\b/i,
+    /\b(?:you|we|the student|the learner)\s+(?:(?:have|has|had)\s+)?(?:successfully\s+)?completed\s+(?:the\s+)?(?:course|lesson)\b/i,
+    /^\s*(?:successfully\s+)?completed\s+(?:the\s+)?(?:course|lesson)\b/i,
+    /\b(?:(?:course|lesson)\s+completion|completion of (?:the\s+)?(?:course|lesson))\s+(?:(?:is|has been)\s+)?(?:confirmed|recorded)\b/i,
+  ].some((pattern) => pattern.test(text));
+}
+
 export type DirectorClient = (
   request: DirectorRoundRequest,
 ) => Promise<DirectorResponse>;
+export type VoiceTranscriptDisposition =
+  | "accepted"
+  | "handled"
+  | "suppressed";
+export type ConclusionInjectionOptions = {
+  interruptible?: boolean;
+};
 
 export type StageManagerOptions = {
   pack: LessonPack;
@@ -49,7 +95,10 @@ export type StageManagerOptions = {
   boardStore: StoreApi<BoardStore>;
   callDirector: DirectorClient;
   now?: () => number;
-  injectConclusion?: (text: string) => void;
+  injectConclusion?: (
+    text: string,
+    options?: ConclusionInjectionOptions,
+  ) => void;
   restored?: StageManagerSnapshot;
   mode?: "normal" | "demo" | "test";
 };
@@ -66,13 +115,21 @@ export class StageManager {
   private readonly boardStore: StoreApi<BoardStore>;
   private readonly callDirector: DirectorClient;
   private readonly now: () => number;
-  private readonly injectConclusion: (text: string) => void;
+  private readonly injectConclusion: (
+    text: string,
+    options?: ConclusionInjectionOptions,
+  ) => void;
   private readonly mode: "normal" | "demo" | "test";
   private readonly benches = new Map<string, Bench>();
   private readonly listeners = new Set<Listener>();
   private inFlight = false;
   private lastFingerprint: string | undefined;
   private responseLanguage: DirectorResponseLanguage = "en";
+  private voiceDemoStartOverTailUntil: number | undefined;
+  private pendingDemoStartOverActorTranscript = false;
+  private validatedLessonEntryPreset:
+    | { benchId: string; presetId: string }
+    | undefined;
 
   private state: StageManagerSnapshot;
   readonly executionTrace: string[] = [];
@@ -157,6 +214,9 @@ export class StageManager {
   }
 
   setChannel(channel: StageManagerSnapshot["channel"]) {
+    if (channel !== "voice") {
+      this.voiceDemoStartOverTailUntil = undefined;
+    }
     this.state = {
       ...this.state,
       channel,
@@ -480,20 +540,69 @@ export class StageManager {
     text: string,
     responseLanguage: DirectorResponseLanguage = "en",
   ): Promise<void> {
-    await this.submitStudentInput(text, responseLanguage);
+    const accepted = this.acceptStudentInput(text, responseLanguage);
+    if (accepted.disposition === "accepted") {
+      await this.handleTrigger({
+        type: "student-input",
+        text: accepted.text,
+      });
+    }
   }
 
-  async submitVoiceTranscript(
+  submitVoiceTranscript(
     text: string,
     responseLanguage: DirectorResponseLanguage = "en",
-  ): Promise<void> {
-    if (this.state.channel !== "voice") return;
-    await this.submitStudentInput(text, responseLanguage);
+  ): VoiceTranscriptDisposition {
+    if (this.state.channel !== "voice") return "suppressed";
+    const receivedAt = this.now();
+    if (this.voiceDemoStartOverTailUntil !== undefined) {
+      if (
+        receivedAt <= this.voiceDemoStartOverTailUntil &&
+        isDemoStartOverVoiceTail(text)
+      ) {
+        return "suppressed";
+      }
+      if (receivedAt > this.voiceDemoStartOverTailUntil) {
+        this.voiceDemoStartOverTailUntil = undefined;
+      }
+    }
+    const demoStartOver =
+      this.mode === "demo" &&
+      this.state.demoShortcutActive &&
+      requestsDemoStartOver(text.trim());
+    if (this.inFlight && !demoStartOver) return "suppressed";
+    const accepted = this.acceptStudentInput(
+      text,
+      responseLanguage,
+      receivedAt,
+      "voice",
+    );
+    if (accepted.disposition === "accepted") {
+      const event: TriggerEvent = {
+        type: "student-input",
+        text: accepted.text,
+      };
+      if (!this.reserveTrigger(event)) return "suppressed";
+      queueMicrotask(() => {
+        void this.runReservedDirectorTrigger();
+      });
+    }
+    return accepted.disposition;
   }
 
   recordActorTranscript(text: string) {
     const trimmed = text.trim();
     if (!trimmed) return;
+    if (
+      this.pendingDemoStartOverActorTranscript &&
+      trimmed.localeCompare(DEMO_START_OVER_REPLY, undefined, {
+        sensitivity: "base",
+        usage: "search",
+      }) === 0
+    ) {
+      this.pendingDemoStartOverActorTranscript = false;
+      return;
+    }
     const latest = this.state.conversation.at(-1);
     if (
       latest?.role === "actor" &&
@@ -514,27 +623,35 @@ export class StageManager {
     this.changed();
   }
 
-  private async submitStudentInput(
+  private acceptStudentInput(
     text: string,
     responseLanguage: DirectorResponseLanguage,
-  ): Promise<void> {
+    receivedAt = this.now(),
+    source: "text" | "voice" = "text",
+  ):
+    | { disposition: "accepted"; text: string }
+    | { disposition: "handled" | "suppressed" } {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed) return { disposition: "suppressed" };
     this.responseLanguage = responseLanguage;
     this.state = {
       ...this.state,
       conversation: [
         ...this.state.conversation,
-        { role: "student", text: trimmed, timestamp: this.now() },
+        { role: "student", text: trimmed, timestamp: receivedAt },
       ],
     };
     this.changed();
     if (
       this.mode === "demo" &&
       this.state.demoShortcutActive &&
-      /(?:start|begin).*(?:beginning|basics|top)|cover the basics/i.test(trimmed)
+      requestsDemoStartOver(trimmed)
     ) {
       const timestamp = this.now();
+      if (source === "voice") {
+        this.voiceDemoStartOverTailUntil =
+          receivedAt + VOICE_DEMO_START_OVER_TAIL_MS;
+      }
       this.state = {
         ...this.state,
         demoShortcutActive: false,
@@ -544,7 +661,7 @@ export class StageManager {
           ...this.state.conversation,
           {
             role: "actor",
-            text: "Sure, let's start from the beginning.",
+            text: DEMO_START_OVER_REPLY,
             timestamp,
           },
         ],
@@ -556,13 +673,22 @@ export class StageManager {
         status: "applied",
         detail: `Returned to ${this.pack.plan[0].id}; hackathon opening is not repeated.`,
       });
+      this.pendingDemoStartOverActorTranscript = source === "voice";
+      this.injectConclusion(DEMO_START_OVER_REPLY, {
+        interruptible: false,
+      });
       this.changed();
-      return;
+      return { disposition: "handled" };
     }
-    await this.handleTrigger({ type: "student-input", text: trimmed });
+    return { disposition: "accepted", text: trimmed };
   }
 
   async handleTrigger(event: TriggerEvent): Promise<boolean> {
+    if (!this.reserveTrigger(event)) return false;
+    return this.runReservedDirectorTrigger();
+  }
+
+  private reserveTrigger(event: TriggerEvent) {
     if (
       !shouldTriggerDirector(event, {
         inFlight: this.inFlight,
@@ -574,6 +700,10 @@ export class StageManager {
     this.inFlight = true;
     this.lastFingerprint = triggerFingerprint(event);
     this.changed();
+    return true;
+  }
+
+  private async runReservedDirectorTrigger(): Promise<boolean> {
     try {
       await this.runDirectorLoop();
       return true;
@@ -597,7 +727,6 @@ export class StageManager {
         status: "recorded",
         detail,
       });
-      this.logError(`Director unavailable: ${detail}`);
       return false;
     } finally {
       this.inFlight = false;
@@ -629,10 +758,112 @@ export class StageManager {
     });
   }
 
+  private lessonEntryActionSatisfied(action: PlannedAction) {
+    if (action.do === "add") {
+      return this.boardStore
+        .getState()
+        .boards.some((board) =>
+          board.elements.some((element) => element.elementId === action.id),
+        );
+    }
+    const benchRef = this.pack.benches.find(
+      (bench) => bench.id === action.benchId,
+    );
+    const preset = benchRef?.presets.find(
+      (item) => item.id === action.presetId,
+    );
+    const declared = this.state.declaredBenches[action.benchId] as
+      | Record<string, unknown>
+      | undefined;
+    const patch = preset?.patch as Record<string, unknown> | undefined;
+    return (
+      Boolean(declared && patch) &&
+      Object.entries(patch ?? {}).every(
+        ([key, value]) =>
+          JSON.stringify(declared?.[key]) === JSON.stringify(value),
+      )
+    );
+  }
+
+  private lessonEntryActionKey(action: PlannedAction) {
+    return action.do === "add"
+      ? `add:${action.id}`
+      : `preset:${action.benchId}:${action.presetId}`;
+  }
+
+  private matchesLessonEntryActionCall(
+    call: DirectorResponse["toolCalls"][number],
+    action: PlannedAction,
+  ) {
+    if (typeof call.arguments !== "object" || call.arguments === null) {
+      return false;
+    }
+    const arguments_ = call.arguments as Record<string, unknown>;
+    return action.do === "add"
+      ? call.name === "board_add" && arguments_.elementId === action.id
+      : call.name === "bench_preset" &&
+          arguments_.benchId === action.benchId &&
+          arguments_.presetId === action.presetId;
+  }
+
+  private lessonEntryToolCall(
+    action: PlannedAction,
+  ): {
+    name: "board_add" | "bench_preset";
+    arguments: Record<string, JsonValue>;
+  } {
+    return action.do === "add"
+      ? {
+          name: "board_add" as const,
+          arguments: { elementId: action.id },
+        }
+      : {
+          name: "bench_preset" as const,
+          arguments: {
+            benchId: action.benchId,
+            presetId: action.presetId,
+          },
+        };
+  }
+
+  private executeDirectorToolCall(
+    call: DirectorResponse["toolCalls"][number],
+    validatedEntryActions: PlannedAction[],
+  ) {
+    const matchingEntryActions = validatedEntryActions.filter((action) =>
+      this.matchesLessonEntryActionCall(call, action),
+    );
+    const validatedEntryPreset = matchingEntryActions.find(
+      (action) => action.do === "preset",
+    );
+    this.validatedLessonEntryPreset =
+      validatedEntryPreset?.do === "preset"
+        ? {
+            benchId: validatedEntryPreset.benchId,
+            presetId: validatedEntryPreset.presetId,
+          }
+        : undefined;
+    let result: ReturnType<StageManager["executeTool"]>;
+    try {
+      result = this.executeTool(call.name, call.arguments, "director");
+    } finally {
+      this.validatedLessonEntryPreset = undefined;
+    }
+    return { matchingEntryActions, result };
+  }
+
   private async runDirectorLoop() {
     const priorResponses: DirectorResponse[] = [];
     let toolResults: ToolResult[] = [];
-    for (let round = 0; round < 5; round += 1) {
+    let transitionRepair:
+      | {
+          targetBeatId: string;
+          entryActions: PlannedAction[];
+          completedEntryActionKeys: Set<string>;
+          repairRounds: number;
+        }
+      | undefined;
+    for (let round = 0; round < MAX_DIRECTOR_ROUNDS; round += 1) {
       const context = this.context();
       const serializedContext = JSON.stringify(context);
       const inputRecord = {
@@ -677,22 +908,227 @@ export class StageManager {
         );
         return;
       }
+      const targetBeat = this.pack.plan.find(
+        (beat) => beat.id === response.beatId,
+      );
+      const transitionEntryActions =
+        response.beatId !== this.state.currentBeatId
+          ? (targetBeat?.actions ?? [])
+          : [];
+      const unsatisfiedEntryActions = transitionEntryActions.filter(
+        (action) =>
+          !this.lessonEntryActionSatisfied(action) &&
+          !(
+            transitionRepair?.targetBeatId === response.beatId &&
+            transitionRepair.completedEntryActionKeys.has(
+              this.lessonEntryActionKey(action),
+            )
+          ),
+      );
+      const includesEntryAction = (action: PlannedAction) =>
+        response.toolCalls.some((call) =>
+          this.matchesLessonEntryActionCall(call, action),
+        );
+      const missingEntryActions = unsatisfiedEntryActions.filter(
+        (action) => !includesEntryAction(action),
+      );
+      if (transitionRepair) {
+        const activeTransitionRepair = transitionRepair;
+        const remainingRepairActions = activeTransitionRepair.entryActions.filter(
+          (action) =>
+            !this.lessonEntryActionSatisfied(action) &&
+            !activeTransitionRepair.completedEntryActionKeys.has(
+              this.lessonEntryActionKey(action),
+            ),
+        );
+        if (remainingRepairActions.length > 0) {
+          activeTransitionRepair.repairRounds += 1;
+          priorResponses.push(response);
+          toolResults = [];
+          const acceptedActionKeys = new Set<string>();
+          const successfulActionKeys = new Set<string>();
+          const repairBeatAllowed =
+            response.beatId === this.state.currentBeatId ||
+            response.beatId === activeTransitionRepair.targetBeatId;
+          for (const call of response.toolCalls) {
+            const action = repairBeatAllowed
+              ? remainingRepairActions.find((candidate) => {
+                  const key = this.lessonEntryActionKey(candidate);
+                  return (
+                    !acceptedActionKeys.has(key) &&
+                    this.matchesLessonEntryActionCall(call, candidate)
+                  );
+                })
+              : undefined;
+            if (!action) {
+              toolResults.push({
+                callId: call.callId,
+                output: {
+                  status: "rejected",
+                  reason: "not-a-missing-transition-entry-action",
+                },
+              });
+              continue;
+            }
+            const key = this.lessonEntryActionKey(action);
+            acceptedActionKeys.add(key);
+            const { result } = this.executeDirectorToolCall(call, [action]);
+            toolResults.push({
+              callId: call.callId,
+              output: result.ok
+                ? result.output ?? { status: "applied" }
+                : { status: "rejected" },
+            });
+            if (result.ok) {
+              activeTransitionRepair.completedEntryActionKeys.add(key);
+              successfulActionKeys.add(key);
+            }
+          }
+          const remainingAfterRound =
+            activeTransitionRepair.entryActions.filter(
+              (action) =>
+                !this.lessonEntryActionSatisfied(action) &&
+                !activeTransitionRepair.completedEntryActionKeys.has(
+                  this.lessonEntryActionKey(action),
+                ),
+            );
+          const requiredToolCalls = remainingAfterRound.map((action) =>
+            this.lessonEntryToolCall(action),
+          );
+          toolResults.push({
+            callId: `stage-manager-transition-repair-${round + 1}`,
+            output: {
+              status:
+                remainingAfterRound.length === 0
+                  ? "entry-actions-complete"
+                  : "entry-actions-incomplete",
+              targetBeatId: activeTransitionRepair.targetBeatId,
+              requiredToolCalls,
+              requiredEntryActions: asJson(remainingAfterRound),
+              instruction:
+                remainingAfterRound.length === 0
+                  ? "All entry actions are applied. Return the target beat conclusion without repeating tools."
+                  : "Continue with only the listed missing entry-action tool calls. Do not repeat completed actions or return conclusions yet.",
+            },
+          });
+          this.recordExecution({
+            kind: "director-input",
+            name: "transition-repair-progress",
+            source: "stage-manager",
+            status: "recorded",
+            detail: `${successfulActionKeys.size} entry actions applied; ${remainingAfterRound.length} remain for ${activeTransitionRepair.targetBeatId}; conclusions ignored.`,
+          });
+          this.changed();
+          if (
+            remainingAfterRound.length > 0 &&
+            activeTransitionRepair.repairRounds >=
+              MAX_TRANSITION_REPAIR_ROUNDS
+          ) {
+            throw new Error(
+              `Director transition repair exhausted for ${activeTransitionRepair.targetBeatId}`,
+            );
+          }
+          continue;
+        }
+        if (response.beatId !== activeTransitionRepair.targetBeatId) {
+          throw new Error(
+            `Director transition repair completed without advancing ${activeTransitionRepair.targetBeatId}`,
+          );
+        }
+      }
+      if (missingEntryActions.length > 0) {
+        priorResponses.push(response);
+        transitionRepair = {
+          targetBeatId: response.beatId,
+          entryActions: unsatisfiedEntryActions,
+          completedEntryActionKeys: new Set(),
+          repairRounds: 0,
+        };
+        const requiredToolCalls = unsatisfiedEntryActions.map((action) =>
+          this.lessonEntryToolCall(action),
+        );
+        toolResults = [
+          {
+            callId: `stage-manager-transition-repair-${round + 1}`,
+            output: {
+              status: "rejected",
+              reason: "missing-required-entry-actions",
+              targetBeatId: response.beatId,
+              requiredToolCall: requiredToolCalls[0],
+              requiredToolCalls,
+              requiredEntryActions: asJson(unsatisfiedEntryActions),
+              instruction:
+                "Perform only the listed missing entry actions across at most three tool rounds before advancing. Do not repeat completed actions or return conclusions yet.",
+            },
+          },
+        ];
+        this.recordExecution({
+          kind: "director-input",
+          name: "transition-repair",
+          source: "stage-manager",
+          status: "recorded",
+          detail: `Requested ${unsatisfiedEntryActions.length} entry actions before ${response.beatId}; no tools or conclusions from the rejected response were applied.`,
+        });
+        this.changed();
+        continue;
+      }
       priorResponses.push(response);
       toolResults = [];
       let allToolsApplied = true;
+      const validatedEntryActions =
+        transitionEntryActions.length > 0
+          ? transitionEntryActions
+          : transitionRepair &&
+              response.beatId === this.state.currentBeatId
+            ? transitionRepair.entryActions
+            : [];
+      const fulfilledEntryActionKeys = new Set(
+        validatedEntryActions
+          .filter(
+            (action) =>
+              this.lessonEntryActionSatisfied(action) ||
+              transitionRepair?.completedEntryActionKeys.has(
+                this.lessonEntryActionKey(action),
+              ),
+          )
+          .map((action) => this.lessonEntryActionKey(action)),
+      );
       for (const call of response.toolCalls) {
-        const result = this.executeTool(
-          call.name,
-          call.arguments,
-          "director",
+        const matchingEntryActions = validatedEntryActions.filter((action) =>
+          this.matchesLessonEntryActionCall(call, action),
         );
+        const validatedEntryPreset = matchingEntryActions.find(
+          (action) =>
+            action.do === "preset",
+        );
+        this.validatedLessonEntryPreset =
+          validatedEntryPreset?.do === "preset"
+            ? {
+                benchId: validatedEntryPreset.benchId,
+                presetId: validatedEntryPreset.presetId,
+              }
+            : undefined;
+        let result: ReturnType<StageManager["executeTool"]>;
+        try {
+          result = this.executeTool(call.name, call.arguments, "director");
+        } finally {
+          this.validatedLessonEntryPreset = undefined;
+        }
         toolResults.push({
           callId: call.callId,
           output: result.ok
             ? result.output ?? { status: "applied" }
             : { status: "rejected" },
         });
-        if (!result.ok) allToolsApplied = false;
+        if (!result.ok) {
+          allToolsApplied = false;
+        } else {
+          for (const action of matchingEntryActions) {
+            const key = this.lessonEntryActionKey(action);
+            fulfilledEntryActionKeys.add(key);
+            transitionRepair?.completedEntryActionKeys.add(key);
+          }
+        }
       }
       if (response.toolCalls.some((call) => call.name === "bench_read")) {
         continue;
@@ -705,44 +1141,25 @@ export class StageManager {
         return;
       }
 
-      const targetBeat = this.pack.plan.find(
-        (beat) => beat.id === response.beatId,
-      );
-      const entryAction = targetBeat?.actions[0];
       if (
         response.beatId !== this.state.currentBeatId &&
-        entryAction?.do === "preset"
+        (targetBeat?.actions ?? []).some(
+          (action) =>
+            !fulfilledEntryActionKeys.has(
+              this.lessonEntryActionKey(action),
+            ),
+        )
       ) {
-        const benchRef = this.pack.benches.find(
-          (bench) => bench.id === entryAction.benchId,
+        this.logError(
+          `Director beat ${response.beatId} not advanced: one or more required entry actions were not applied`,
         );
-        const preset = benchRef?.presets.find(
-          (item) => item.id === entryAction.presetId,
-        );
-        const declared = this.state.declaredBenches[
-          entryAction.benchId
-        ] as Record<string, unknown> | undefined;
-        const patch = preset?.patch as Record<string, unknown> | undefined;
-        const matchesPreset =
-          Boolean(declared && patch) &&
-          Object.entries(patch ?? {}).every(
-            ([key, value]) =>
-              JSON.stringify(declared?.[key]) === JSON.stringify(value),
-          );
-        if (!matchesPreset) {
-          this.logError(
-            `Director beat ${response.beatId} not advanced: entry preset ${entryAction.presetId} was not applied`,
-          );
-          return;
-        }
+        return;
       }
 
       const finalBeatId = this.pack.plan.at(-1)?.id;
       const completesLesson =
         response.beatId === finalBeatId &&
-        response.conclusions.some((text) =>
-          /(?:course|lesson)\s+(?:is\s+)?complete/i.test(text),
-        );
+        response.conclusions.some(declaresLessonCompletion);
       this.state = {
         ...this.state,
         currentBeatId: response.beatId,
@@ -753,6 +1170,9 @@ export class StageManager {
             !error.message.startsWith("Director unavailable:"),
         ),
       };
+      if (transitionRepair?.targetBeatId === response.beatId) {
+        transitionRepair = undefined;
+      }
 
       if (response.confirmedPrediction) {
         const timestamp = this.now();
@@ -822,7 +1242,7 @@ export class StageManager {
       }
       return;
     }
-    this.logError("Director tool loop exceeded five stateless rounds");
+    throw new Error("Director loop exhausted its bounded round budget");
   }
 
   executeTool(
@@ -991,7 +1411,15 @@ export class StageManager {
             item.counter.benchId === benchId &&
             item.counter.presetId === presetId,
         );
-        if (isCounterexamplePreset && this.state.predictions.length === 0) {
+        const isValidatedLessonEntryPreset =
+          source === "director" &&
+          this.validatedLessonEntryPreset?.benchId === benchId &&
+          this.validatedLessonEntryPreset.presetId === presetId;
+        if (
+          isCounterexamplePreset &&
+          this.state.predictions.length === 0 &&
+          !isValidatedLessonEntryPreset
+        ) {
           this.logError("counterexample rejected: student prediction is required");
           return { ok: false };
         }

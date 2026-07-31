@@ -1,4 +1,5 @@
 import type {
+  ActorResponseOptions,
   ActorSessionCallbacks,
   ActorConnectionState,
 } from "./session";
@@ -7,6 +8,7 @@ type QueuedResponse = {
   id: number;
   text: string;
   interrupted: boolean;
+  interruptible: boolean;
 };
 
 export type FakeActorConnectFailure =
@@ -28,6 +30,7 @@ export class FakeActorSession {
   private state: ActorConnectionState = "idle";
   private nextId = 1;
   private active: QueuedResponse | null = null;
+  private queued: QueuedResponse[] = [];
   private closed = false;
 
   constructor(
@@ -78,17 +81,26 @@ export class FakeActorSession {
     return this.callbacks.onActorTool?.(name, arguments_);
   }
 
-  injectConclusion(text: string) {
+  injectConclusion(text: string, options: ActorResponseOptions = {}) {
     if (this.closed) return;
-    // A newer conclusion deterministically replaces an active response. This
-    // models the production active-response race without a network transport.
-    if (this.active) this.active.interrupted = true;
     const response: QueuedResponse = {
       id: this.nextId++,
       text,
       interrupted: false,
+      interruptible: options.interruptible ?? true,
     };
+    if (this.active && !this.active.interruptible) {
+      this.queued.push(response);
+      return;
+    }
+    // A newer conclusion replaces ordinary filler, while a protected
+    // verbatim conclusion finishes before the next response begins.
+    if (this.active) this.active.interrupted = true;
     this.active = response;
+    this.deliver(response);
+  }
+
+  private deliver(response: QueuedResponse) {
     queueMicrotask(() => {
       if (this.closed || response.interrupted || this.active?.id !== response.id) {
         return;
@@ -99,12 +111,18 @@ export class FakeActorSession {
         final: true,
       });
       this.active = null;
+      const next = this.queued.shift();
+      if (next) {
+        this.active = next;
+        this.deliver(next);
+      }
     });
   }
 
   interrupt(reason = "deterministic interruption") {
     if (this.active) this.active.interrupted = true;
     this.active = null;
+    this.queued = [];
     this.callbacks.onFallback?.(reason);
     this.setState("fallback");
   }
@@ -112,6 +130,7 @@ export class FakeActorSession {
   close() {
     this.closed = true;
     this.active = null;
+    this.queued = [];
     this.setState("closed");
   }
 

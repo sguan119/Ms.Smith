@@ -218,10 +218,10 @@ function ClassroomSession({
               ? testDirector
               : liveDirector,
         mode,
-        injectConclusion: (text) => {
+        injectConclusion: (text, options) => {
           pendingDirectorCaptionRef.current = text.trim();
           setDirectorCaption(text.trim());
-          actorRef.current?.injectConclusion(text);
+          actorRef.current?.injectConclusion(text, options);
         },
       }),
     [catalog, liveDirectorTest, mode, store, testTransport],

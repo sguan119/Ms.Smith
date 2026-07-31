@@ -32,9 +32,11 @@ export const TRIGGER_RULES = Object.freeze({
 /**
  * Appendix A.5 is cited by the execution plan but absent from the frozen repo.
  * This is the smallest policy derivable from roles.md: T1–T6 are the six
- * semantic event families below. Raw high-frequency input, duplicates, and new
- * work during an in-flight round are suppressed; a tool continuation is never
- * suppressed. Tests in roles-invariants.test.ts lock this interpretation.
+ * semantic event families below. Raw high-frequency input, repeated machine
+ * events, and new work during an in-flight round are suppressed; a tool
+ * continuation is never suppressed. Student utterance de-duplication belongs
+ * to the Realtime item boundary, not this cross-turn semantic trigger memory.
+ * Tests in roles-invariants.test.ts lock this interpretation.
  */
 export function triggerFingerprint(event: TriggerEvent): string {
   return JSON.stringify(event);
@@ -51,6 +53,7 @@ export function shouldTriggerDirector(
   }
   if (event.type === "tool-continuation") return true;
   if (memory.inFlight) return false;
+  if (event.type === "student-input") return true;
   return triggerFingerprint(event) !== memory.lastFingerprint;
 }
 

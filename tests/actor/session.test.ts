@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import lessonPackJson from "@/content/lessons/ml-optimization.lesson-pack.json";
 import {
   ActorSession,
+  ACTOR_ACKNOWLEDGEMENT,
   REALTIME_CALLS_URL,
   SESSION_UPDATE_TIMEOUT_MS,
   buildRealtimeSessionUpdate,
@@ -10,6 +11,7 @@ import {
   transcriptsEquivalent,
   type CaptionUpdate,
   type RealtimeTraceEntry,
+  type StudentTranscriptDisposition,
 } from "@/lib/actor/session";
 import { openAiActorTools } from "@/lib/actor/tools";
 import { lessonPackSchema } from "@/lib/lesson/types";
@@ -125,6 +127,9 @@ function connectedHarness(options?: {
     error?: string;
   };
   onFallback?: (reason: string) => void;
+  onStudentTranscript?: (
+    text: string,
+  ) => StudentTranscriptDisposition | void;
   traces?: RealtimeTraceEntry[];
   autoSessionUpdated?: boolean;
 }) {
@@ -145,6 +150,7 @@ function connectedHarness(options?: {
       onCaption: (caption) => options?.captions?.push(caption),
       onActorTool: options?.onActorTool,
       onFallback: options?.onFallback,
+      onStudentTranscript: options?.onStudentTranscript,
       onTrace: (entry) => options?.traces?.push(entry),
     },
     dependencies: {
@@ -348,6 +354,67 @@ describe("Actor Realtime GA session", () => {
     ]);
   });
 
+  it("deduplicates student finals by Realtime item, not transcript content", async () => {
+    const captions: CaptionUpdate[] = [];
+    const onStudentTranscript = vi.fn(
+      (): StudentTranscriptDisposition => "accepted",
+    );
+    const { actor, channel } = connectedHarness({
+      captions,
+      onStudentTranscript,
+    });
+    await actor.connect();
+    channel.sent.length = 0;
+    const transcript =
+      "High condition number makes stable gradient descent slow along the flat direction.";
+
+    channel.emit({
+      type: "conversation.item.input_audio_transcription.completed",
+      item_id: "utterance-1",
+      transcript,
+    });
+    channel.emit({
+      type: "conversation.item.input_audio_transcription.completed",
+      item_id: "utterance-1",
+      transcript,
+    });
+
+    expect(onStudentTranscript).toHaveBeenCalledTimes(1);
+    expect(
+      captions.filter(
+        (caption) => caption.speaker === "student" && caption.final,
+      ),
+    ).toHaveLength(1);
+    expect(
+      channel.sent.filter((event) => event.type === "response.create"),
+    ).toHaveLength(1);
+
+    channel.emit({
+      type: "response.created",
+      response: { id: "ack-1" },
+    });
+    channel.emit({
+      type: "response.done",
+      response: { id: "ack-1", status: "completed" },
+    });
+    await Promise.resolve();
+    channel.emit({
+      type: "conversation.item.input_audio_transcription.completed",
+      item_id: "utterance-2",
+      transcript,
+    });
+
+    expect(onStudentTranscript).toHaveBeenCalledTimes(2);
+    expect(
+      captions.filter(
+        (caption) => caption.speaker === "student" && caption.final,
+      ),
+    ).toHaveLength(2);
+    expect(
+      channel.sent.filter((event) => event.type === "response.create"),
+    ).toHaveLength(2);
+  });
+
   it("uses GA session.update, server_vad, transcription, echo cancellation, and exactly five Actor tools", async () => {
     const constraints: MediaStreamConstraints[] = [];
     const peer = new FakePeer();
@@ -377,8 +444,8 @@ describe("Actor Realtime GA session", () => {
     expect(update.session.type).toBe("realtime");
     expect(update.session.audio.input.turn_detection).toMatchObject({
       type: "server_vad",
-      create_response: true,
-      interrupt_response: true,
+      create_response: false,
+      interrupt_response: false,
     });
     expect(update.session.audio.input.transcription).toBeDefined();
     expect(update.session.audio.input.transcription).toMatchObject({
@@ -459,9 +526,20 @@ describe("Actor Realtime GA session", () => {
     expect(JSON.stringify(items[0])).toContain(
       "small learning rates are always safe",
     );
+    expect(JSON.stringify(items[0])).toContain(
+      "ACKNOWLEDGEMENT_VERBATIM",
+    );
+    expect(JSON.stringify(items[0])).toContain(ACTOR_ACKNOWLEDGEMENT);
     expect(
       channel.sent.filter((event) => event.type === "response.create"),
     ).toHaveLength(1);
+    expect(
+      JSON.stringify(
+        channel.sent.filter((event) => event.type === "response.create")[0],
+      ),
+    ).toContain(
+      `Speak exactly this acknowledgement and nothing else:\\n${ACTOR_ACKNOWLEDGEMENT}`,
+    );
 
     channel.emit({
       type: "response.created",
@@ -536,7 +614,7 @@ describe("Actor Realtime GA session", () => {
     ]);
   });
 
-  it("pauses the queue on cancellation until the server-VAD recovery completes", async () => {
+  it("resumes the explicit response queue after a cancellation", async () => {
     const { actor, channel } = connectedHarness();
     await actor.connect();
     channel.sent.length = 0;
@@ -558,16 +636,101 @@ describe("Actor Realtime GA session", () => {
     await Promise.resolve();
     expect(
       channel.sent.filter((event) => event.type === "response.create"),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
     expect(actor.getState()).toBe("connected");
+
+    expect(
+      JSON.stringify(
+        channel.sent.filter(
+          (event) => event.type === "conversation.item.create",
+        )[1],
+      ),
+    ).toContain("after interruption");
+  });
+
+  it("lets transcript disposition suppress split VAD tails without autonomous Actor replies", async () => {
+    const captions: CaptionUpdate[] = [];
+    let actor!: ActorSession;
+    const onStudentTranscript = vi.fn(
+      (text: string): StudentTranscriptDisposition => {
+        if (text === "我想从头开始学。") {
+          actor.injectConclusion("Sure, let's start from the beginning.", {
+            interruptible: false,
+          });
+          return "handled";
+        }
+        if (
+          text === "步骤 Hackathon 流程。" ||
+          text === "请从课程第一步开始。" ||
+          text === "请从课程第一部开始。"
+        ) {
+          return "suppressed";
+        }
+        return "accepted";
+      },
+    );
+    const harness = connectedHarness({
+      captions,
+      onStudentTranscript,
+    });
+    actor = harness.actor;
+    const { channel } = harness;
+    await actor.connect();
+    channel.sent.length = 0;
+
+    for (const [itemId, transcript] of [
+      ["student-1", "我想从头开始学。"],
+      ["student-2", "步骤 Hackathon 流程。"],
+      ["student-3", "请从课程第一步开始。"],
+      ["student-4", "请从课程第一部开始。"],
+    ]) {
+      channel.emit({
+        type: "conversation.item.input_audio_transcription.completed",
+        item_id: itemId,
+        transcript,
+      });
+    }
+
+    expect(onStudentTranscript).toHaveBeenCalledTimes(4);
+    expect(
+      channel.sent.filter((event) => event.type === "response.create"),
+    ).toHaveLength(1);
+    expect(
+      channel.sent.filter((event) => event.type === "response.cancel"),
+    ).toHaveLength(0);
 
     channel.emit({
       type: "response.created",
-      response: { id: "server-vad-recovery" },
+      response: { id: "fixed-start-over" },
+    });
+    channel.emit({
+      type: "conversation.item.input_audio_transcription.completed",
+      item_id: "student-5",
+      transcript: "Why do we begin with the round bowl?",
+    });
+    expect(onStudentTranscript).toHaveBeenCalledTimes(5);
+    expect(
+      channel.sent.filter((event) => event.type === "response.cancel"),
+    ).toHaveLength(0);
+    expect(
+      channel.sent.filter((event) => event.type === "response.create"),
+    ).toHaveLength(1);
+
+    channel.emit({
+      type: "response.output_audio_transcript.delta",
+      item_id: "fixed-start-over-item",
+      content_index: 0,
+      delta: "Sure, let's start from the beginning.",
+    });
+    channel.emit({
+      type: "response.output_audio_transcript.done",
+      item_id: "fixed-start-over-item",
+      content_index: 0,
+      transcript: "Sure, let's start from the beginning.",
     });
     channel.emit({
       type: "response.done",
-      response: { id: "server-vad-recovery", status: "completed" },
+      response: { id: "fixed-start-over", status: "completed" },
     });
     await Promise.resolve();
 
@@ -576,11 +739,62 @@ describe("Actor Realtime GA session", () => {
     ).toHaveLength(2);
     expect(
       JSON.stringify(
+        channel.sent.filter((event) => event.type === "response.create")[1],
+      ),
+    ).toContain(
+      `Speak exactly this acknowledgement and nothing else:\\n${ACTOR_ACKNOWLEDGEMENT}`,
+    );
+    expect(
+      JSON.stringify(
         channel.sent.filter(
           (event) => event.type === "conversation.item.create",
         )[1],
       ),
-    ).toContain("after interruption");
+    ).toContain("ACKNOWLEDGEMENT_VERBATIM");
+    expect(
+      JSON.stringify(
+        channel.sent.filter(
+          (event) => event.type === "conversation.item.create",
+        )[1],
+      ),
+    ).toContain(ACTOR_ACKNOWLEDGEMENT);
+
+    channel.emit({
+      type: "response.created",
+      response: { id: "fixed-acknowledgement" },
+    });
+    channel.emit({
+      type: "response.output_audio_transcript.delta",
+      item_id: "fixed-acknowledgement-item",
+      content_index: 0,
+      delta: ACTOR_ACKNOWLEDGEMENT,
+    });
+    channel.emit({
+      type: "response.output_audio_transcript.done",
+      item_id: "fixed-acknowledgement-item",
+      content_index: 0,
+      transcript: ACTOR_ACKNOWLEDGEMENT,
+    });
+    channel.emit({
+      type: "response.done",
+      response: { id: "fixed-acknowledgement", status: "completed" },
+    });
+    expect(
+      captions.filter(
+        (caption) =>
+          caption.speaker === "actor" &&
+          caption.final &&
+          caption.text === "Sure, let's start from the beginning.",
+      ),
+    ).toHaveLength(1);
+    expect(
+      captions.filter(
+        (caption) =>
+          caption.speaker === "actor" &&
+          caption.final &&
+          caption.text === ACTOR_ACKNOWLEDGEMENT,
+      ),
+    ).toHaveLength(1);
   });
 
   it("clears queued responses when the data channel closes", async () => {

@@ -20,21 +20,21 @@ describe("SPEC §8.2 fixed text path", () => {
     const requests: DirectorRoundRequest[] = [];
     const script: DirectorResponse[] = [
       {
-        beatId: "beat-multiplier-stability",
+        beatId: "beat-round-bowl",
         toolCalls: [],
         conclusions: [
           "Your reversals narrowed the boundary like a bisection search.",
         ],
       },
       {
-        beatId: "beat-condition-number",
+        beatId: "beat-round-bowl",
         toolCalls: [],
         conclusions: ["Let's test that claim on a different geometry."],
         confirmedPrediction: "small learning rates are always safe",
         diagnosis: "m-small-always-safe",
       },
       {
-        beatId: "beat-condition-number",
+        beatId: "beat-round-bowl",
         toolCalls: [
           {
             callId: "canyon",

@@ -9,6 +9,12 @@ export const REALTIME_MODEL = "gpt-realtime";
 export const MAX_SDP_ATTEMPTS = 3;
 export const MICROPHONE_PERMISSION_TIMEOUT_MS = 10_000;
 export const SESSION_UPDATE_TIMEOUT_MS = 10_000;
+export const ACTOR_ACKNOWLEDGEMENT =
+  "I hear you. Let me connect that to the lesson.";
+const ACTOR_ACKNOWLEDGEMENT_MARKER =
+  `ACKNOWLEDGEMENT_VERBATIM\n${ACTOR_ACKNOWLEDGEMENT}`;
+const ACTOR_ACKNOWLEDGEMENT_INSTRUCTIONS =
+  `Speak exactly this acknowledgement and nothing else:\n${ACTOR_ACKNOWLEDGEMENT}`;
 
 export const REALTIME_LANGUAGES = [
   { code: "en", label: "English", instructionName: "English" },
@@ -56,10 +62,23 @@ export type ActorToolResult = {
   error?: string;
 };
 
+export type StudentTranscriptDisposition =
+  | "accepted"
+  | "handled"
+  | "suppressed";
+export type ActorResponseOptions = {
+  interruptible?: boolean;
+};
+
 export type ActorSessionCallbacks = {
   onStateChange?: (state: ActorConnectionState, detail?: string) => void;
   onCaption?: (caption: CaptionUpdate) => void;
-  onStudentTranscript?: (text: string) => void | Promise<void>;
+  onStudentTranscript?: (
+    text: string,
+  ) =>
+    | StudentTranscriptDisposition
+    | void
+    | Promise<StudentTranscriptDisposition | void>;
   onActorTool?: (
     name: string,
     arguments_: unknown,
@@ -93,6 +112,7 @@ type Secret = {
 type PendingActorResponse = {
   itemEvent?: Record<string, unknown>;
   instructions?: string;
+  interruptible: boolean;
 };
 
 const defaultDependencies: ActorSessionDependencies = {
@@ -225,8 +245,10 @@ export function buildRealtimeSessionUpdate(
           },
           turn_detection: {
             type: "server_vad",
-            create_response: true,
-            interrupt_response: true,
+            // A completed transcript must pass through the Stage Manager
+            // before the Actor is allowed to answer or interrupt.
+            create_response: false,
+            interrupt_response: false,
           },
         },
         output: { voice: "alloy" },
@@ -248,6 +270,7 @@ export class ActorSession {
   private briefInjected = false;
   private activeResponses = new Set<string>();
   private responseQueue: PendingActorResponse[] = [];
+  private currentResponse: PendingActorResponse | null = null;
   private responseRequestInFlight = false;
   private interruptionPending = false;
   private pendingToolFollowup = false;
@@ -356,15 +379,24 @@ export class ActorSession {
         item: {
           type: "message",
           role: "user",
-          content: [{ type: "input_text", text: trimmed }],
+          content: [
+            { type: "input_text", text: trimmed },
+            {
+              type: "input_text",
+              text: ACTOR_ACKNOWLEDGEMENT_MARKER,
+            },
+          ],
         },
       },
-      "Acknowledge briefly without diagnosing or adding a new fact while the Director decides.",
+      ACTOR_ACKNOWLEDGEMENT_INSTRUCTIONS,
     );
     return true;
   }
 
-  injectConclusion(text: string): boolean {
+  injectConclusion(
+    text: string,
+    options: ActorResponseOptions = {},
+  ): boolean {
     if (!text || !this.isConnected()) return false;
     this.enqueueResponse(
       {
@@ -381,6 +413,8 @@ export class ActorSession {
         },
       },
       `Speak exactly this conclusion and nothing else:\n${text}`,
+      false,
+      options.interruptible ?? true,
     );
     return true;
   }
@@ -502,8 +536,9 @@ export class ActorSession {
     itemEvent?: Record<string, unknown>,
     instructions?: string,
     front = false,
+    interruptible = true,
   ) {
-    const pending = { itemEvent, instructions };
+    const pending = { itemEvent, instructions, interruptible };
     if (front) {
       this.responseQueue.unshift(pending);
     } else {
@@ -524,6 +559,7 @@ export class ActorSession {
     const pending = this.responseQueue.shift();
     if (!pending) return;
 
+    this.currentResponse = pending;
     this.responseRequestInFlight = true;
     if (pending.itemEvent) this.send(pending.itemEvent);
     this.sendResponseCreate(pending.instructions);
@@ -617,9 +653,11 @@ export class ActorSession {
       }
       if (this.activeResponses.size === 0) {
         this.responseRequestInFlight = false;
+        this.currentResponse = null;
       }
       if (status === "cancelled") {
-        this.interruptionPending = true;
+        this.interruptionPending = false;
+        queueMicrotask(() => this.pumpResponseQueue());
         return;
       }
       if (this.interruptionPending) {
@@ -642,7 +680,7 @@ export class ActorSession {
           text: transcript,
           final: true,
         });
-        void this.callbacks.onStudentTranscript?.(transcript);
+        this.dispatchStudentTranscript(transcript);
       }
       return;
     }
@@ -744,6 +782,63 @@ export class ActorSession {
     });
     this.pendingToolFollowup = true;
     this.scheduleToolFollowup();
+  }
+
+  private dispatchStudentTranscript(transcript: string) {
+    let result:
+      | StudentTranscriptDisposition
+      | void
+      | Promise<StudentTranscriptDisposition | void>;
+    try {
+      result = this.callbacks.onStudentTranscript?.(transcript);
+    } catch (error) {
+      this.fallback(`Student transcript handler failed: ${errorMessage(error)}`);
+      return;
+    }
+    if (result instanceof Promise) {
+      void result
+        .then((disposition) =>
+          this.handleStudentDisposition(disposition ?? "accepted"),
+        )
+        .catch((error) =>
+          this.fallback(
+            `Student transcript handler failed: ${errorMessage(error)}`,
+          ),
+        );
+      return;
+    }
+    this.handleStudentDisposition(result ?? "accepted");
+  }
+
+  private handleStudentDisposition(
+    disposition: StudentTranscriptDisposition,
+  ) {
+    if (disposition !== "accepted" || !this.isConnected()) return;
+    // With automatic VAD interruption disabled, a semantically accepted turn
+    // still interrupts ordinary filler. Protected verbatim conclusions finish.
+    if (
+      (this.responseRequestInFlight || this.activeResponses.size > 0) &&
+      this.currentResponse?.interruptible !== false
+    ) {
+      this.interruptionPending = true;
+      this.send({ type: "response.cancel" });
+    }
+    this.enqueueResponse(
+      {
+        type: "conversation.item.create",
+        item: {
+          type: "message",
+          role: "user",
+          content: [
+            {
+              type: "input_text",
+              text: ACTOR_ACKNOWLEDGEMENT_MARKER,
+            },
+          ],
+        },
+      },
+      ACTOR_ACKNOWLEDGEMENT_INSTRUCTIONS,
+    );
   }
 
   private scheduleToolFollowup() {
@@ -889,6 +984,7 @@ export class ActorSession {
     this.microphone = null;
     this.activeResponses.clear();
     this.responseQueue = [];
+    this.currentResponse = null;
     this.responseRequestInFlight = false;
     this.interruptionPending = false;
     this.pendingToolFollowup = false;

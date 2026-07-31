@@ -54,17 +54,20 @@ describe("Director prompt contracts", () => {
 function setup(
   responses: DirectorResponse[] = [],
   injectConclusion = vi.fn(),
+  callDirectorOverride?: DirectorClient,
 ) {
   const boardStore = createBoardStore(catalog);
   const requests: DirectorRoundRequest[] = [];
   let index = 0;
-  const callDirector: DirectorClient = async (request) => {
-    requests.push(request);
-    const response = responses[index];
-    index += 1;
-    if (!response) throw new Error("script exhausted");
-    return response;
-  };
+  const callDirector: DirectorClient =
+    callDirectorOverride ??
+    (async (request) => {
+      requests.push(request);
+      const response = responses[index];
+      index += 1;
+      if (!response) throw new Error("script exhausted");
+      return response;
+    });
   let now = 100;
   const manager = new StageManager({
     pack,
@@ -94,6 +97,80 @@ function addPrediction(manager: StageManager) {
 }
 
 describe("roles.md §7 contract invariants", () => {
+  it("routes the same voice answer again after a later teacher prompt", async () => {
+    const boardStore = createBoardStore(catalog);
+    const requests: DirectorRoundRequest[] = [];
+    const injectConclusion = vi.fn();
+    let clock = 1_000;
+    const conclusions = [
+      "Now compare a condition number of two with fifty.",
+      "Exactly: the flat direction keeps a multiplier close to one.",
+    ];
+    const manager = new StageManager({
+      pack,
+      catalog,
+      boardStore,
+      injectConclusion,
+      now: () => clock,
+      callDirector: async (request) => {
+        requests.push(request);
+        return response({
+          conclusions: [conclusions[requests.length - 1]],
+        });
+      },
+    });
+    manager.setChannel("voice");
+    const repeatedAnswer =
+      "High condition number makes stable gradient descent slow along the flat direction.";
+
+    expect(manager.submitVoiceTranscript(repeatedAnswer)).toBe("accepted");
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+    await vi.waitFor(() =>
+      expect(injectConclusion).toHaveBeenCalledWith(conclusions[0]),
+    );
+
+    clock += 52_000;
+    expect(manager.submitVoiceTranscript(repeatedAnswer)).toBe("accepted");
+    await vi.waitFor(() => expect(requests).toHaveLength(2));
+    await vi.waitFor(() =>
+      expect(injectConclusion).toHaveBeenCalledWith(conclusions[1]),
+    );
+
+    expect(
+      manager
+        .getSnapshot()
+        .executionHistory.filter((item) => item.kind === "director-input"),
+    ).toHaveLength(2);
+  });
+
+  it("does not accept and acknowledge a voice turn while Stage cannot reserve it", async () => {
+    let resolveDirector!: (response: DirectorResponse) => void;
+    const pendingDirector = new Promise<DirectorResponse>((resolve) => {
+      resolveDirector = resolve;
+    });
+    const requests: DirectorRoundRequest[] = [];
+    const { manager } = setup([], vi.fn(), async (request) => {
+      requests.push(request);
+      return pendingDirector;
+    });
+    manager.setChannel("voice");
+
+    expect(manager.submitVoiceTranscript("first utterance")).toBe("accepted");
+    expect(manager.isDirectorInFlight()).toBe(true);
+    expect(manager.submitVoiceTranscript("second utterance")).toBe(
+      "suppressed",
+    );
+    expect(
+      manager
+        .getSnapshot()
+        .conversation.filter((entry) => entry.role === "student"),
+    ).toHaveLength(1);
+
+    resolveDirector(response());
+    await vi.waitFor(() => expect(manager.isDirectorInFlight()).toBe(false));
+    expect(requests).toHaveLength(1);
+  });
+
   it.each([
     {
       language: "en" as const,
@@ -120,7 +197,9 @@ describe("roles.md §7 contract invariants", () => {
         role: "student",
         text: input,
       });
-      expect(injectConclusion).toHaveBeenCalledWith(conclusion);
+      await vi.waitFor(() =>
+        expect(injectConclusion).toHaveBeenCalledWith(conclusion),
+      );
       expect(manager.getSnapshot().conversation.at(-1)).toMatchObject({
         role: "director",
         text: conclusion,
