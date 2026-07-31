@@ -84,7 +84,7 @@ describe("UI checklist H — fake voice and captions", () => {
     expect(classroomSource).toContain('aria-label="Voice waveform"');
     expect(classroomSource).toContain("student · transcript");
     expect(classroomSource).toContain("⌨ type instead");
-    expect(classroomSource).toContain("<span>teacher</span>");
+    expect(classroomSource).toContain("<span>Ms.Smith</span>");
     expect(classroomSource).toContain("text only · same class state");
     expect(classroomCss).toMatch(
       /\.voiceLive,\s*\.degradedPill\s*\{[^}]*background:\s*#fdf1e7;[^}]*border:\s*1px solid #c25a1f/,
