@@ -202,6 +202,9 @@ function ClassroomSession({
   const catalog = useMemo(() => buildBoardCatalog(pack), []);
   const store = useMemo(() => createBoardStore(catalog), [catalog]);
   const actorRef = useRef<ActorSession | FakeActorSession | null>(null);
+  const [liveCaption, setLiveCaption] = useState<CaptionUpdate | null>(null);
+  const [directorCaption, setDirectorCaption] = useState<string | null>(null);
+  const pendingDirectorCaptionRef = useRef<string | null>(null);
   const manager = useMemo(
     () =>
       new StageManager({
@@ -215,7 +218,11 @@ function ClassroomSession({
               ? testDirector
               : liveDirector,
         mode,
-        injectConclusion: (text) => actorRef.current?.injectConclusion(text),
+        injectConclusion: (text) => {
+          pendingDirectorCaptionRef.current = text.trim();
+          setDirectorCaption(text.trim());
+          actorRef.current?.injectConclusion(text);
+        },
       }),
     [catalog, liveDirectorTest, mode, store, testTransport],
   );
@@ -228,7 +235,6 @@ function ClassroomSession({
   const [realtimeLanguage, setRealtimeLanguage] =
     useState<RealtimeLanguage>("en");
   const [voiceElapsed, setVoiceElapsed] = useState(0);
-  const [liveCaption, setLiveCaption] = useState<CaptionUpdate | null>(null);
   const [channelContinuity, setChannelContinuity] = useState<
     "pending" | "preserved" | "changed"
   >("pending");
@@ -300,7 +306,20 @@ function ClassroomSession({
           // labelled as the teacher and already has the transcript rail of its
           // own — showing it here puts the learner's words in Ms. Smith's
           // mouth and cuts off whatever she was mid-sentence saying.
-          if (caption.speaker === "actor") setLiveCaption(caption);
+          if (caption.speaker === "actor") {
+            setLiveCaption(caption);
+            if (
+              caption.final &&
+              pendingDirectorCaptionRef.current?.localeCompare(
+                caption.text.trim(),
+                undefined,
+                { sensitivity: "base", usage: "search" },
+              ) === 0
+            ) {
+              pendingDirectorCaptionRef.current = null;
+              setDirectorCaption(null);
+            }
+          }
           if (caption.final && caption.speaker === "actor") {
             manager.recordActorTranscript(caption.text);
             if (
@@ -311,7 +330,12 @@ function ClassroomSession({
             }
           }
         },
-        onStudentTranscript: (text) => manager.submitVoiceTranscript(text),
+        onStudentTranscript: (text) => {
+          pendingDirectorCaptionRef.current = null;
+          setDirectorCaption(null);
+          setLiveCaption(null);
+          return manager.submitVoiceTranscript(text);
+        },
         onActorTool: async (name, arguments_) => {
           const result = manager.executeTool(name, arguments_, "actor");
           return {
@@ -571,7 +595,7 @@ function ClassroomSession({
           </button>
         </header>
         <div className={styles.verdictItems}>
-          {state.predictions.map((prediction, index) => {
+          {state.predictions.slice(-8).map((prediction, index) => {
             const recipe = state.recipes.find(
               (item) =>
                 item.misconceptionId === prediction.misconceptionId,
@@ -778,13 +802,20 @@ function ClassroomSession({
           <span>Ms.Smith</span>
           <p>
             {manager.isDirectorInFlight()
-              ? liveCaption?.text ??
+              ? directorCaption ??
                 "The Director is checking the experiment; your teacher will continue shortly."
-              : liveCaption?.text ??
+              : directorCaption ??
+                liveCaption?.text ??
                 latestCaptionText ??
                 "Captions are always on."}
           </p>
         </div>
+        {state.lessonComplete ? (
+          <div className={styles.courseComplete} role="status">
+            <strong>Course complete</strong>
+            <span>Your board, evidence, and experiment history are saved.</span>
+          </div>
+        ) : null}
         {state.channel === "fallback" ? (
           <div
             className={styles.fallbackNotice}

@@ -83,6 +83,15 @@ describe("Actor failure continuity", () => {
       before.conversation,
     );
 
+    manager.setChannel("voice");
+    expect(manager.getSnapshot().channel).toBe("voice");
+    expect(
+      manager
+        .getSnapshot()
+        .errors.some((error) => error.message.startsWith("Voice fallback:")),
+    ).toBe(false);
+    manager.setChannel("fallback");
+
     await manager.submitText("Continue by keyboard.");
     const afterKeyboard = manager.getSnapshot();
     expect(afterKeyboard.channel).toBe("fallback");

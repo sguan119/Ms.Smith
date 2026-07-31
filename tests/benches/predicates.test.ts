@@ -127,4 +127,12 @@ describe("quadratic optimizer predicate truth table", () => {
       expect(predicate({ eta: "large" })).toBe(false);
     }
   });
+
+  it("treats the displayed 0.180 threshold as near-critical", () => {
+    expect(
+      quadraticPredicates["converged-near-critical"](
+        state({ eta: 0.1799 }),
+      ),
+    ).toBe(true);
+  });
 });
