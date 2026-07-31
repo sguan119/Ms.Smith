@@ -767,7 +767,7 @@ function ClassroomSession({
           </button>
         </div>
         <div className={styles.caption} aria-live="polite">
-          <span>teacher</span>
+          <span>Ms.Smith</span>
           <p>
             {manager.isDirectorInFlight()
               ? liveCaption?.text ??
