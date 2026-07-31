@@ -703,56 +703,6 @@
   margin-top: 4px;
 }
 
-.beatProgress {
-  display: flex;
-  gap: 6px;
-}
-
-.beatProgress > div {
-  min-width: 0;
-}
-
-.beatProgress span,
-.beatProgress small {
-  display: block;
-  font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
-  font-size: 8px;
-  white-space: nowrap;
-}
-
-.beatProgress i {
-  background: #c9c5bd;
-  display: block;
-  height: 5px;
-  margin: 4px 0;
-  overflow: hidden;
-  position: relative;
-}
-
-.beatProgress [data-beat-state="done"] {
-  color: #1f7a63;
-}
-
-.beatProgress [data-beat-state="done"] i {
-  background: #1f7a63;
-}
-
-.beatProgress [data-beat-state="in-progress"] {
-  color: #a04a1a;
-}
-
-.beatProgress [data-beat-state="in-progress"] i::before {
-  background: #c25a1f;
-  content: "";
-  inset: 0 42% 0 0;
-  position: absolute;
-}
-
-.beatProgress [data-beat-state="not-started"] i {
-  background: transparent;
-  border: 1px dashed #8b857c;
-}
-
 .verdictItems {
   display: grid;
   gap: 9px;
@@ -1123,20 +1073,6 @@
     bottom: 88px;
   }
 
-  .beatProgress {
-    gap: 10px;
-    left: 140px;
-    position: fixed;
-    right: 295px;
-    top: 58px;
-    z-index: 5;
-  }
-
-  .beatProgress span,
-  .beatProgress small {
-    font-size: 9px;
-  }
-
   .verdictRail {
     padding: 20px 18px;
   }
@@ -1283,12 +1219,6 @@
     right: 303px;
   }
 
-  .classroom[data-classroom-layout="recipe"] .beatProgress {
-    left: 141px;
-    right: 313px;
-    top: 58px;
-  }
-
   .drawerBackdrop,
   .recipeDrawer {
     width: 285px;
@@ -1328,11 +1258,6 @@
   }
 
   .classroom[data-classroom-layout="recording"] .conversationHeader {
-    right: 30px;
-  }
-
-  .classroom[data-classroom-layout="recording"] .beatProgress {
-    left: 30px;
     right: 30px;
   }
 

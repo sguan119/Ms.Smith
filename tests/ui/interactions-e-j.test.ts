@@ -145,15 +145,10 @@ describe("UI checklist I — drawer and verdict rail", () => {
   });
 });
 
-describe("UI checklist J — weighted beat progress", () => {
-  it("UJ1/UJ2 exposes done, in-progress, and not-started weighted bars", () => {
-    expect(classroomSource).toContain('data-beat-state={status}');
-    expect(classroomSource).toContain('style={{ flexGrow: index + 1 }}');
-    for (const state of ["done", "in-progress", "not-started"]) {
-      expect(classroomCss).toContain(`[data-beat-state="${state}"]`);
-    }
-    expect(classroomCss).toMatch(
-      /\[data-beat-state="in-progress"\] i::before\s*\{[^}]*inset:\s*0 42% 0 0/,
-    );
+describe("UI checklist J — beat progress removed", () => {
+  it("does not render or style the retired beat progress bar", () => {
+    expect(classroomSource).not.toContain('aria-label="Beat progress"');
+    expect(classroomSource).not.toContain("data-beat-state");
+    expect(classroomCss).not.toContain(".beatProgress");
   });
 });
