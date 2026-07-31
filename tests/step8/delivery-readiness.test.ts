@@ -1,9 +1,9 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
 describe("Step 8 delivery readiness", () => {
-  it("ships the required README contract and animated demo asset", () => {
+  it("ships the required README contract and deterministic demo path", () => {
     const readme = readFileSync("README.md", "utf8");
     for (const heading of [
       "## Quickstart",
@@ -21,9 +21,8 @@ describe("Step 8 delivery readiness", () => {
       .slice(readme.indexOf("## Quickstart"), readme.indexOf("## Problem"))
       .match(/^\d+\.\s/gm);
     expect(quickstart).toHaveLength(3);
-    expect(readme).toContain("![Ms. Smith demo:");
-    expect(existsSync("public/demo.gif")).toBe(true);
-    expect(statSync("public/demo.gif").size).toBeGreaterThan(50_000);
+    expect(readme).toContain("/?demo&test=e2e");
+    expect(readme).not.toContain("public/demo.gif");
   });
 
   it("files submission copy, storyboard, and human-only protocol", () => {

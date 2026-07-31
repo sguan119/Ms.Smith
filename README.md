@@ -1,16 +1,14 @@
 # Ms. Smith — Prove Me Wrong
 
-> Instead of telling a student they are wrong, Ms. Smith assigns a targeted experiment so the student can watch their own prediction fail and rebuild the idea from evidence.
+> An AI optimization lab that turns a student's misconception into a targeted experiment—so they can watch their own prediction fail and rebuild the idea from evidence.
 
-![Ms. Smith demo: prediction, experiment, strategy recognition, and directed counterexample](public/demo.gif)
-
-Ms. Smith is an AI teacher for first- and second-year STEM students who can recite gradient descent but cannot yet see why the same learning rate converges on one surface and fails on another. The lesson runs in the browser, on a live whiteboard and a real optimization bench.
+Ms. Smith is a browser-based AI teacher for first- and second-year STEM students who can recite gradient descent but cannot yet see why the same learning rate converges on one surface and fails on another. Students predict first, test the idea on a live optimization bench, and leave the lesson with a whiteboard that preserves how their reasoning changed.
 
 ## Quickstart
 
 1. Install Node.js 20+ and run `npm ci`.
-2. Copy `.env.example` to `.env.local`, then set `OPENAI_API_KEY`.
-3. Run `npm run dev` and open [http://localhost:3000/?demo](http://localhost:3000/?demo).
+2. Copy `.env.example` to `.env.local`, then set `OPENAI_API_KEY` for the live AI and voice path.
+3. Run `npm run dev` and open [http://localhost:3000/?demo](http://localhost:3000/?demo). For a deterministic local walkthrough without Realtime, use [http://localhost:3000/?demo&test=e2e](http://localhost:3000/?demo&test=e2e) in development.
 
 ## Problem
 
