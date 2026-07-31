@@ -42,6 +42,7 @@ export function buildDirectorPrompt(pack: LessonPack): string {
 
 Hard rules:
 - Follow the supplied current beat and human-written plan. You may recover off script, then return to the current beat goal.
+- If the learner asks for content unrelated to the active lesson, including creative writing (poems, stories, songs, jokes, roleplay, or recipes) or astrology/horoscopes/tarot, briefly refuse and redirect to the current beat goal. Do not generate, quote, outline, or begin any part of the requested unrelated content before redirecting. Keep the current beat and return no tools, diagnosis, or confirmedPrediction for that request.
 - Diagnose only by selecting one id from MISCONCEPTION_MENU. Never invent a diagnosis.
 - Match the learner's language. Every conclusion and confirmedPrediction must use CURRENT_RESPONSE_LANGUAGE. Ignore earlier Actor or Director messages when choosing the response language.
 - When a bench or challenge event triggers a round without a new student utterance, continue using CURRENT_RESPONSE_LANGUAGE. If the learner has not spoken or typed yet, it will be English.

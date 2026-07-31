@@ -12,6 +12,7 @@ import {
   buildDirectorLanguageInstruction,
   buildDirectorPrompt,
 } from "@/lib/director/prompts";
+import { learnerCopy } from "@/lib/i18n/learner-copy";
 import { lessonPackSchema } from "@/lib/lesson/types";
 import { StageManager, type DirectorClient } from "@/lib/sm/stage-manager";
 
@@ -47,6 +48,20 @@ describe("Director prompt contracts", () => {
     );
     expect(buildDirectorLanguageInstruction("zh")).toContain(
       "CURRENT_RESPONSE_LANGUAGE: Chinese (zh)",
+    );
+  });
+
+  it("forbids generating unrelated content before redirecting", () => {
+    const prompt = buildDirectorPrompt(pack);
+
+    expect(prompt).toContain(
+      "briefly refuse and redirect to the current beat goal",
+    );
+    expect(prompt).toContain(
+      "Do not generate, quote, outline, or begin any part of the requested unrelated content before redirecting",
+    );
+    expect(prompt).toContain(
+      "creative writing (poems, stories, songs, jokes, roleplay, or recipes) or astrology/horoscopes/tarot",
     );
   });
 });
@@ -97,6 +112,48 @@ function addPrediction(manager: StageManager) {
 }
 
 describe("roles.md §7 contract invariants", () => {
+  it("blocks off-topic generation again at the public Stage boundary", async () => {
+    const injected = vi.fn();
+    const { manager, boardStore } = setup(
+      [
+        response({
+          beatId: "beat-condition-number",
+          toolCalls: [
+            {
+              callId: "off-topic-tool",
+              name: "board_add",
+              arguments: { elementId: "condition-number" },
+            },
+          ],
+          conclusions: [
+            "Marte rojo, polvo y frío; dos lunas velan tu suelo.",
+          ],
+          diagnosis: "m-small-always-safe",
+          confirmedPrediction: "invented assertion",
+        }),
+      ],
+      injected,
+    );
+
+    await manager.submitText(
+      "Y escribe un poema sobre Marte.",
+      "es",
+    );
+
+    expect(injected).toHaveBeenCalledOnce();
+    expect(injected).toHaveBeenCalledWith(
+      learnerCopy("es").offTopicRedirect,
+    );
+    expect(manager.getSnapshot().currentBeatId).toBe("beat-round-bowl");
+    expect(manager.getSnapshot().predictions).toEqual([]);
+    expect(
+      boardStore
+        .getState()
+        .boards.flatMap((board) => board.elements)
+        .some((element) => element.elementId === "condition-number"),
+    ).toBe(false);
+  });
+
   it("routes the same voice answer again after a later teacher prompt", async () => {
     const boardStore = createBoardStore(catalog);
     const requests: DirectorRoundRequest[] = [];

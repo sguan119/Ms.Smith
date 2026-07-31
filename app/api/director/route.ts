@@ -13,6 +13,7 @@ import {
 import { openAiDirectorTools } from "@/lib/director/tools";
 import {
   completeDirectedCounterexample,
+  enforceLessonScope,
   enforceVerbatimConfirmedPrediction,
 } from "@/lib/director/response-contracts";
 import { lessonPackSchema } from "@/lib/lesson/types";
@@ -171,12 +172,17 @@ ${buildDirectorLanguageInstruction(parsed.data.context.responseLanguage)}`,
   }
   try {
     return NextResponse.json(
-      enforceVerbatimConfirmedPrediction(
-        completeDirectedCounterexample(
-          normalizeResponse(payload, parsed.data.context.currentBeatId),
-          parsed.data.context.board,
+      enforceLessonScope(
+        enforceVerbatimConfirmedPrediction(
+          completeDirectedCounterexample(
+            normalizeResponse(payload, parsed.data.context.currentBeatId),
+            parsed.data.context.board,
+          ),
+          parsed.data.context.conversationTail,
         ),
         parsed.data.context.conversationTail,
+        parsed.data.context.responseLanguage,
+        parsed.data.context.currentBeatId,
       ),
     );
   } catch (error) {

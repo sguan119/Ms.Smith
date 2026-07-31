@@ -36,6 +36,8 @@ describe("fixed learner-facing copy", () => {
       voiceFallbackMessage:
         "La voz se interrumpió. Continuamos la misma clase por texto.",
       directorFallbackTitle: "Conexión con el Director no disponible",
+      offTopicRedirect:
+        "No puedo crear contenido no relacionado durante esta lección. Volvamos al experimento activo sobre la tasa de aprendizaje.",
     });
     expect(learnerCopy("es").demoOpening).toMatch(/^¡Hola!/);
     expect(learnerCopy("es").demoOpening).toContain(

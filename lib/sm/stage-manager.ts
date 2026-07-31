@@ -24,6 +24,7 @@ import {
   triggerFingerprint,
   type TriggerEvent,
 } from "@/lib/director/triggers";
+import { enforceLessonScope } from "@/lib/director/response-contracts";
 import { learnerCopy } from "@/lib/i18n/learner-copy";
 import type {
   JsonValue,
@@ -900,11 +901,17 @@ export class StageManager {
         detail: `${inputRecord.semanticSummary.length} semantic summaries; rawPointer=${inputRecord.containsRawPointerEvents}`,
       });
       this.changed();
-      const response = await this.callDirector({
+      const directorResponse = await this.callDirector({
         context,
         priorResponses,
         toolResults,
       });
+      const response = enforceLessonScope(
+        directorResponse,
+        context.conversationTail,
+        context.responseLanguage,
+        context.currentBeatId,
+      );
       if (!this.pack.plan.some((beat) => beat.id === response.beatId)) {
         this.logError(`invalid Director beat id: ${response.beatId}`);
         return;

@@ -9,6 +9,7 @@ type LearnerCopy = {
   voiceFallbackContinuation: string;
   directorFallbackTitle: string;
   directorFallbackMessage: string;
+  offTopicRedirect: string;
 };
 
 const LEARNER_COPY = {
@@ -25,6 +26,8 @@ const LEARNER_COPY = {
     directorFallbackTitle: "Director connection unavailable",
     directorFallbackMessage:
       "The Director is temporarily unavailable. Your board, bench, and class history are safe; keep experimenting or retry with your next message.",
+    offTopicRedirect:
+      "I can't create unrelated content during this lesson. Let's return to the active learning-rate experiment.",
   },
   zh: {
     acknowledgement: "我听到了。让我把这和课程内容联系起来。",
@@ -38,6 +41,8 @@ const LEARNER_COPY = {
     directorFallbackTitle: "Director 连接不可用",
     directorFallbackMessage:
       "Director 暂时不可用。你的白板、实验台和课堂记录都很安全；请继续实验，或在下一条消息中重试。",
+    offTopicRedirect:
+      "这节课中我不能创作无关内容。让我们回到当前的学习率实验。",
   },
   es: {
     acknowledgement: "Te escucho. Déjame relacionar eso con la lección.",
@@ -52,6 +57,8 @@ const LEARNER_COPY = {
     directorFallbackTitle: "Conexión con el Director no disponible",
     directorFallbackMessage:
       "El Director no está disponible temporalmente. Tu pizarra, el laboratorio y el historial de la clase están a salvo; sigue experimentando o vuelve a intentarlo con tu próximo mensaje.",
+    offTopicRedirect:
+      "No puedo crear contenido no relacionado durante esta lección. Volvamos al experimento activo sobre la tasa de aprendizaje.",
   },
   fr: {
     acknowledgement: "Je vous entends. Relions cela à la leçon.",
@@ -66,6 +73,8 @@ const LEARNER_COPY = {
     directorFallbackTitle: "Connexion au Director indisponible",
     directorFallbackMessage:
       "Le Director est temporairement indisponible. Votre tableau, le laboratoire et l'historique du cours sont protégés ; continuez vos essais ou réessayez avec votre prochain message.",
+    offTopicRedirect:
+      "Je ne peux pas créer de contenu sans rapport pendant cette leçon. Revenons à l'expérience en cours sur le taux d'apprentissage.",
   },
   de: {
     acknowledgement:
@@ -81,6 +90,8 @@ const LEARNER_COPY = {
     directorFallbackTitle: "Director-Verbindung nicht verfügbar",
     directorFallbackMessage:
       "Der Director ist vorübergehend nicht verfügbar. Deine Tafel, das Labor und der Kursverlauf sind sicher; experimentiere weiter oder versuche es mit deiner nächsten Nachricht erneut.",
+    offTopicRedirect:
+      "Ich kann während dieser Lektion keine themenfremden Inhalte erstellen. Kehren wir zum aktuellen Lernratenexperiment zurück.",
   },
   ja: {
     acknowledgement: "聞こえました。授業の内容と結び付けてみましょう。",
@@ -95,6 +106,8 @@ const LEARNER_COPY = {
     directorFallbackTitle: "Director に接続できません",
     directorFallbackMessage:
       "Director は一時的に利用できません。ボード、実験台、授業履歴は保護されています。実験を続けるか、次のメッセージでもう一度お試しください。",
+    offTopicRedirect:
+      "この授業中に無関係な内容を作ることはできません。進行中の学習率の実験に戻りましょう。",
   },
   ko: {
     acknowledgement: "잘 들었어요. 그 내용을 수업과 연결해 볼게요.",
@@ -109,6 +122,8 @@ const LEARNER_COPY = {
     directorFallbackTitle: "Director 연결을 사용할 수 없음",
     directorFallbackMessage:
       "Director를 일시적으로 사용할 수 없습니다. 보드, 실험대, 수업 기록은 안전합니다. 계속 실험하거나 다음 메시지에서 다시 시도하세요.",
+    offTopicRedirect:
+      "이 수업 중에는 관련 없는 콘텐츠를 만들 수 없습니다. 진행 중인 학습률 실험으로 돌아갑시다.",
   },
   pt: {
     acknowledgement: "Estou ouvindo. Deixe-me relacionar isso à lição.",
@@ -123,6 +138,8 @@ const LEARNER_COPY = {
     directorFallbackTitle: "Conexão com o Director indisponível",
     directorFallbackMessage:
       "O Director está temporariamente indisponível. Seu quadro, o laboratório e o histórico da aula estão seguros; continue experimentando ou tente novamente na próxima mensagem.",
+    offTopicRedirect:
+      "Não posso criar conteúdo sem relação com a aula. Vamos voltar ao experimento ativo sobre a taxa de aprendizado.",
   },
 } as const satisfies Record<DirectorResponseLanguage, LearnerCopy>;
 
