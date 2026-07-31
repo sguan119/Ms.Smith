@@ -45,9 +45,10 @@ For deterministic local acceptance without Realtime, development mode also expos
 
 This hackathon prototype ships one reviewed lesson pack, one optimization bench, and a constrained catalog of figures, challenges, presets, and misconceptions. The Director may select and sequence validated material but cannot generate executable UI or bypass Stage Manager validation. Browser persistence is local-only. Real voice requires microphone permission and an OpenAI project key with Realtime access.
 
+The repository includes the Remotion source and timing manifests, but intentionally excludes all local audio, video, and rendered demo assets.
+
 ## Evidence
 
-- [Fake-Actor causal rough cut](docs/acceptance-records/recordings/fake-actor-m-causal-rough-cut-2026-07-28.mp4)
 - [Final non-Realtime acceptance record](docs/acceptance-records/step-8/README.md)
 - [Three long-form normal-flow walkthroughs](docs/acceptance-records/M-N-walkthrough-2026-07-28.md)
 

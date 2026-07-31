@@ -29,6 +29,23 @@ out/
 public/__tmp-design/
 .tmp-*.log
 
+# Local-only film assets and rendered demos. The repository ships the Remotion
+# source and manifests, but never audio, video, or animated demo binaries.
+public/video/
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.mp4
+*.m4v
+*.mov
+*.avi
+*.mkv
+*.webm
+*.gif
+
 # OS / editor cruft
 .DS_Store
 Thumbs.db
