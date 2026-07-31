@@ -78,6 +78,7 @@ export const stageManagerSnapshotSchema = z
     demoShortcutActive: z.boolean().default(false),
     demoOpeningStarted: z.boolean().default(false),
     demoOpeningDelivered: z.boolean().default(false),
+    lessonComplete: z.boolean().default(false),
     realtimeNetworkCalls: z.number().int().nonnegative().default(0),
   })
   .strict();

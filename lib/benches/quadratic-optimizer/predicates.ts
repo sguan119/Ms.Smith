@@ -1,6 +1,6 @@
 import {
   criticalEta,
-  isGdStable,
+  isOptimizerStable,
   norm,
   toEigenbasis,
 } from "@/lib/sim/quadratic";
@@ -19,6 +19,7 @@ export const PREDICATE_CONSTANTS = Object.freeze({
   stepBudget: 40,
   convergedLossRatio: 0.01,
   nearCriticalRatio: 0.9,
+  etaDisplayTolerance: 0.0005,
   divergenceWindow: 4,
   divergenceGrowthRatio: 1.02,
   oscillationWindow: 6,
@@ -56,7 +57,7 @@ export function convergedNearCritical(input: unknown): boolean {
   return Boolean(
     state &&
       convergedWithin(state) &&
-      state.eta >=
+      state.eta + PREDICATE_CONSTANTS.etaDisplayTolerance >=
         PREDICATE_CONSTANTS.nearCriticalRatio * criticalEta(state.lambda),
   );
 }
@@ -76,7 +77,7 @@ export function diverged(input: unknown): boolean {
         distance >
         distances[index] * PREDICATE_CONSTANTS.divergenceGrowthRatio,
     );
-  return !isGdStable(state.eta, state.lambda) && growing;
+  return !isOptimizerStable(state) && growing;
 }
 
 export function oscillating(input: unknown): boolean {

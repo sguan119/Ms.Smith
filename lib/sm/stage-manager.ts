@@ -98,6 +98,7 @@ export class StageManager {
               false,
             demoOpeningDelivered:
               options.restored.demoOpeningDelivered ?? false,
+            lessonComplete: options.restored.lessonComplete ?? false,
             realtimeNetworkCalls: options.restored.realtimeNetworkCalls ?? 0,
           }
         :
@@ -119,6 +120,7 @@ export class StageManager {
         demoShortcutActive: this.mode === "demo",
         demoOpeningStarted: false,
         demoOpeningDelivered: false,
+        lessonComplete: false,
         realtimeNetworkCalls: 0,
       } satisfies StageManagerSnapshot));
   }
@@ -153,7 +155,17 @@ export class StageManager {
   }
 
   setChannel(channel: StageManagerSnapshot["channel"]) {
-    this.state = { ...this.state, channel };
+    this.state = {
+      ...this.state,
+      channel,
+      ...(channel === "voice"
+        ? {
+            errors: this.state.errors.filter(
+              (error) => !error.message.startsWith("Voice fallback:"),
+            ),
+          }
+        : {}),
+    };
     this.changed();
   }
 
@@ -712,23 +724,59 @@ export class StageManager {
         }
       }
 
-      this.state = { ...this.state, currentBeatId: response.beatId };
+      const finalBeatId = this.pack.plan.at(-1)?.id;
+      const completesLesson =
+        response.beatId === finalBeatId &&
+        response.conclusions.some((text) =>
+          /(?:course|lesson)\s+(?:is\s+)?complete/i.test(text),
+        );
+      this.state = {
+        ...this.state,
+        currentBeatId: response.beatId,
+        lessonComplete: this.state.lessonComplete || completesLesson,
+        errors: this.state.errors.filter(
+          (error) =>
+            !error.message.startsWith("Director beat ") &&
+            !error.message.startsWith("Director unavailable:"),
+        ),
+      };
 
       if (response.confirmedPrediction) {
         const timestamp = this.now();
+        const previous = this.state.predictions.at(-1);
+        const normalize = (text: string) =>
+          text.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+        const previousText =
+          previous?.source === "assertion" ? normalize(previous.text) : "";
+        const nextText = normalize(response.confirmedPrediction);
+        const relatedText =
+          previousText.length > 0 &&
+          nextText.length > 0 &&
+          (previousText.includes(nextText) || nextText.includes(previousText));
+        const sameDiagnosedTurn =
+          previous?.source === "assertion" &&
+          Boolean(response.diagnosis) &&
+          previous.misconceptionId === response.diagnosis &&
+          timestamp - previous.timestamp <= 20_000;
+        const coalesce = relatedText || sameDiagnosedTurn;
+        const prediction: PredictionRecord = {
+          source: "assertion",
+          text:
+            coalesce && previous
+              ? previous.text.length >= response.confirmedPrediction.length
+                ? previous.text
+                : response.confirmedPrediction
+              : response.confirmedPrediction,
+          timestamp,
+          ...(response.diagnosis
+            ? { misconceptionId: response.diagnosis }
+            : {}),
+        };
         this.state = {
           ...this.state,
-          predictions: [
-            ...this.state.predictions,
-            {
-              source: "assertion",
-              text: response.confirmedPrediction,
-              timestamp,
-              ...(response.diagnosis
-                ? { misconceptionId: response.diagnosis }
-                : {}),
-            },
-          ],
+          predictions: coalesce
+            ? [...this.state.predictions.slice(0, -1), prediction]
+            : [...this.state.predictions, prediction],
         };
         this.recordExecution({
           kind: "prediction",

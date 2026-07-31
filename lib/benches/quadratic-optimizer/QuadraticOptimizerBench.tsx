@@ -21,10 +21,11 @@ import {
   conditionNumber,
   criticalEta,
   gradient,
-  isGdStable,
+  isOptimizerStable,
   loss,
-  multipliers,
   norm,
+  optimizerMultipliers,
+  optimizerRegime,
   optimizerStep,
   QUADRATIC_CONSTANTS,
   scale,
@@ -92,7 +93,7 @@ function advance(state: RuntimeState): RuntimeState {
       state.everDiverged ||
       escaped ||
       (nextDistance > previousDistance * 1.02 &&
-        !isGdStable(state.eta, state.lambda)),
+        optimizerRegime(state) === "diverging"),
     running: escaped || converged ? false : state.running,
   };
 }
@@ -535,7 +536,7 @@ export function QuadraticOptimizerBench({
     [initialState],
   );
   const [state, setState] = useState(() => createRuntime(declared));
-  const [activePresetId, setActivePresetId] = useState(presetId);
+  const [activePresetId, setActivePresetId] = useState(presetId ?? "");
   const stateRef = useRef(state);
   const listeners = useRef(new Set<(event: BenchEvent) => void>());
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -548,7 +549,7 @@ export function QuadraticOptimizerBench({
   stateRef.current = state;
 
   useEffect(() => {
-    setActivePresetId(presetId);
+    setActivePresetId(presetId ?? "");
   }, [presetId]);
 
   const emit = useCallback(
@@ -673,13 +674,23 @@ export function QuadraticOptimizerBench({
   );
 
   const currentLoss = state.lossHistory.at(-1) ?? state.initialLoss;
-  const currentMultipliers = multipliers(state.eta, state.lambda);
-  const applyControl = (patch: QuadraticPatch) => resetWithPatch(patch);
+  const currentMultipliers = optimizerMultipliers(state);
+  const currentRegime = optimizerRegime(state);
+  const applyControl = (patch: QuadraticPatch) => {
+    setActivePresetId("");
+    resetWithPatch(patch);
+  };
   const etaLog = Math.log10(state.eta);
   const etaMinLog = Math.log10(QUADRATIC_CONSTANTS.etaMin);
   const etaMaxLog = Math.log10(QUADRATIC_CONSTANTS.etaMax);
   const etaThresholdLog = Math.log10(criticalEta(state.lambda));
-  const etaDanger = !isGdStable(state.eta, state.lambda);
+  const etaDanger = currentRegime === "diverging";
+  const multiplierNote = (value: number) => {
+    const magnitude = Math.abs(value);
+    if (magnitude > 1 + Number.EPSILON * 16) return "diverging";
+    if (magnitude >= 1 - Number.EPSILON * 16) return "knife edge";
+    return null;
+  };
   const rangeStyle = (progress: string, color: string) =>
     ({
       "--range-progress": progress,
@@ -795,8 +806,10 @@ export function QuadraticOptimizerBench({
             <span>multiplier r₁</span>
             <b data-danger={currentMultipliers[0] < 0}>
               {currentMultipliers[0].toFixed(3)}
-              {Math.abs(currentMultipliers[0]) >= 1 ? (
-                <em className={styles.multiplierNote}>diverging</em>
+              {multiplierNote(currentMultipliers[0]) ? (
+                <em className={styles.multiplierNote}>
+                  {multiplierNote(currentMultipliers[0])}
+                </em>
               ) : null}
             </b>
           </section>
@@ -804,8 +817,10 @@ export function QuadraticOptimizerBench({
             <span>multiplier r₂</span>
             <b data-danger={currentMultipliers[1] < 0}>
               {currentMultipliers[1].toFixed(3)}
-              {Math.abs(currentMultipliers[1]) >= 1 ? (
-                <em className={styles.multiplierNote}>diverging</em>
+              {multiplierNote(currentMultipliers[1]) ? (
+                <em className={styles.multiplierNote}>
+                  {multiplierNote(currentMultipliers[1])}
+                </em>
               ) : null}
             </b>
           </section>
@@ -840,12 +855,14 @@ export function QuadraticOptimizerBench({
           </section>
           <section className={styles.stabilityRow}>
             <span>stable?</span>
-            <em data-stable={isGdStable(state.eta, state.lambda)}>
-              {isGdStable(state.eta, state.lambda)
+            <em data-stable={isOptimizerStable(state)}>
+              {currentRegime === "stable"
                 ? state.step >= QUADRATIC_CONSTANTS.maxSimulationSteps
                   ? "yes · not converged"
                   : "yes"
-                : "no · diverging"}
+                : currentRegime === "knife-edge"
+                  ? "knife edge · not convergent"
+                  : "no · diverging"}
             </em>
           </section>
           {renderActions(styles.expandedActions)}
@@ -868,7 +885,10 @@ export function QuadraticOptimizerBench({
               max={etaMaxLog}
               min={etaMinLog}
               onChange={(event) => {
-                const eta = 10 ** Number(event.target.value);
+                const eta = Number(
+                  (10 ** Number(event.target.value)).toFixed(3),
+                );
+                setActivePresetId("");
                 resetWithPatch(
                   { eta },
                   { type: "drag-eta", eta, timestamp: performance.now() },

@@ -130,6 +130,85 @@ export function isGdStable(eta: number, lambda: Vec2Like): boolean {
   return multipliers(eta, lambda).every((value) => Math.abs(value) < 1);
 }
 
+function matrixEigenvalues(matrix: Matrix2): Vec2 {
+  const trace = matrix[0] + matrix[3];
+  const determinant = matrix[0] * matrix[3] - matrix[1] * matrix[2];
+  const discriminant = Math.max(0, trace * trace - 4 * determinant);
+  const root = Math.sqrt(discriminant);
+  return [(trace + root) / 2, (trace - root) / 2];
+}
+
+function momentumSpectralRadius(
+  eta: number,
+  beta: number,
+  lambda: number,
+): number {
+  const trace = 1 + beta - eta * lambda;
+  const discriminant = trace * trace - 4 * beta;
+  if (discriminant < 0) return Math.sqrt(beta);
+  const root = Math.sqrt(discriminant);
+  return Math.max(
+    Math.abs((trace + root) / 2),
+    Math.abs((trace - root) / 2),
+  );
+}
+
+/**
+ * Returns the two per-mode contraction factors shown by the optimizer bench.
+ * For momentum, each value is the spectral radius of that direction's
+ * second-order recurrence. For preconditioning, the values are the
+ * eigenvalues of I - ηPH, so they describe the effective geometry rather than
+ * incorrectly reusing the raw Hessian eigenvalues.
+ */
+export function optimizerMultipliers(
+  parameters: OptimizerParameters,
+): Vec2 {
+  if (parameters.optimizer === "gd") {
+    return multipliers(parameters.eta, parameters.lambda);
+  }
+  if (parameters.optimizer === "momentum") {
+    return [
+      momentumSpectralRadius(
+        parameters.eta,
+        parameters.beta,
+        parameters.lambda[0],
+      ),
+      momentumSpectralRadius(
+        parameters.eta,
+        parameters.beta,
+        parameters.lambda[1],
+      ),
+    ];
+  }
+  const product = multiplyMatrices(
+    preconditioner(parameters),
+    hessian(parameters),
+  );
+  return matrixEigenvalues([
+    1 - parameters.eta * product[0],
+    -parameters.eta * product[1],
+    -parameters.eta * product[2],
+    1 - parameters.eta * product[3],
+  ]);
+}
+
+export type OptimizerRegime = "stable" | "knife-edge" | "diverging";
+
+export function optimizerRegime(
+  parameters: OptimizerParameters,
+): OptimizerRegime {
+  const radius = Math.max(
+    ...optimizerMultipliers(parameters).map((value) => Math.abs(value)),
+  );
+  if (radius < 1 - Number.EPSILON * 16) return "stable";
+  if (radius <= 1 + Number.EPSILON * 16) return "knife-edge";
+  return "diverging";
+}
+
+export function isOptimizerStable(parameters: OptimizerParameters): boolean {
+  return optimizerRegime(parameters) === "stable";
+}
+
 export function preconditioner(parameters: OptimizerParameters): Matrix2 {
   const diagonal = parameters.precondDiag ?? [1, 1];
   const matrix: Matrix2 = [diagonal[0], 0, 0, diagonal[1]];

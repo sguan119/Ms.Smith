@@ -8,6 +8,8 @@ import {
 import {
   loss,
   multipliers,
+  optimizerMultipliers,
+  optimizerRegime,
   optimizerStep,
   toEigenbasis,
   type OptimizerParameters,
@@ -79,6 +81,7 @@ describe("all nine human-calibrated presets", () => {
   it("knife-edge preserves high-curvature amplitude", () => {
     const run = simulate("knife-edge", 8);
     expect(multipliers(run.parameters.eta, run.parameters.lambda)[0]).toBe(-1);
+    expect(optimizerRegime(run.parameters)).toBe("knife-edge");
     expect(Math.abs(run.eigen.at(-1)![0])).toBeCloseTo(
       Math.abs(run.eigen[0][0]),
     );
@@ -127,6 +130,13 @@ describe("all nine human-calibrated presets", () => {
     ];
     expect(ratios[0]).toBeCloseTo(ratios[1], 3);
     expect(ratios[0]).toBeCloseTo(0.3, 3);
+    expect(optimizerMultipliers(run.parameters)).toEqual(
+      expect.arrayContaining([
+        expect.closeTo(0.3, 3),
+        expect.closeTo(0.3, 3),
+      ]),
+    );
+    expect(optimizerRegime(run.parameters)).toBe("stable");
   });
 
   it("screen-basis diagonal scaling fails under rotation", () => {
