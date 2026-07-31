@@ -25,6 +25,9 @@ export const REALTIME_LANGUAGES = [
 ] as const;
 
 export type RealtimeLanguage = (typeof REALTIME_LANGUAGES)[number]["code"];
+const REALTIME_LANGUAGE_CODES = new Set<string>(
+  REALTIME_LANGUAGES.map(({ code }) => code),
+);
 
 type RealtimeEvent = {
   type?: string;
@@ -72,6 +75,7 @@ export type ActorSessionCallbacks = {
   onCaption?: (caption: CaptionUpdate) => void;
   onStudentTranscript?: (
     text: string,
+    responseLanguage?: RealtimeLanguage,
   ) =>
     | StudentTranscriptDisposition
     | void
@@ -185,6 +189,29 @@ function realtimeLanguageName(language: RealtimeLanguage): string {
   );
 }
 
+function transcriptEventLanguage(
+  value: unknown,
+  fallback: RealtimeLanguage,
+): RealtimeLanguage {
+  if (!Array.isArray(value)) return fallback;
+  for (const candidate of value) {
+    const rawCode =
+      typeof candidate === "string"
+        ? candidate
+        : typeof candidate === "object" &&
+            candidate !== null &&
+            "code" in candidate &&
+            typeof candidate.code === "string"
+          ? candidate.code
+          : "";
+    const code = rawCode.trim().toLocaleLowerCase();
+    if (REALTIME_LANGUAGE_CODES.has(code)) {
+      return code as RealtimeLanguage;
+    }
+  }
+  return fallback;
+}
+
 function buildTranscriptionPrompt(
   brief: Brief,
   language: RealtimeLanguage,
@@ -275,6 +302,7 @@ export class ActorSession {
   private callNames = new Map<string, string>();
   private actorTranscript = new Map<string, string>();
   private finalTranscripts = new Map<string, string>();
+  private studentItemLanguages = new Map<string, RealtimeLanguage>();
   private sessionUpdated: Promise<void> | null = null;
   private resolveSessionUpdated: (() => void) | null = null;
 
@@ -587,6 +615,13 @@ export class ActorSession {
       return;
     }
 
+    if (type === "input_audio_buffer.speech_started") {
+      if (typeof event.item_id === "string") {
+        this.studentItemLanguages.set(event.item_id, this.language);
+      }
+      return;
+    }
+
     if (type === "response.created") {
       this.responseRequestInFlight = true;
       const response = event.response;
@@ -675,6 +710,11 @@ export class ActorSession {
         typeof event.transcript === "string" ? event.transcript.trim() : "";
       const itemId =
         typeof event.item_id === "string" ? event.item_id : "student-latest";
+      const responseLanguage = transcriptEventLanguage(
+        event.languages,
+        this.studentItemLanguages.get(itemId) ?? this.language,
+      );
+      this.studentItemLanguages.delete(itemId);
       if (transcript && !this.isDuplicateFinal(itemId, transcript)) {
         this.finalTranscripts.set(itemId, transcript);
         this.callbacks.onCaption?.({
@@ -682,7 +722,7 @@ export class ActorSession {
           text: transcript,
           final: true,
         });
-        this.dispatchStudentTranscript(transcript, this.language);
+        this.dispatchStudentTranscript(transcript, responseLanguage);
       }
       return;
     }
@@ -795,7 +835,10 @@ export class ActorSession {
       | void
       | Promise<StudentTranscriptDisposition | void>;
     try {
-      result = this.callbacks.onStudentTranscript?.(transcript);
+      result = this.callbacks.onStudentTranscript?.(
+        transcript,
+        responseLanguage,
+      );
     } catch (error) {
       this.fallback(`Student transcript handler failed: ${errorMessage(error)}`);
       return;
@@ -1001,6 +1044,7 @@ export class ActorSession {
     this.interruptionPending = false;
     this.pendingToolFollowup = false;
     this.followupScheduled = false;
+    this.studentItemLanguages.clear();
   }
 
   private setState(state: ActorConnectionState, detail?: string) {

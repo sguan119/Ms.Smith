@@ -338,13 +338,13 @@ function ClassroomSession({
             }
           }
         },
-        onStudentTranscript: (text) => {
+        onStudentTranscript: (text, responseLanguage) => {
           pendingDirectorCaptionRef.current = null;
           setDirectorCaption(null);
           setLiveCaption(null);
           return manager.submitVoiceTranscript(
             text,
-            realtimeLanguageRef.current,
+            responseLanguage ?? realtimeLanguageRef.current,
           );
         },
         onActorTool: async (name, arguments_) => {

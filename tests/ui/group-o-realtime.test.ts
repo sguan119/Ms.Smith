@@ -24,6 +24,9 @@ describe("Group O realtime acceptance safeguards", () => {
     expect(classroomSource).toContain(
       "actorRef.current.setLanguage(language)",
     );
+    expect(classroomSource).toContain(
+      "responseLanguage ?? realtimeLanguageRef.current",
+    );
   });
 
   it("reveals the demo bench after the first Actor opening finishes", () => {

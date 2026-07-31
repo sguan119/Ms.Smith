@@ -10,6 +10,7 @@ import {
   normalizeTranscript,
   transcriptsEquivalent,
   type CaptionUpdate,
+  type RealtimeLanguage,
   type RealtimeTraceEntry,
   type StudentTranscriptDisposition,
 } from "@/lib/actor/session";
@@ -130,6 +131,7 @@ function connectedHarness(options?: {
   onFallback?: (reason: string) => void;
   onStudentTranscript?: (
     text: string,
+    responseLanguage?: RealtimeLanguage,
   ) =>
     | StudentTranscriptDisposition
     | void
@@ -384,6 +386,7 @@ describe("Actor Realtime GA session", () => {
     });
 
     expect(onStudentTranscript).toHaveBeenCalledTimes(1);
+    expect(onStudentTranscript).toHaveBeenCalledWith(transcript, "en");
     expect(
       captions.filter(
         (caption) => caption.speaker === "student" && caption.final,
@@ -409,6 +412,7 @@ describe("Actor Realtime GA session", () => {
     });
 
     expect(onStudentTranscript).toHaveBeenCalledTimes(2);
+    expect(onStudentTranscript).toHaveBeenLastCalledWith(transcript, "en");
     expect(
       captions.filter(
         (caption) => caption.speaker === "student" && caption.final,
@@ -419,7 +423,92 @@ describe("Actor Realtime GA session", () => {
     ).toHaveLength(2);
   });
 
-  it("uses the completed item's language when a queued transcript is accepted later", async () => {
+  it("uses each completed item's event language across a session language switch", async () => {
+    let resolveDisposition!: (
+      disposition: StudentTranscriptDisposition,
+    ) => void;
+    const disposition = new Promise<StudentTranscriptDisposition>(
+      (resolve) => {
+        resolveDisposition = resolve;
+      },
+    );
+    const onStudentTranscript = vi.fn(
+      (
+        text: string,
+      ):
+        | StudentTranscriptDisposition
+        | Promise<StudentTranscriptDisposition> =>
+        text === "必ず安全だと思います。" ? disposition : "accepted",
+    );
+    const { actor, channel } = connectedHarness({ onStudentTranscript });
+    await actor.connect();
+    actor.setLanguage("ja");
+    channel.sent.length = 0;
+
+    channel.emit({
+      type: "input_audio_buffer.speech_started",
+      item_id: "utterance-ja",
+    });
+    actor.setLanguage("fr");
+    channel.emit({
+      type: "conversation.item.input_audio_transcription.completed",
+      item_id: "utterance-ja",
+      transcript: "必ず安全だと思います。",
+      languages: [{ code: "ja", confidence: 0.99 }],
+    });
+    expect(onStudentTranscript).toHaveBeenCalledWith(
+      "必ず安全だと思います。",
+      "ja",
+    );
+    expect(
+      channel.sent.filter((event) => event.type === "response.create"),
+    ).toHaveLength(0);
+
+    resolveDisposition("accepted");
+    await Promise.resolve();
+    await Promise.resolve();
+
+    let acknowledgementRequests = channel.sent.filter(
+      (event) => event.type === "response.create",
+    );
+    expect(acknowledgementRequests).toHaveLength(1);
+    expect(JSON.stringify(acknowledgementRequests[0])).toContain(
+      learnerCopy("ja").acknowledgement,
+    );
+    expect(JSON.stringify(acknowledgementRequests[0])).not.toContain(
+      learnerCopy("fr").acknowledgement,
+    );
+
+    channel.emit({
+      type: "response.created",
+      response: { id: "ack-ja" },
+    });
+    channel.emit({
+      type: "response.done",
+      response: { id: "ack-ja", status: "completed" },
+    });
+    await Promise.resolve();
+    channel.emit({
+      type: "conversation.item.input_audio_transcription.completed",
+      item_id: "utterance-fr",
+      transcript: "Pourquoi est-ce plus sûr ?",
+      languages: ["fr"],
+    });
+
+    expect(onStudentTranscript).toHaveBeenLastCalledWith(
+      "Pourquoi est-ce plus sûr ?",
+      "fr",
+    );
+    acknowledgementRequests = channel.sent.filter(
+      (event) => event.type === "response.create",
+    );
+    expect(acknowledgementRequests).toHaveLength(2);
+    expect(JSON.stringify(acknowledgementRequests[1])).toContain(
+      learnerCopy("fr").acknowledgement,
+    );
+  });
+
+  it("falls back to the speech-start item language when completed omits languages", async () => {
     let resolveDisposition!: (
       disposition: StudentTranscriptDisposition,
     ) => void;
@@ -435,15 +524,23 @@ describe("Actor Realtime GA session", () => {
     channel.sent.length = 0;
 
     channel.emit({
-      type: "conversation.item.input_audio_transcription.completed",
-      item_id: "utterance-ja",
-      transcript: "小さい学習率なら。",
+      type: "input_audio_buffer.speech_started",
+      item_id: "utterance-ja-without-languages",
     });
     actor.setLanguage("fr");
+    channel.emit({
+      type: "conversation.item.input_audio_transcription.completed",
+      item_id: "utterance-ja-without-languages",
+      transcript: "小さい学習率なら。",
+    });
+
+    expect(onStudentTranscript).toHaveBeenCalledWith(
+      "小さい学習率なら。",
+      "ja",
+    );
     resolveDisposition("accepted");
     await Promise.resolve();
     await Promise.resolve();
-
     const acknowledgementRequest = channel.sent.find(
       (event) => event.type === "response.create",
     );
