@@ -146,9 +146,15 @@ describe("UI checklist I — drawer and verdict rail", () => {
 });
 
 describe("UI checklist J — beat progress removed", () => {
-  it("does not render or style the retired beat progress bar", () => {
+  it("replaces the retired beat progress bar with a headphone reminder", () => {
     expect(classroomSource).not.toContain('aria-label="Beat progress"');
     expect(classroomSource).not.toContain("data-beat-state");
     expect(classroomCss).not.toContain(".beatProgress");
+    expect(classroomSource).toContain(
+      "Wear headphones in voice mode, or Ms.Smith will hear an echo.",
+    );
+    expect(classroomCss).toMatch(
+      /\.voiceReminder\s*\{[^}]*left:\s*140px;[^}]*position:\s*fixed;[^}]*top:\s*58px/,
+    );
   });
 });
